@@ -24,11 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(CANONICAL_ORIGIN),
     title: {
-      default: "VINATEX VN (VTGS) Industrial PPE & Workwear – Global B2B Export Supply",
-      template: "%s | VINATEX VN (VTGS) B2B PPE",
+      default: "WORKX® Workwear & Safety Footwear | VINATEX VN (VTGS) Global B2B Export",
+      template: "%s | WORKX® × VINATEX VN (VTGS)",
     },
     description:
-      "Factory-direct B2B export of certified industrial safety footwear (EN ISO 20345 / ASTM F2413), cut-resistant gloves (EN 388 / ANSI Cut A6), flame-resistant & Hi-Vis workwear (EN ISO 11612 / NFPA 2112), and Class E hard hats from Ho Chi Minh City (Cat Lai VNCLI).",
+      "Official global B2B portal of VINATEX VN CO., LTD. (VTGS) and flagship PPE brand WORKX®: 149 certified technical workwear, flame-resistant, ESD, and EN ISO 20345 safety footwear SKUs shipped FOB/CIF/DDP from Cat Lai Port (VNCLI), Ho Chi Minh City.",
     robots,
     alternates: {
       canonical: homeCanonical,
@@ -37,28 +37,28 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "en_US",
       url: homeCanonical,
-      siteName: "VINATEX VN (VTGS) – Industrial PPE & Workwear Export",
-      title: "VINATEX VN (VTGS) Industrial PPE & Workwear – Global B2B Export Supply",
+      siteName: "WORKX® × VINATEX VN (VTGS) – Industrial Workwear & Safety Footwear",
+      title: "WORKX® Workwear & Safety Footwear | VINATEX VN (VTGS) Global B2B Export",
       description:
-        "Direct Vietnam factory export of certified PPE & technical workwear for EU, US, and Japan buyers—100% needle-detected garments, AQL 2.5 QC, and FOB/CIF/DDP shipping from Cat Lai (VNCLI).",
+        "149 factory-direct WORKX® technical workwear & safety shoe SKUs manufactured by VINATEX VN (VTGS) in Ho Chi Minh City—100% conveyor needle-detected, AQL 2.5 QC, FOB/CIF/DDP Cat Lai (VNCLI).",
       images: [
         {
           url: "/og/WX-SB-S3-01.png",
           width: 1200,
           height: 630,
-          alt: "VINATEX VN (VTGS) Certified Industrial B2B PPE Export Catalogue",
+          alt: "WORKX® Technical Workwear & Safety Footwear by VINATEX VN (VTGS)",
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: "VINATEX VN (VTGS) Industrial PPE & Workwear – Global B2B Export Supply",
+      title: "WORKX® Workwear & Safety Footwear | VINATEX VN (VTGS) Global B2B",
       description:
-        "Certified industrial safety footwear, cut-resistant gloves, FR & Hi-Vis workwear, and Class E head protection for EU, US, and Japan B2B buyers.",
+        "149 certified WORKX® safety shoes, FR & ESD technical garments, cut-resistant gloves, and Class E helmets for EU, US, and Japan B2B buyers.",
       images: [
         {
           url: "/og/WX-SB-S3-01.png",
-          alt: "VINATEX VN (VTGS) Certified Industrial B2B PPE Export Catalogue",
+          alt: "WORKX® Technical Workwear & Safety Footwear by VINATEX VN (VTGS)",
         },
       ],
     },
@@ -68,76 +68,174 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: { readonly children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="flex min-h-screen flex-col bg-slate-100 pb-16 text-slate-900 antialiased">
+      <body className="flex min-h-screen flex-col bg-[#F3F4F6] pb-16 text-zinc-900 antialiased">
         <RfqProvider>
           <SiteHeader />
           <div className="flex-1">{children}</div>
-          <footer className="border-t border-slate-200 bg-white py-8 text-xs text-slate-600">
-            <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-12">
-                <div className="lg:col-span-4">
-                  <div className="flex items-center gap-2.5">
+
+          {/* MASCOT-Inspired Enterprise Industrial Carbon Footer */}
+          <footer className="border-t-4 border-[#FF5500] bg-[#0B0D11] text-xs text-zinc-400">
+            <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+              <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
+                {/* Col 1: Co-Branded Identity & VTGS Factory Credentials */}
+                <div className="space-y-4 lg:col-span-5">
+                  <div className="flex flex-wrap items-center gap-3">
                     <img
-                      src={UI_COPY.brandLogoUrl}
-                      alt={UI_COPY.brandLogoAlt}
-                      width={72}
-                      height={27}
+                      src={UI_COPY.workxLogoDarkUrl}
+                      alt={UI_COPY.workxLogoAlt}
+                      width={140}
+                      height={44}
                       loading="lazy"
                       decoding="async"
-                      className="h-6 w-auto"
+                      className="h-7 w-auto object-contain"
                     />
-                    <p className="font-bold text-slate-900">
-                      VINATEX VN CO., LTD. (VTGS)
+                    <span aria-hidden="true" className="h-6 w-px bg-zinc-700" />
+                    <span className="inline-flex items-center rounded bg-white px-2 py-1">
+                      <img
+                        src={UI_COPY.brandLogoUrl}
+                        alt={UI_COPY.brandLogoAlt}
+                        width={68}
+                        height={25}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-5 w-auto"
+                      />
+                    </span>
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-extrabold tracking-wide text-white">
+                      {UI_COPY.companyLegalName}
+                    </p>
+                    <p className="mt-1 leading-relaxed text-zinc-400">
+                      Direct automated garment factory and owner of the{" "}
+                      <strong className="text-zinc-200">WORKX®</strong> technical workwear &amp;
+                      safety footwear brand. Equipped with CNC V9E automated cutting, programmable
+                      template sewing, hot-air seam-sealing, automated quilting, and 100% conveyor
+                      needle detection for EU, US, and Japan B2B procurement.
                     </p>
                   </div>
-                  <p className="mt-2 leading-relaxed text-slate-500">
-                    Direct automated garment &amp; PPE manufacturer in Ho Chi Minh City, Vietnam—serving
-                    EU, US, and Japan industrial distributors with 100% needle-detected workwear and
-                    ISO 2859-1 (AQL 2.5) pre-shipment QC.
-                  </p>
-                  <p className="mt-2 font-mono text-[11px] text-slate-700">
-                    Public List USD · FOB / CIF / DDP from Cat Lai (VNCLI)
-                  </p>
+
+                  <dl className="space-y-1.5 rounded-lg border border-zinc-800 bg-zinc-900/70 p-3.5 font-mono text-[11px]">
+                    <div className="flex flex-wrap gap-1.5">
+                      <dt className="text-zinc-500">TAX ID (MST):</dt>
+                      <dd className="font-semibold text-zinc-200">{UI_COPY.companyTaxId}</dd>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <dt className="text-zinc-500">PLANT &amp; HQ:</dt>
+                      <dd className="text-zinc-300">{UI_COPY.factoryAddress}</dd>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <dt className="text-zinc-500">EXPORT PORT:</dt>
+                      <dd className="text-[#FF5500]">{UI_COPY.portOfLoading}</dd>
+                    </div>
+                    <div className="flex flex-wrap gap-3 pt-1">
+                      <a
+                        href={`mailto:${UI_COPY.exportEmail}`}
+                        className="text-zinc-200 underline-offset-2 hover:text-[#FF5500] hover:underline"
+                      >
+                        {UI_COPY.exportEmail}
+                      </a>
+                      <span className="text-zinc-700">|</span>
+                      <a
+                        href="tel:+84919733663"
+                        className="text-zinc-200 hover:text-[#FF5500]"
+                      >
+                        WhatsApp/Tel: {UI_COPY.exportHotline}
+                      </a>
+                    </div>
+                  </dl>
                 </div>
 
-                <nav aria-label="PPE Category Pages" className="lg:col-span-4">
-                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-900">
-                    PPE Export Categories
+                {/* Col 2: WORKX® Product Divisions */}
+                <nav aria-label="PPE Category Pages" className="lg:col-span-3">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-white">
+                    WORKX® Product Divisions
                   </p>
-                  <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  <ul className="mt-3 space-y-2">
                     {CATEGORY_SEO_PAGES.map((cat) => (
                       <li key={cat.slug}>
                         <Link
                           href={`/categories/${cat.slug}`}
-                          className="transition hover:text-orange-600 hover:underline"
+                          className="inline-flex items-center gap-1.5 font-medium text-zinc-300 transition hover:text-[#FF5500]"
                         >
-                          {cat.label}
+                          <span aria-hidden="true" className="text-[#FF5500]">
+                            ›
+                          </span>
+                          <span>{cat.label}</span>
                         </Link>
                       </li>
                     ))}
+                    <li className="pt-2">
+                      <Link
+                        href="/#industries"
+                        className="text-zinc-400 transition hover:text-white"
+                      >
+                        Industry PPE Matrix (6 Sectors)
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        href="/#technology"
+                        className="text-zinc-400 transition hover:text-white"
+                      >
+                        4-Core Shoe Anatomy &amp; TH- Fabrics
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        href="/#vtgs-factory"
+                        className="text-zinc-400 transition hover:text-white"
+                      >
+                        VTGS Automated Plant &amp; OEM Process
+                      </Link>
+                    </li>
                   </ul>
                 </nav>
 
+                {/* Col 3: International Compliance Hub */}
                 <nav aria-label="Compliance Standard Pages" className="lg:col-span-4">
-                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-900">
-                    Compliance Standards
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-white">
+                    Certified Compliance Standards
                   </p>
-                  <ul className="mt-2 grid grid-cols-2 gap-1.5">
+                  <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {STANDARD_SEO_PAGES.map((std) => (
                       <li key={std.slug}>
                         <Link
                           href={`/standards/${std.slug}`}
-                          className="font-mono text-[11px] transition hover:text-orange-600 hover:underline"
+                          className="flex items-center justify-between rounded border border-zinc-800 bg-zinc-900/60 px-2.5 py-1.5 font-mono text-[11px] text-zinc-200 transition hover:border-[#FF5500] hover:text-white"
                         >
-                          {std.codeLabel}
+                          <span>{std.codeLabel}</span>
+                          <span aria-hidden="true" className="text-[#FF5500]">
+                            →
+                          </span>
                         </Link>
                       </li>
                     ))}
                   </ul>
+
+                  <div className="mt-4 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                      B2B Trade Documentation Ready
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+                      EUR.1 &amp; REX (EU EVFTA) · VJEPA / Form AJ (Japan) · Form B (US) ·
+                      OEKO-TEX® 100 Input Dossiers · Pre-Shipment ISO 2859-1 AQL 2.5 CQ Reports.
+                    </p>
+                  </div>
                 </nav>
+              </div>
+
+              <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-zinc-800/90 pt-5 font-mono text-[11px] text-zinc-500 sm:flex-row sm:items-center">
+                <p>
+                  © {new Date().getFullYear()} VINATEX VN CO., LTD. (VTGS) · WORKX® Industrial PPE &amp;
+                  Technical Workwear. All rights reserved.
+                </p>
+                <p>Public List USD (EXW HCMC) · Offline B2B Contract Pricing via Official RFQ</p>
               </div>
             </div>
           </footer>
+
           <CompareBar />
           <ProductComparisonModal />
           <ProductDetailModal />

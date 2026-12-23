@@ -4,6 +4,7 @@ import type { PpeSku } from "@/data/ppe-schema";
 import { tierFor, validateLineQuantity, validateMoq } from "@/lib/rfq/pricing";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { getSkuTechnicalBadge } from "./brand-content";
 import {
   CATEGORY_META,
   formatStandardCode,
@@ -31,6 +32,7 @@ export function ProductDetailContent({
   const isComparing = compareSkus.includes(product.sku);
   const compareFull = !isComparing && compareSkus.length >= MAX_COMPARE_SKUS;
   const catMeta = CATEGORY_META[product.category];
+  const techBadge = getSkuTechnicalBadge(product);
   const existingSkuQty = skuTotals.get(product.sku) ?? 0;
 
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0] ?? "");
@@ -68,29 +70,38 @@ export function ProductDetailContent({
   return (
     <div className="bg-white">
       {/* Header bar */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-7">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 bg-[#0F1218] px-5 py-4 text-white sm:px-7">
         <div>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-xs bg-[#FF5500] px-2 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-white">
+              WORKX® · {techBadge.label}
+            </span>
             <Link
               href={`/categories/${CATEGORY_SLUG_BY_KEY[product.category]}`}
-              className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset transition hover:opacity-85 ${catMeta.badgeClass}`}
+              className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs font-semibold text-zinc-200 transition hover:border-[#FF5500] hover:text-white"
             >
               {catMeta.label}
             </Link>
-            <span className="font-mono text-xs font-semibold text-slate-500">{product.sku}</span>
+            <span className="font-mono text-xs font-bold text-zinc-400">
+              SKU: {product.sku} · VTGS Direct
+            </span>
             {!isModal && (
               <Link
                 href="/"
-                className="ml-2 text-xs font-semibold text-orange-600 hover:underline"
+                className="ml-2 text-xs font-bold text-orange-400 hover:underline"
               >
                 ← Back to All PPE
               </Link>
             )}
           </div>
           {isModal ? (
-            <h2 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">{product.name}</h2>
+            <h2 className="mt-1.5 text-xl font-black tracking-tight text-white sm:text-2xl">
+              {product.name}
+            </h2>
           ) : (
-            <h1 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">{product.name}</h1>
+            <h1 className="mt-1.5 text-xl font-black tracking-tight text-white sm:text-2xl">
+              {product.name}
+            </h1>
           )}
         </div>
 

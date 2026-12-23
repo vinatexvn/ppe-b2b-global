@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Subtle architectural grid texture used on MASCOT-inspired dark carbon hero & factory sections */
+.bg-industrial-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.bg-hazard-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #f94d00,
+    #f94d00 10px,
+    #111318 10px,
+    #111318 20px
+  );
+}

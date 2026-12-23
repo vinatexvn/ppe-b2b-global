@@ -97,48 +97,48 @@ export const CATEGORY_SEO_PAGES: readonly CategorySeoEntry[] = [
     category: "safety_footwear",
     label: CATEGORY_META.safety_footwear.label,
     shortLabel: CATEGORY_META.safety_footwear.shortLabel,
-    title: "Industrial Safety Footwear (EN ISO 20345 & ASTM F2413) – VINATEX VN Export",
-    h1: "Industrial Safety Footwear — Direct B2B Export Supply",
+    title: "WORKX® Safety Shoes & Dielectric Boots (EN ISO 20345 / ASTM F2413) – VINATEX VN",
+    h1: "WORKX® Safety Footwear — 36 Industrial, Dielectric & Executive Models",
     metaDescription:
-      "Direct Vietnam B2B export of certified industrial safety boots and 10 kV dielectric footwear (EN ISO 20345:2022 S3S/S3, ASTM F2413-18 EH). MOQ 200 pairs, 40–45 day lead times, FOB/CIF/DDP Cat Lai (VNCLI).",
+      "Explore 36 WORKX® industrial and executive safety shoe models by VINATEX VN (VTGS): EN ISO 20345:2022 S3S/S1PS, ESD, 6kV–10kV dielectric boots, and top-grain cowhide Derby footwear. MOQ 200 pairs, FOB/CIF/DDP Cat Lai (VNCLI).",
     overviewLead:
-      "Full-grain leather and nubuck safety boots engineered by VINATEX VN (VTGS) for EU, US, and Japanese industrial buyers—combining 200 J toe impact protection, non-metallic anti-perforation midsoles, HRO 300 °C / fuel-oil-resistant outsoles, and electrical-hazard insulation.",
+      "Engineered for European, North American, and Japanese FDI industrial buyers—combining 200 J wide-last composite/steel toe protection, anti-perforation midsoles, Desma PU/tendon, DIP PU/PU, EVA/rubber & 300 °C HRO outsoles, semiconductor ESD dissipation, and 6 kV–10 kV electrical hazard insulation.",
   },
   {
     slug: "hand-protection",
     category: "hand_protection",
     label: CATEGORY_META.hand_protection.label,
     shortLabel: CATEGORY_META.hand_protection.shortLabel,
-    title: "Cut-Resistant Industrial Work Gloves (EN 388 4X43F & ANSI Cut A6) – VINATEX VN",
-    h1: "Industrial Hand Protection — Cut-Level A6 B2B Export Gloves",
+    title: "WORKX® Cut-A6, Chemical & Welding Work Gloves (EN 388 / ANSI) – VINATEX VN",
+    h1: "WORKX® Industrial Hand Protection — Cut A6, Latex, Chemical & Welding",
     metaDescription:
-      "Wholesale 13-gauge HPPE sandy-nitrile cut-resistant industrial gloves compliant with EN 388:2016+A1:2018 (4X43F), EN ISO 21420:2020, and ANSI/ISEA 105-2016 Cut A6. MOQ 1,200 pairs, FOB/CIF/DDP Cat Lai (VNCLI).",
+      "Direct B2B export of WORKX® industrial gloves by VINATEX VN (VTGS): 13G HPPE sandy-nitrile Cut A6 (EN 388 4X43F), crinkle-latex grip, EN 374 chemical gauntlets, and split-cowhide welding gloves from Cat Lai (VNCLI).",
     overviewLead:
-      "High-dexterity 13-gauge HPPE/glass-fibre knit gloves dipped in micro-sandy nitrile foam for automotive stamping, sheet-metal fabrication, semiconductor equipment assembly, and oiled component handling.",
+      "Purpose-built industrial hand protection spanning 13-gauge HPPE sandy-nitrile Cut Level A6 precision assembly gloves, crinkle-latex mechanical rigging gloves, extended-cuff chemical/oil gauntlets, and para-aramid stitched split-cowhide welding gauntlets.",
   },
   {
     slug: "protective-clothing",
     category: "protective_clothing",
     label: CATEGORY_META.protective_clothing.label,
     shortLabel: CATEGORY_META.protective_clothing.shortLabel,
-    title: "Flame-Resistant & Hi-Vis Technical Workwear (EN ISO 11612 / NFPA 2112) – VINATEX VN",
-    h1: "Protective Clothing & Technical Workwear — VTGS Factory Export",
+    title: "WORKX® Technical, FR & ESD Workwear (105 Styles) – VTGS Factory Vietnam",
+    h1: "WORKX® Protective Workwear — 105 Styles Manufactured at VTGS Vietnam",
     metaDescription:
-      "Manufactured at VINATEX VN (VTGS) in Ho Chi Minh City: inherent FR coveralls, CAT-2 12 cal/cm² arc-flash garments, seam-sealed 300D Hi-Vis parkas, and surveyor vests. 100% needle-detected, AQL 2.5, FOB/CIF/DDP Cat Lai (VNCLI).",
+      "Direct factory production at VINATEX VN (VTGS) in Ho Chi Minh City across 105 WORKX® styles: EN ISO 11612 / NFPA 2112 FR & CAT-2 arc-flash coveralls, carbon-grid ESD cleanroom suits, 300D seam-sealed Hi-Vis parkas, rainwear, and 30 surveyor vests.",
     overviewLead:
-      "Cut on CNC V9E automated tables and sewn at our Ho Chi Minh City garment plant with seam-sealing, automated quilting, 100% conveyor needle detection (Japan export standard), and ISO 2859-1 (AQL 2.5) inspection across FR, arc-flash, and high-visibility outer-shell programmes.",
+      "Cut on automated CNC V9E vacuum tables (< 1 mm tolerance) and sewn at the VINATEX VN (VTGS) plant in District 12, Ho Chi Minh City with programmable template stitching, hot-air seam-sealing, automated quilting, 100% conveyor needle detection, and ISO 2859-1 (AQL 2.5) inspection.",
   },
   {
     slug: "head-protection",
     category: "head_protection",
     label: CATEGORY_META.head_protection.label,
     shortLabel: CATEGORY_META.head_protection.shortLabel,
-    title: "Class E Dielectric Safety Helmets (EN 397 & ANSI Z89.1) – VINATEX VN Export",
-    h1: "Industrial Head Protection — Dielectric Class E Safety Helmets",
+    title: "WORKX® Class E Dielectric, Vented & Rescue Safety Helmets – VINATEX VN",
+    h1: "WORKX® Industrial Head Protection — Class E Dielectric, Vented & Rescue",
     metaDescription:
-      "Non-vented HDPE dielectric hard hats compliant with EN 397:2012+A1:2012 (440 Vac, -30 °C) and ANSI/ISEA Z89.1-2014 (R2019) Type I Class E. MOQ 500 pieces, 30-day lead time, FOB/CIF/DDP Cat Lai (VNCLI).",
+      "B2B export of WORKX® safety helmets by VINATEX VN (VTGS): EN 397 (440 Vac, -30 °C) & ANSI Z89.1 Class E non-vented HDPE hard hats, crown-vented construction helmets, thermal rescue helmets, and 360° full-brim mining hard hats.",
     overviewLead:
-      "Non-vented injection-moulded HDPE electrical safety helmets featuring 6-point woven textile suspension, wheel-ratchet sizing (52–63 cm), chin-strap anchor points, and universal 30 mm Euro accessory slots.",
+      "Injection-moulded HDPE and high-impact ABS safety helmets equipped with 6-point shock-absorbing textile suspensions, glove-friendly wheel-ratchet sizing (52–63 cm), 4-point chin-strap anchors, and universal 30 mm Euro accessory slots.",
   },
 ];
 

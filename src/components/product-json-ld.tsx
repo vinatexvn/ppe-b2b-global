@@ -99,7 +99,7 @@ export function buildProductJsonLd(product: PpeSku, baseUrl: string = SITE_BASE_
     image: productPhotoUrls,
     brand: {
       "@type": "Brand",
-      name: "VINATEX VN (VTGS)",
+      name: "WORKX® by VINATEX VN (VTGS)",
     },
     manufacturer: {
       "@type": "Organization",
@@ -140,13 +140,13 @@ export function buildOrganizationJsonLd(
     "@type": "Organization",
     "@id": `${homeUrl}/#organization`,
     name: "VINATEX VN CO., LTD.",
-    alternateName: ["VTGS", "VINATEX VN"],
+    alternateName: ["VTGS", "VINATEX VN", "WORKX", "WORKX®"],
     url: homeUrl,
     logo: resolveAbsoluteUrl("/images/brand/vtgs-logo.png", baseUrl),
-    description: `Direct Vietnam B2B manufacturer and global exporter of certified industrial personal protective equipment across ${uniqueCategories.join(", ")} for EU, US, and Japan procurement buyers. Shipped under FOB, CIF, and DDP Incoterms from Cat Lai Port, Ho Chi Minh City (VNCLI).`,
+    description: `Direct Vietnam B2B automated garment manufacturer (VTGS) and owner of the WORKX® technical workwear & industrial PPE brand across ${uniqueCategories.join(", ")} for EU, US, and Japan procurement buyers. Shipped under FOB, CIF, and DDP Incoterms from Cat Lai Port, Ho Chi Minh City (VNCLI).`,
     brand: {
       "@type": "Brand",
-      name: "VINATEX VN (VTGS)",
+      name: "WORKX® by VINATEX VN (VTGS)",
     },
     knowsAbout: uniqueStandards,
     makesOffer: catalogue.map((product) => ({

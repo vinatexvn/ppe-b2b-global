@@ -8,21 +8,31 @@ export const MAX_COMPARE_SKUS = 3;
 
 /**
  * Authoritative export B2B English UI dictionary for EU, US, and Japan procurement buyers.
- * Brand identity sourced from raw-assets/Triển Lãm/LOGO- Vtgs.pdf -> VINATEX VN (VTGS).
+ * Co-branded ecosystem: VINATEX VN CO., LTD. (VTGS) — Direct Factory & WORKX® — Industrial PPE Brand.
  */
 export const UI_COPY = {
   locale: "en",
   brandName: "VINATEX VN",
   brandMark: "VTGS",
+  workxBrand: "WORKX®",
   brandLogoUrl: "/images/brand/vtgs-logo.svg",
   brandLogoAlt: "VINATEX VN CO., LTD. (VTGS) — Direct Industrial PPE & Technical Workwear Manufacturer",
-  brandSubline: "VTGS · DIRECT INDUSTRIAL PPE & WORKWEAR MANUFACTURER · HO CHI MINH CITY",
-  heroEyebrow: "DIRECT VIETNAM EXPORT FACTORY · EU CE · US ANSI/ASTM/NFPA · JAPAN AQL 2.5 & 100% NEEDLE-DETECTED",
-  heroTitle: "Factory-Direct Certified PPE & Technical Workwear for Global B2B Procurement.",
+  workxLogoUrl: "/images/brand/workx-logo.webp",
+  workxLogoDarkUrl: "/images/brand/workx-logo-dark.webp",
+  workxLogoAlt: "WORKX® — Industrial Safety Footwear & Technical Workwear by VINATEX VN (VTGS)",
+  brandSubline: "VTGS FACTORY × WORKX® PPE · HO CHI MINH CITY, VIETNAM",
+  heroEyebrow: "VINATEX VN CO., LTD. (VTGS) · OFFICIAL WORKX® GLOBAL B2B EXPORT PORTAL",
+  heroTitle: "ENGINEERED TO PROTECT. TESTED TO WORK WORLDWIDE.",
   heroSubtitle:
-    "Manufactured and quality-controlled by VINATEX VN (VTGS) in Ho Chi Minh City using CNC V9E automated cutting, seam-sealing, 100% conveyor needle detection, and ISO 2859-1 (AQL 2.5) lot inspection. Compare multi-standard SKUs, download technical datasheets, and submit FOB, CIF, or DDP export RFQs from Cat Lai Port (VNCLI).",
+    "Direct factory manufacturing by VINATEX VN (VTGS) in Ho Chi Minh City powering the WORKX® range of 149 certified technical workwear, flame-resistant, ESD, and safety footwear SKUs. Cut on CNC V9E tables, hot-air seam-sealed, 100% conveyor needle-detected, and shipped FOB, CIF, or DDP via Cat Lai Port (VNCLI).",
   indicativeDisclaimer:
-    "Indicative Ex-Works USD public list prices, excluding ocean/air freight, marine insurance, and destination import duties. Binding FOB, CIF, or DDP quotations from Cat Lai Port (VNCLI) with C/O (EUR.1, REX, VJEPA, Form B) and factory CQ lot reports are issued within 24 business hours.",
+    "Indicative Ex-Works Ho Chi Minh City USD public list prices, excluding freight, marine insurance, and destination duties. Formal FOB, CIF, or DDP quotations from Cat Lai Port (VNCLI) with C/O (EUR.1, REX, VJEPA, Form B), factory CQ lot reports, and OEM private-label options are issued within 24 business hours.",
+  companyLegalName: "VINATEX VN CO., LTD. (VTGS)",
+  companyTaxId: "0318920721",
+  factoryAddress: "1622/1A3 Do Muoi, KP 22, An Phu Dong Ward, District 12, Ho Chi Minh City, Vietnam",
+  exportEmail: "nguyenthanhlong@vinatexvn.com",
+  exportHotline: "+84 919 733 663",
+  portOfLoading: "Cat Lai Port, Ho Chi Minh City (UN/LOCODE: VNCLI)",
 } as const;
 
 export type IncotermCode = "FOB" | "CIF" | "DDP";

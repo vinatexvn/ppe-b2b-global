@@ -183,10 +183,13 @@ describe("JSON-LD structured data builders", () => {
 
     const productLd = buildProductJsonLd(CATALOGUE[0]!);
     expect(productLd.url).toBe("https://vinatexvn.com/products/WX-SB-S3-01");
-    expect(productLd.brand.name).toBe("VINATEX VN (VTGS)");
+    expect(productLd.brand.name).toBe("WORKX® by VINATEX VN (VTGS)");
+    expect(productLd.manufacturer.name).toBe("VINATEX VN CO., LTD. (VTGS)");
     expect(productLd.image[0]).toMatch(/^https:\/\/vinatexvn\.com\/images\/products\/wx-sb-s3-01-/);
-    expect(JSON.stringify(org)).not.toMatch(/workx/i);
-    expect(JSON.stringify(productLd)).not.toMatch(/workx/i);
+    expect(org.alternateName).toContain("VTGS");
+    expect(org.alternateName).toContain("WORKX®");
+    expect(JSON.stringify(org)).not.toMatch(/yaxing|rundong|somo/i);
+    expect(JSON.stringify(productLd)).not.toMatch(/yaxing|rundong|somo/i);
     expect("review" in productLd).toBe(false);
     expect("aggregateRating" in productLd).toBe(false);
   });
