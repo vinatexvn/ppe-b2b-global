@@ -7,12 +7,23 @@ import {
   getStartingPriceTier,
   SITE_BASE_URL,
 } from "./format";
+import { canonicalUrl } from "./seo";
+
+function resolveAbsoluteUrl(path: string, baseUrl: string): string {
+  if (baseUrl === SITE_BASE_URL) {
+    return canonicalUrl(path);
+  }
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  if (path === "" || path === "/") return cleanBase;
+  const cleanPath = path.startsWith("/") ? path.replace(/\/+$/, "") : `/${path.replace(/\/+$/, "")}`;
+  return `${cleanBase}${cleanPath}`;
+}
 
 export function buildProductJsonLd(product: PpeSku, baseUrl: string = SITE_BASE_URL) {
   const catMeta = CATEGORY_META[product.category];
-  const productUrl = `${baseUrl}/products/${encodeURIComponent(product.sku)}`;
-  const imageUrl = `${baseUrl}/og/${encodeURIComponent(product.sku)}.png`;
-  const datasheetAbsoluteUrl = `${baseUrl}${product.datasheetUrl}`;
+  const productUrl = resolveAbsoluteUrl(`/products/${encodeURIComponent(product.sku)}`, baseUrl);
+  const productPhotoUrls = product.images.map((img) => resolveAbsoluteUrl(img.url, baseUrl));
+  const datasheetAbsoluteUrl = resolveAbsoluteUrl(product.datasheetUrl, baseUrl);
 
   const startingTier = getStartingPriceTier(product);
   const bestVolumeTier = getBestVolumePriceTier(product);
@@ -85,14 +96,15 @@ export function buildProductJsonLd(product: PpeSku, baseUrl: string = SITE_BASE_
     description: product.description,
     category: catMeta.label,
     url: productUrl,
-    image: [imageUrl],
+    image: productPhotoUrls,
     brand: {
       "@type": "Brand",
-      name: "WORKX",
+      name: "VINATEX VN (VTGS)",
     },
     manufacturer: {
       "@type": "Organization",
       name: "VINATEX VN CO., LTD. (VTGS)",
+      url: resolveAbsoluteUrl("/", baseUrl),
     },
     color: [...product.colors],
     size: [...product.sizes],
@@ -104,6 +116,70 @@ export function buildProductJsonLd(product: PpeSku, baseUrl: string = SITE_BASE_
     },
     additionalProperty,
     ...(offers !== undefined && { offers }),
+  };
+}
+
+/**
+ * Builds factual Schema.org Organization structured data strictly from the public catalogue.
+ * Contains no fabricated certificate numbers, ratings, or reviews.
+ */
+export function buildOrganizationJsonLd(
+  catalogue: readonly PpeSku[],
+  baseUrl: string = SITE_BASE_URL,
+) {
+  const homeUrl = resolveAbsoluteUrl("/", baseUrl);
+  const uniqueStandards = Array.from(
+    new Set(catalogue.flatMap((p) => p.standards.map((s) => formatStandardFull(s)))),
+  );
+  const uniqueCategories = Array.from(
+    new Set(catalogue.map((p) => CATEGORY_META[p.category].label)),
+  );
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${homeUrl}/#organization`,
+    name: "VINATEX VN CO., LTD.",
+    alternateName: ["VTGS", "VINATEX VN"],
+    url: homeUrl,
+    logo: resolveAbsoluteUrl("/images/brand/vtgs-logo.png", baseUrl),
+    description: `Direct Vietnam B2B manufacturer and global exporter of certified industrial personal protective equipment across ${uniqueCategories.join(", ")} for EU, US, and Japan procurement buyers. Shipped under FOB, CIF, and DDP Incoterms from Cat Lai Port, Ho Chi Minh City (VNCLI).`,
+    brand: {
+      "@type": "Brand",
+      name: "VINATEX VN (VTGS)",
+    },
+    knowsAbout: uniqueStandards,
+    makesOffer: catalogue.map((product) => ({
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "Product",
+        sku: product.sku,
+        name: product.name,
+        category: CATEGORY_META[product.category].label,
+        url: resolveAbsoluteUrl(`/products/${encodeURIComponent(product.sku)}`, baseUrl),
+      },
+    })),
+  };
+}
+
+export interface BreadcrumbItem {
+  readonly name: string;
+  readonly path: string;
+}
+
+export function buildBreadcrumbJsonLd(
+  items: readonly BreadcrumbItem[],
+  baseUrl: string = SITE_BASE_URL,
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((entry, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: entry.name,
+      item: resolveAbsoluteUrl(entry.path, baseUrl),
+    })),
   };
 }
 
@@ -122,20 +198,50 @@ export function ProductJsonLd({ product }: { readonly product: PpeSku }) {
   );
 }
 
-export function CatalogueItemListJsonLd({
+export function OrganizationJsonLd({
   catalogue,
 }: {
   readonly catalogue: readonly PpeSku[];
 }) {
+  const schema = buildOrganizationJsonLd(catalogue);
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+}
+
+export function BreadcrumbJsonLd({
+  items,
+}: {
+  readonly items: readonly BreadcrumbItem[];
+}) {
+  const schema = buildBreadcrumbJsonLd(items);
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+}
+
+export function CatalogueItemListJsonLd({
+  catalogue,
+  name = "VINATEX VN (VTGS) Certified Industrial B2B PPE Export Catalogue",
+}: {
+  readonly catalogue: readonly PpeSku[];
+  readonly name?: string;
+}) {
   const itemListSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: "WORKX® Certified Industrial B2B PPE Catalogue",
+    name,
     numberOfItems: catalogue.length,
     itemListElement: catalogue.map((product, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      url: `${SITE_BASE_URL}/products/${encodeURIComponent(product.sku)}`,
+      url: resolveAbsoluteUrl(`/products/${encodeURIComponent(product.sku)}`, SITE_BASE_URL),
       item: buildProductJsonLd(product),
     })),
   };

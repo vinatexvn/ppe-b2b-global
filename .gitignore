@@ -12,3 +12,6 @@ next-env.d.ts
 /data/rfq-submissions.jsonl
 /data/*.jsonl
 data/rfq-submissions.jsonl
+
+# Local raw source catalogs & unoptimized camera dumps (>100 MB files)
+/raw-assets/

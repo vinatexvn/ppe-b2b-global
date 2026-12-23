@@ -18,8 +18,8 @@ import {
 } from "react";
 import { MAX_COMPARE_SKUS } from "./format";
 
-const STORAGE_KEY = "workx_b2b_rfq_lines_v1";
-const COMPARE_STORAGE_KEY = "workx_b2b_compare_skus_v1";
+const STORAGE_KEY = "vtgs_b2b_rfq_lines_v1";
+const COMPARE_STORAGE_KEY = "vtgs_b2b_compare_skus_v1";
 
 export interface AddLineOptions {
   readonly quantity?: number;

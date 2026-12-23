@@ -39,7 +39,7 @@ export function CompareBar() {
                 <span className="font-mono font-bold text-white">{sku}</span>
                 {product && (
                   <span className="hidden max-w-36 truncate text-slate-400 md:inline">
-                    {product.name.replace("WORKX ", "")}
+                    {product.name.replace(/^VTGS\s+/, "")}
                   </span>
                 )}
                 <button

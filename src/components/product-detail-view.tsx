@@ -12,8 +12,9 @@ import {
   getStartingPriceTier,
   MAX_COMPARE_SKUS,
 } from "./format";
-import { PpeIllustration } from "./ppe-illustration";
+import { ProductPhotoGallery } from "./ppe-illustration";
 import { useRfq } from "./rfq-context";
+import { CATEGORY_SLUG_BY_KEY, findStandardPageForRef } from "./seo";
 
 interface ProductDetailContentProps {
   readonly product: PpeSku;
@@ -70,11 +71,12 @@ export function ProductDetailContent({
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-7">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${catMeta.badgeClass}`}
+            <Link
+              href={`/categories/${CATEGORY_SLUG_BY_KEY[product.category]}`}
+              className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset transition hover:opacity-85 ${catMeta.badgeClass}`}
             >
               {catMeta.label}
-            </span>
+            </Link>
             <span className="font-mono text-xs font-semibold text-slate-500">{product.sku}</span>
             {!isModal && (
               <Link
@@ -85,7 +87,11 @@ export function ProductDetailContent({
               </Link>
             )}
           </div>
-          <h1 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">{product.name}</h1>
+          {isModal ? (
+            <h2 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">{product.name}</h2>
+          ) : (
+            <h1 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">{product.name}</h1>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -152,11 +158,9 @@ export function ProductDetailContent({
 
       {/* Main 2-column grid */}
       <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-12">
-        {/* Left column: Visual + Tier Pricing + Configurator */}
-        <div className="space-y-5 lg:col-span-5">
-          <div className="overflow-hidden rounded-xl border border-slate-200">
-            <PpeIllustration category={product.category} sku={product.sku} />
-          </div>
+        {/* Left column: Multi-angle Product Photo Gallery + Tier Pricing + Configurator */}
+        <div className="min-w-0 space-y-5 lg:col-span-5">
+          <ProductPhotoGallery sku={product.sku} images={product.images} />
 
           {/* Volume Tier Schedule */}
           {product.priceVisibility === "public_list" && (
@@ -344,7 +348,7 @@ export function ProductDetailContent({
         </div>
 
         {/* Right column: Engineering Description, Certifications Table & Technical Spec Table */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           <div>
             <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500">
               Engineering Overview
@@ -357,7 +361,7 @@ export function ProductDetailContent({
             <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500">
               Certifications &amp; Performance Ratings
             </h2>
-            <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200">
+            <div className="mt-2.5 overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 font-mono text-[11px] uppercase text-slate-500">
                   <tr>
@@ -367,21 +371,35 @@ export function ProductDetailContent({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
-                  {product.standards.map((std) => (
-                    <tr key={`${std.body}-${std.code}`}>
-                      <td className="px-4 py-2.5 font-mono font-semibold text-slate-900">{std.body}</td>
-                      <td className="px-4 py-2.5 font-mono text-slate-800">{formatStandardCode(std)}</td>
-                      <td className="px-4 py-2.5 font-mono text-slate-700">
-                        {std.rating ? (
-                          <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-900">
-                            {std.rating}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">Compliant</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {product.standards.map((std) => {
+                    const stdPage = findStandardPageForRef(std);
+                    return (
+                      <tr key={`${std.body}-${std.code}`}>
+                        <td className="px-4 py-2.5 font-mono font-semibold text-slate-900">{std.body}</td>
+                        <td className="px-4 py-2.5 font-mono text-slate-800">
+                          {stdPage ? (
+                            <Link
+                              href={`/standards/${stdPage.slug}`}
+                              className="font-semibold text-orange-600 hover:underline"
+                            >
+                              {formatStandardCode(std)}
+                            </Link>
+                          ) : (
+                            formatStandardCode(std)
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-slate-700">
+                          {std.rating ? (
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-900">
+                              {std.rating}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">Compliant</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -392,7 +410,7 @@ export function ProductDetailContent({
             <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500">
               Technical Specification &amp; Packaging Table
             </h2>
-            <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200">
+            <div className="mt-2.5 overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-left text-xs sm:text-sm">
                 <tbody className="divide-y divide-slate-200 bg-white">
                   <tr>
@@ -448,7 +466,7 @@ export function ProductDetailContent({
                       Export Production Lead Time
                     </th>
                     <td className="px-4 py-2.5 font-mono text-slate-800">
-                      {product.leadTimeDays} calendar days, ready for loading at Cat Lai (VNCLI)
+                      {product.leadTimeDays} calendar days · FOB / CIF / DDP from Cat Lai (VNCLI)
                     </td>
                   </tr>
                   <tr>

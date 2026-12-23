@@ -11,7 +11,7 @@ import {
   getStartingPriceTier,
   MAX_COMPARE_SKUS,
 } from "./format";
-import { PpeIllustration } from "./ppe-illustration";
+import { ProductPhotoFrame } from "./ppe-illustration";
 import { useRfq } from "./rfq-context";
 
 /**
@@ -133,7 +133,7 @@ export function ProductComparisonModal() {
                   onClick={() => toggleCompareSku(item.sku)}
                   className="rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-orange-600 hover:bg-orange-50"
                 >
-                  + {item.sku} ({item.name.replace("WORKX ", "")})
+                  + {item.sku} ({item.name.replace(/^VTGS\s+/, "")})
                 </button>
               ))}
             </div>
@@ -153,7 +153,7 @@ export function ProductComparisonModal() {
                       className="min-w-[210px] border-l border-slate-200 p-4 align-top"
                     >
                       <div className="overflow-hidden rounded-lg border border-slate-200">
-                        <PpeIllustration category={p.category} sku={p.sku} compact />
+                        <ProductPhotoFrame images={p.images} compact />
                       </div>
                       <div className="mt-3 flex items-start justify-between gap-2">
                         <div>

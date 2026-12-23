@@ -1,10 +1,15 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { COUNTRY_CODES, isCountryCode } from "./countries";
 import { CATALOGUE, checkSku, findSku, type PpeSku } from "./ppe-schema";
 
+const PUBLIC_DIR = path.resolve(process.cwd(), "public");
+
 describe("catalogue", () => {
-  it("has the 4 sample SKUs, one per category", () => {
-    expect(CATALOGUE.map((p) => p.category).sort()).toEqual(
+  it("covers all 4 PPE export categories across the 8-SKU catalogue", () => {
+    expect(CATALOGUE.length).toBe(8);
+    expect([...new Set(CATALOGUE.map((p) => p.category))].sort()).toEqual(
       ["head_protection", "hand_protection", "protective_clothing", "safety_footwear"].sort(),
     );
   });
@@ -13,9 +18,16 @@ describe("catalogue", () => {
     expect(checkSku(p)).toEqual([]);
   });
 
-  it("uses unique SKU codes and local datasheet paths", () => {
+  it("uses unique SKU codes, local PDF datasheets, and existing product image files", () => {
     expect(new Set(CATALOGUE.map((p) => p.sku)).size).toBe(CATALOGUE.length);
-    for (const p of CATALOGUE) expect(p.datasheetUrl).toBe(`/datasheets/${p.sku}.pdf`);
+    for (const p of CATALOGUE) {
+      expect(p.datasheetUrl).toBe(`/datasheets/${p.sku}.pdf`);
+      expect(existsSync(path.join(PUBLIC_DIR, p.datasheetUrl))).toBe(true);
+      for (const img of p.images) {
+        expect(existsSync(path.join(PUBLIC_DIR, img.url))).toBe(true);
+        expect(img.alt.trim().length).toBeGreaterThan(20);
+      }
+    }
   });
 
   it("every SKU cites an EN / EN ISO and an ANSI, ASTM or NFPA standard", () => {
@@ -25,8 +37,12 @@ describe("catalogue", () => {
     }
   });
 
-  it("findSku resolves known codes only", () => {
+  it("findSku resolves known codes only and uses VINATEX VN / VTGS branding", () => {
     expect(findSku("WX-HH-E-01")?.name).toContain("Hard Hat");
+    for (const p of CATALOGUE) {
+      expect(p.name.startsWith("VTGS ")).toBe(true);
+      expect(p.name).not.toMatch(/workx/i);
+    }
     expect(findSku("wx-hh-e-01")).toBeUndefined();
   });
 

@@ -2,24 +2,27 @@ import { COUNTRY_CODES } from "@/data/countries";
 import type { PpeCategory, PpeSku, PriceTier, StandardRef, UnitOfMeasure } from "@/data/ppe-schema";
 import { tierFor } from "@/lib/rfq/pricing";
 
-export const SITE_BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ?? "https://workx-ppe.vinatexvn.com";
+export const SITE_BASE_URL = "https://vinatexvn.com";
 
 export const MAX_COMPARE_SKUS = 3;
 
 /**
- * i18n-ready English UI dictionary for the global B2B PPE storefront.
+ * Authoritative export B2B English UI dictionary for EU, US, and Japan procurement buyers.
+ * Brand identity sourced from raw-assets/Triển Lãm/LOGO- Vtgs.pdf -> VINATEX VN (VTGS).
  */
 export const UI_COPY = {
   locale: "en",
-  brandName: "WORKX®",
-  brandSubline: "GLOBAL B2B INDUSTRIAL PPE SUPPLY · VINATEX VN (VTGS)",
-  heroEyebrow: "DIRECT MANUFACTURER & EXPORT SUPPLY · USD PUBLIC LIST · FOB / CIF / DDP",
-  heroTitle: "Certified Industrial PPE Built for Global Volume Procurement.",
+  brandName: "VINATEX VN",
+  brandMark: "VTGS",
+  brandLogoUrl: "/images/brand/vtgs-logo.svg",
+  brandLogoAlt: "VINATEX VN CO., LTD. (VTGS) — Direct Industrial PPE & Technical Workwear Manufacturer",
+  brandSubline: "VTGS · DIRECT INDUSTRIAL PPE & WORKWEAR MANUFACTURER · HO CHI MINH CITY",
+  heroEyebrow: "DIRECT VIETNAM EXPORT FACTORY · EU CE · US ANSI/ASTM/NFPA · JAPAN AQL 2.5 & 100% NEEDLE-DETECTED",
+  heroTitle: "Factory-Direct Certified PPE & Technical Workwear for Global B2B Procurement.",
   heroSubtitle:
-    "Filter by international safety standards, compare up to 3 SKUs side-by-side, inspect technical datasheets, and submit multi-size RFQs with Incoterms (FOB, CIF, DDP) directly to our export desk.",
+    "Manufactured and quality-controlled by VINATEX VN (VTGS) in Ho Chi Minh City using CNC V9E automated cutting, seam-sealing, 100% conveyor needle detection, and ISO 2859-1 (AQL 2.5) lot inspection. Compare multi-standard SKUs, download technical datasheets, and submit FOB, CIF, or DDP export RFQs from Cat Lai Port (VNCLI).",
   indicativeDisclaimer:
-    "Indicative public list prices in USD, excluding freight, insurance, duties and taxes. Formal binding quotations on FOB, CIF or DDP terms from Cat Lai, Ho Chi Minh City (VNCLI) to your destination port are issued within 24 business hours.",
+    "Indicative Ex-Works USD public list prices, excluding ocean/air freight, marine insurance, and destination import duties. Binding FOB, CIF, or DDP quotations from Cat Lai Port (VNCLI) with C/O (EUR.1, REX, VJEPA, Form B) and factory CQ lot reports are issued within 24 business hours.",
 } as const;
 
 export type IncotermCode = "FOB" | "CIF" | "DDP";
@@ -36,22 +39,22 @@ export const INCOTERM_OPTIONS: readonly IncotermOption[] = [
   {
     code: "FOB",
     label: "FOB",
-    summary: "Free On Board — Loaded at Cat Lai, Ho Chi Minh City (VNCLI); buyer arranges main ocean/air freight.",
-    portPlaceholder: "Optional, e.g. DEHAM (Hamburg), NLRTM (Rotterdam)",
+    summary: "Free On Board — Container/LCL loaded at Cat Lai Port, Ho Chi Minh City (VNCLI); buyer nominates main carrier.",
+    portPlaceholder: "Optional UN/LOCODE, e.g. DEHAM, NLRTM, JPTYO, USLAX",
     requiresNamedPort: false,
   },
   {
     code: "CIF",
     label: "CIF",
-    summary: "Cost, Insurance & Freight — Sea freight & marine cargo insurance quoted to your named destination port.",
-    portPlaceholder: "Required, e.g. DEHAM (Hamburg)",
+    summary: "Cost, Insurance & Freight — Ocean freight and ICC (A) marine cargo insurance quoted to your destination port.",
+    portPlaceholder: "Required UN/LOCODE, e.g. DEHAM, NLRTM, JPTYO, USLAX",
     requiresNamedPort: true,
   },
   {
     code: "DDP",
     label: "DDP",
-    summary: "Delivered Duty Paid — Door-to-warehouse quote including freight, customs clearance & import duties.",
-    portPlaceholder: "Port of import, e.g. DEHAM; add the delivery address in Notes",
+    summary: "Delivered Duty Paid — Landed warehouse delivery including freight, customs brokerage, and import tariffs.",
+    portPlaceholder: "Port of entry UN/LOCODE, e.g. DEHAM; specify final warehouse in Notes",
     requiresNamedPort: true,
   },
 ];
@@ -69,9 +72,18 @@ export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
     shortLabel: "Footwear",
     badgeClass: "bg-amber-50 text-amber-900 ring-amber-600/25",
     constructionSpecs: [
-      { label: "Upper & Toe Protection", value: "Full-grain leather · 200 J non-metallic composite toe cap" },
-      { label: "Outsole & Heat Rating", value: "Dual-density PU / nitrile rubber · 300 °C HRO contact resistance" },
-      { label: "Penetration & Slip", value: "Textile anti-perforation midsole · SR slip & FO fuel/oil resistant" },
+      {
+        label: "Upper & Toe Architecture",
+        value: "Water-repellent full-grain leather or split nubuck · 200 J impact / 15 kN compression toe protection",
+      },
+      {
+        label: "Outsole & Dielectric / HRO",
+        value: "Direct-injection dual-density PU/PU or PU/nitrile rubber · SR slip, FO oil & 300 °C HRO / EH options",
+      },
+      {
+        label: "Midsole & Ergonomic Fit",
+        value: "Non-metallic anti-perforation midsole · Breathable 3D mesh lining · EU 38–47 multi-shift last",
+      },
     ],
   },
   hand_protection: {
@@ -79,19 +91,37 @@ export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
     shortLabel: "Gloves",
     badgeClass: "bg-sky-50 text-sky-900 ring-sky-600/25",
     constructionSpecs: [
-      { label: "Liner Gauge & Yarn", value: "13-gauge seamless HPPE / glass-fibre engineered cut-resistant knit" },
-      { label: "Palm Coating", value: "Micro-sandy nitrile foam palm for wet & oily component grip" },
-      { label: "Ergonomics & Ops", value: "Capacitive touchscreen fingertips · Reinforced thumb crotch" },
+      {
+        label: "Liner Gauge & Cut Yarn",
+        value: "13-gauge seamless high-performance polyethylene (HPPE) & glass-fibre engineered cut-resistant knit",
+      },
+      {
+        label: "Palm Dipping Formulation",
+        value: "Micro-sandy nitrile foam palm & finger coating for high-friction wet and oiled metal handling",
+      },
+      {
+        label: "Reinforcement & Dexterity",
+        value: "Reinforced thumb crotch · Capacitive touchscreen fingertips · Colour-coded overlocked wrist cuff",
+      },
     ],
   },
   protective_clothing: {
     label: "Protective Clothing",
-    shortLabel: "FR Apparel",
+    shortLabel: "Workwear",
     badgeClass: "bg-orange-50 text-orange-900 ring-orange-600/25",
     constructionSpecs: [
-      { label: "Fabric & Weight", value: "Inherent-FR modacrylic / cotton twill · 280 gsm pre-shrunk" },
-      { label: "Closure & Hardware", value: "Concealed two-way heavy zipper under storm flap · Knee-pad pockets" },
-      { label: "Laundering Durability", value: "Sewn with FR aramid thread & FR reflective tape · 75 °C industrial wash" },
+      {
+        label: "VTGS Factory Manufacturing",
+        value: "CNC V9E automated cutting (< 1 mm tolerance) · Double-needle felled seams & bar-tacked stress points",
+      },
+      {
+        label: "Technical Fabric Systems",
+        value: "Inherent FR & 88/12 arc-flash twill · 300D PU seam-sealed Hi-Vis Oxford · OEKO-TEX® 100 inputs",
+      },
+      {
+        label: "Export Quality Assurance",
+        value: "100% conveyor needle-detection screening (Japan export standard) · ISO 2859-1 (AQL 2.5) lot QC",
+      },
     ],
   },
   head_protection: {
@@ -99,9 +129,18 @@ export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
     shortLabel: "Headgear",
     badgeClass: "bg-emerald-50 text-emerald-900 ring-emerald-600/25",
     constructionSpecs: [
-      { label: "Shell & Dielectric Class", value: "High-density polyethylene (HDPE) non-vented electrical shell" },
-      { label: "Harness & Fit", value: "6-point woven textile suspension with glove-friendly wheel ratchet" },
-      { label: "Accessory Integration", value: "Universal 30 mm Euro-slots for earmuffs & arc/splash visors" },
+      {
+        label: "Shell & Dielectric Rating",
+        value: "High-density polyethylene (HDPE) non-vented shell · Class E & 440 Vac electrical insulation",
+      },
+      {
+        label: "Suspension & Retention",
+        value: "6-point woven textile shock-absorbing cradle · Glove-friendly wheel ratchet (52–63 cm) & chin-strap anchors",
+      },
+      {
+        label: "Modular Accessory Slots",
+        value: "Universal 30 mm Euro side slots compatible with clip-on dielectric earmuffs and face visors",
+      },
     ],
   },
 };
@@ -125,44 +164,44 @@ export interface CertFilterOption {
 export const CERT_FILTER_OPTIONS: readonly CertFilterOption[] = [
   {
     id: "ALL",
-    label: "All Certifications",
-    description: "Show full certified B2B catalogue",
+    label: "All Standards",
+    description: "Display full multi-standard export PPE catalogue",
     matches: () => true,
   },
   {
     id: "EN_ISO_20345",
     label: "EN ISO 20345",
-    description: "Safety footwear impact & penetration protection",
+    description: "EU safety footwear 200 J impact, anti-perforation & SR slip resistance",
     matches: (s) => s.body === "EN ISO" && s.code.startsWith("20345"),
   },
   {
     id: "EN_388",
     label: "EN 388",
-    description: "Mechanical risks & cut-resistance hand protection",
+    description: "EU mechanical hazard & ISO 13997 TDM cut-resistant hand protection",
     matches: (s) => s.body === "EN" && s.code.startsWith("388"),
   },
   {
     id: "ANSI_ISEA",
     label: "ANSI/ISEA",
-    description: "North American hand (105) & head (Z89.1) standards",
+    description: "US ANSI/ISEA 105 Cut A6, Z89.1 Class E headgear & 107 Hi-Vis apparel",
     matches: (s) => s.body === "ANSI/ISEA",
   },
   {
     id: "EN_ISO_11612",
     label: "EN ISO 11612",
-    description: "Heat, flame & welding protective garments",
+    description: "EU flame-resistant, convective/radiant heat & welding protective garments",
     matches: (s) => s.body === "EN ISO" && (s.code.startsWith("11612") || s.code.startsWith("11611")),
   },
   {
     id: "EN_397",
     label: "EN 397",
-    description: "Industrial safety helmets & electrical insulation",
+    description: "EU industrial safety helmets with 440 Vac & -30 °C cold rating",
     matches: (s) => s.body === "EN" && s.code.startsWith("397"),
   },
   {
     id: "NFPA_ASTM",
     label: "NFPA / ASTM",
-    description: "NFPA 2112 flash-fire & ASTM F2413 footwear standards",
+    description: "US NFPA 2112 flash-fire, ASTM F1506 arc-flash & ASTM F2413 EH footwear",
     matches: (s) => s.body === "NFPA" || s.body === "ASTM",
   },
 ];
@@ -225,10 +264,8 @@ export interface CountryOption {
 }
 
 const PRIORITY_DESTINATIONS = [
-  "US",
   "DE",
   "FR",
-  "GB",
   "NL",
   "BE",
   "IT",
@@ -237,10 +274,12 @@ const PRIORITY_DESTINATIONS = [
   "SE",
   "NO",
   "CH",
+  "GB",
+  "US",
   "CA",
-  "AU",
   "JP",
   "KR",
+  "AU",
   "SG",
   "AE",
   "SA",

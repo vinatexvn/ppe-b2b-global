@@ -11,8 +11,9 @@ import {
   getStartingPriceTier,
   MAX_COMPARE_SKUS,
 } from "./format";
-import { PpeIllustration } from "./ppe-illustration";
+import { ProductPhotoFrame } from "./ppe-illustration";
 import { useRfq } from "./rfq-context";
+import { CATEGORY_SLUG_BY_KEY, findStandardPageForRef } from "./seo";
 
 interface ProductCardProps {
   readonly product: PpeSku;
@@ -30,15 +31,15 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:border-slate-300 hover:shadow-md">
-      {/* Clickable visual schematic + Compare toggle overlay */}
-      <div className="relative">
+      {/* Clickable product photograph + Compare toggle overlay */}
+      <div className="relative border-b border-slate-100">
         <button
           type="button"
           onClick={() => openDetail(product.sku)}
           className="block w-full text-left focus:outline-none"
-          aria-label={`Inspect technical specifications for ${product.name}`}
+          aria-label={`Inspect technical specifications and photo gallery for ${product.name}`}
         >
-          <PpeIllustration category={product.category} sku={product.sku} compact />
+          <ProductPhotoFrame images={product.images} compact />
         </button>
 
         {/* Compare Toggle Pill */}
@@ -84,11 +85,12 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="flex flex-1 flex-col p-5">
         {/* Category + Lead time metadata */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${catMeta.badgeClass}`}
+          <Link
+            href={`/categories/${CATEGORY_SLUG_BY_KEY[product.category]}`}
+            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset transition hover:opacity-85 ${catMeta.badgeClass}`}
           >
             {catMeta.label}
-          </span>
+          </Link>
           <span className="font-mono text-xs text-slate-500">
             Lead time: <strong className="text-slate-700">{product.leadTimeDays}d</strong>
           </span>
@@ -96,7 +98,12 @@ export function ProductCard({ product }: ProductCardProps) {
 
         {/* SKU & Exact Product Name */}
         <p className="mt-2.5 font-mono text-xs font-semibold tracking-wide text-slate-500">
-          {product.sku}
+          <Link
+            href={`/products/${encodeURIComponent(product.sku)}`}
+            className="hover:text-orange-600 hover:underline"
+          >
+            {product.sku}
+          </Link>
         </p>
         <h2 className="mt-0.5 text-base font-bold leading-snug text-slate-900">
           <button
@@ -114,19 +121,35 @@ export function ProductCard({ product }: ProductCardProps) {
 
         {/* Exact Certification Badges */}
         <ul aria-label="Certifications" className="mt-3.5 flex flex-wrap gap-1.5">
-          {product.standards.map((std) => (
-            <li
-              key={`${std.body}-${std.code}`}
-              className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-800"
-            >
-              <span>{formatStandardCode(std)}</span>
-              {std.rating && (
-                <span className="rounded bg-slate-200/80 px-1 text-[10px] font-semibold text-slate-900">
-                  {std.rating}
-                </span>
-              )}
-            </li>
-          ))}
+          {product.standards.map((std) => {
+            const stdPage = findStandardPageForRef(std);
+            const badgeContent = (
+              <>
+                <span>{formatStandardCode(std)}</span>
+                {std.rating && (
+                  <span className="rounded bg-slate-200/80 px-1 text-[10px] font-semibold text-slate-900">
+                    {std.rating}
+                  </span>
+                )}
+              </>
+            );
+            return (
+              <li key={`${std.body}-${std.code}`}>
+                {stdPage ? (
+                  <Link
+                    href={`/standards/${stdPage.slug}`}
+                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-800 transition hover:border-orange-400 hover:bg-orange-50/50"
+                  >
+                    {badgeContent}
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-800">
+                    {badgeContent}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
 
         {/* MOQ & Starting Tier Price Grid */}

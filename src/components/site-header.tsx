@@ -13,39 +13,47 @@ export function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950 text-white shadow-sm">
       {/* Top compliance & Incoterm bar */}
       <div className="border-b border-slate-800/90 bg-slate-900/90">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-[11px] font-medium text-slate-300 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-medium text-slate-300 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 font-mono text-orange-400">
               <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-              DIRECT B2B EXPORT PORTAL
+              DIRECT FACTORY EXPORT · EU · US · JP
             </span>
-            <span className="hidden text-slate-500 sm:inline">|</span>
-            <span className="hidden sm:inline">EN ISO 20345 · EN 388 · EN ISO 11612 · ANSI/ISEA</span>
+            <span className="hidden text-slate-500 md:inline">|</span>
+            <span className="hidden md:inline">
+              EN ISO 20345 · EN 388 · EN ISO 11612 · ANSI/ISEA · AQL 2.5
+            </span>
           </div>
           <div className="flex items-center gap-3 font-mono text-[11px] text-slate-400">
             <span>FOB · CIF · DDP</span>
             <span className="hidden sm:inline">·</span>
-            <span className="hidden sm:inline">USD PUBLIC LIST</span>
+            <span className="hidden sm:inline">CAT LAI (VNCLI)</span>
           </div>
         </div>
       </div>
 
       {/* Main header row */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
         <Link href="/" className="group flex min-w-0 items-center gap-2 focus:outline-none sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-orange-600 font-mono text-sm font-bold tracking-tighter text-white shadow-inner transition group-hover:bg-orange-500 sm:h-10 sm:w-10 sm:text-base">
-            WX
-          </div>
+          <span className="flex shrink-0 items-center justify-center rounded-md bg-white px-2 py-1 shadow-xs transition group-hover:bg-slate-50">
+            <img
+              src={UI_COPY.brandLogoUrl}
+              alt={UI_COPY.brandLogoAlt}
+              width={76}
+              height={28}
+              className="h-6 w-auto sm:h-7"
+            />
+          </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="truncate text-base font-bold tracking-tight text-white sm:text-lg">
+              <span className="hidden truncate text-sm font-bold tracking-tight text-white min-[400px]:inline sm:text-lg">
                 {UI_COPY.brandName}
               </span>
               <span className="hidden rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300 sm:inline-block">
-                B2B PPE
+                B2B PPE EXPORT
               </span>
             </div>
-            <p className="hidden text-[11px] tracking-wide text-slate-400 sm:block">
+            <p className="hidden text-[11px] tracking-wide text-slate-400 lg:block">
               {UI_COPY.brandSubline}
             </p>
           </div>
@@ -56,10 +64,10 @@ export function SiteHeader() {
             Catalogue
           </Link>
           <Link href="/#certifications" className="transition hover:text-white">
-            Certifications
+            Standards
           </Link>
           <Link href="/#procurement-terms" className="transition hover:text-white">
-            B2B Terms
+            Export QA
           </Link>
         </nav>
 
