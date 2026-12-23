@@ -9,7 +9,7 @@ import {
   getStartingPriceTier,
   UI_COPY,
 } from "./format";
-import { ProductCard } from "./product-card";
+import { PaginatedProductGrid } from "./paginated-product-grid";
 import type { BreadcrumbItem } from "./product-json-ld";
 import {
   CATEGORY_SEO_PAGES,
@@ -168,7 +168,7 @@ export function SeoCollectionPage({
         </section>
 
         {/* Filtered SKU Grid */}
-        <section aria-labelledby="filtered-skus-heading" className="space-y-4">
+        <section id="collection-catalogue" aria-labelledby="filtered-skus-heading" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id="filtered-skus-heading"
@@ -184,11 +184,7 @@ export function SeoCollectionPage({
             </Link>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.sku} product={product} />
-            ))}
-          </div>
+          <PaginatedProductGrid products={products} pageSize={16} anchorId="collection-catalogue" />
         </section>
 
         {/* Direct SKU Specification & PDF Datasheet Crawl Table */}

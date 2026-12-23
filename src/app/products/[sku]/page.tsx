@@ -46,8 +46,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   const ogDescription = `${product.description} Standards: ${standardsSummary}. MOQ ${product.moq.toLocaleString("en-US")} ${formatUom(product.uom, product.moq)} · ${priceSnippet} · ${product.leadTimeDays}-day lead time · FOB/CIF/DDP Cat Lai (VNCLI).`;
   const canonical = canonicalUrl(`/products/${encodeURIComponent(product.sku)}`);
-  const ogImagePath = `/og/${encodeURIComponent(product.sku)}.png`;
-  const ogImageAlt = `${product.name} (${product.sku}) – VINATEX VN (VTGS) Export Specification`;
+  const primaryPhoto = product.images[0];
+  const ogImagePath = primaryPhoto.url;
+  const ogImageAlt = primaryPhoto.alt;
   const pageTitle = `${product.name} (${product.sku})`;
 
   return {
@@ -67,8 +68,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       images: [
         {
           url: ogImagePath,
-          width: 1200,
-          height: 630,
+          width: primaryPhoto.width,
+          height: primaryPhoto.height,
           alt: ogImageAlt,
         },
       ],

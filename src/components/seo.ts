@@ -360,11 +360,11 @@ export function computeProcurementOverview(
 
   return {
     skuCount: products.length,
-    moqSummary: uniqueMoqLabels.join(" · "),
+    moqSummary: uniqueMoqLabels.slice(0, 4).join(" · "),
     leadTimeSummary,
     priceRangeSummary,
     standardsList,
-    primaryOgImage: `/og/${encodeURIComponent(first.sku)}.png`,
-    primaryOgAlt: `${first.name} (${first.sku}) – VINATEX VN (VTGS) Export Specification`,
+    primaryOgImage: first.images[0].url,
+    primaryOgAlt: first.images[0].alt,
   };
 }

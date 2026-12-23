@@ -10,7 +10,7 @@ import {
   UI_COPY,
   type CertFilterId,
 } from "./format";
-import { ProductCard } from "./product-card";
+import { PaginatedProductGrid } from "./paginated-product-grid";
 import { useRfq } from "./rfq-context";
 import { CATEGORY_SEO_PAGES, STANDARD_SEO_PAGES } from "./seo";
 
@@ -18,11 +18,15 @@ interface StorefrontCatalogueProps {
   readonly catalogue: readonly PpeSku[];
 }
 
+const CATALOGUE_PAGE_SIZE = 16;
+
 export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
   const { openDrawer } = useRfq();
   const [selectedCert, setSelectedCert] = useState<CertFilterId>("ALL");
   const [selectedCategory, setSelectedCategory] = useState<PpeCategory | "ALL">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showAllItems, setShowAllItems] = useState(false);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -34,6 +38,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
           p.sku,
           p.name,
           p.description,
+          ...p.colors,
           ...p.standards.map((s) => formatStandardFull(s)),
         ]
           .join(" ")
@@ -44,10 +49,34 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
     });
   }, [catalogue, selectedCategory, selectedCert, searchQuery]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / CATALOGUE_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const handleSelectCert = (cert: CertFilterId) => {
+    setSelectedCert(cert);
+    setCurrentPage(1);
+  };
+
+  const handleSelectCategory = (cat: PpeCategory | "ALL") => {
+    setSelectedCategory(cat);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (q: string) => {
+    setSearchQuery(q);
+    setCurrentPage(1);
+  };
+
+  const handleToggleShowAll = () => {
+    setShowAllItems((prev) => !prev);
+    setCurrentPage(1);
+  };
+
   const handleReset = () => {
     setSelectedCert("ALL");
     setSelectedCategory("ALL");
     setSearchQuery("");
+    setCurrentPage(1);
   };
 
   return (
@@ -143,9 +172,13 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
           selectedCategory={selectedCategory}
           searchQuery={searchQuery}
           filteredCount={filteredProducts.length}
-          onSelectCert={setSelectedCert}
-          onSelectCategory={setSelectedCategory}
-          onSearchChange={setSearchQuery}
+          showAllItems={showAllItems}
+          pageSize={CATALOGUE_PAGE_SIZE}
+          currentPage={safePage}
+          onSelectCert={handleSelectCert}
+          onSelectCategory={handleSelectCategory}
+          onSearchChange={handleSearchChange}
+          onToggleShowAll={handleToggleShowAll}
           onReset={handleReset}
         />
 
@@ -166,11 +199,15 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
             </button>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.sku} product={product} />
-            ))}
-          </div>
+          <PaginatedProductGrid
+            products={filteredProducts}
+            pageSize={CATALOGUE_PAGE_SIZE}
+            currentPage={safePage}
+            showAll={showAllItems}
+            onPageChange={setCurrentPage}
+            onToggleShowAll={handleToggleShowAll}
+            anchorId="catalogue"
+          />
         )}
 
         {/* Regional B2B Export Manufacturing & Compliance Highlights (EU, US, Japan) */}
