@@ -6,6 +6,9 @@ const valid = () => ({
   contactName: "Procurement",
   email: "Buyer@Example.com",
   destinationCountry: "om",
+  incoterm: "CIF",
+  destinationPort: "OM SOH",
+  certificates: ["CO"],
   lines: [
     { sku: "WX-CV-FR-01", quantity: 150, size: "L", color: "Navy" },
     { sku: "WX-CV-FR-01", quantity: 150, size: "XL", color: "Navy" },
@@ -24,12 +27,25 @@ describe("parseRfq", () => {
     expect(r.value.email).toBe("buyer@example.com");
     expect(r.value.destinationCountry).toBe("OM");
     expect(r.value.notes).toBe("Need CE certificates");
+    expect(r.value.shipping).toEqual({ incoterm: "CIF", portOfLoading: "VNSGN", destinationPort: "OMSOH", certificates: ["CO"] });
     // single-size SKU gets its only size filled in
     expect(r.value.lines[2]).toEqual({ sku: "WX-HH-E-01", quantity: 500, size: "52-63 cm", color: "White" });
   });
 
   it("requires company name, email, country and lines", () => {
-    expect(paths(parseRfq({}))).toEqual(["companyName", "email", "destinationCountry", "lines"]);
+    expect(paths(parseRfq({}))).toEqual(["companyName", "email", "destinationCountry", "incoterm", "lines"]);
+  });
+
+  it("checks shipping terms against the destination country", () => {
+    expect(paths(parseRfq({ ...valid(), destinationPort: "AEJEA" }))).toEqual(["destinationPort"]);
+    expect(paths(parseRfq({ ...valid(), destinationPort: undefined }))).toEqual(["destinationPort"]);
+    expect(paths(parseRfq({ ...valid(), incoterm: "FOB", destinationPort: undefined }))).toEqual([]);
+    expect(paths(parseRfq({ ...valid(), certificates: ["CO", "ISO"] }))).toEqual(["certificates[1]"]);
+  });
+
+  it("keeps company and contact names on one line", () => {
+    const r = parseRfq({ ...valid(), companyName: "ISC\r\nDepot", contactName: "A\nB" });
+    expect(r.ok && [r.value.companyName, r.value.contactName]).toEqual(["ISC Depot", "A B"]);
   });
 
   it("rejects non-objects", () => {

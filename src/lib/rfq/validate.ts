@@ -5,6 +5,7 @@
 import { isCountryCode } from "@/data/countries";
 import { findSku } from "@/data/ppe-schema";
 import { totalsBySku, validateLineQuantity, validateMoq } from "./pricing";
+import { parseShipping, type ShippingTerms } from "./shipping";
 
 export const LIMITS = {
   companyName: { min: 2, max: 200 },
@@ -27,6 +28,7 @@ export interface RfqInput {
   readonly email: string;
   /** ISO 3166-1 alpha-2, upper case. */
   readonly destinationCountry: string;
+  readonly shipping: ShippingTerms;
   readonly lines: readonly RfqLineInput[];
   readonly notes?: string;
 }
@@ -41,7 +43,17 @@ export type ParseResult =
   | { readonly ok: true; readonly value: RfqInput }
   | { readonly ok: false; readonly errors: readonly FieldError[] };
 
-const TOP_KEYS = new Set(["companyName", "contactName", "email", "destinationCountry", "lines", "notes"]);
+const TOP_KEYS = new Set([
+  "companyName",
+  "contactName",
+  "email",
+  "destinationCountry",
+  "incoterm",
+  "destinationPort",
+  "certificates",
+  "lines",
+  "notes",
+]);
 const LINE_KEYS = new Set(["sku", "quantity", "size", "color"]);
 const EMAIL = /^[^\s@<>()[\]\\,;:"]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
 
@@ -62,7 +74,7 @@ function text(
   obj: Record<string, unknown>,
   key: string,
   errors: FieldError[],
-  opts: { required: boolean; min?: number; max: number },
+  opts: { required: boolean; min?: number; max: number; singleLine?: boolean },
 ): string | undefined {
   const raw = obj[key];
   if (raw === undefined || raw === null || raw === "") {
@@ -73,7 +85,8 @@ function text(
     errors.push({ path: key, message: "Must be text." });
     return undefined;
   }
-  const v = cleanText(raw);
+  const cleaned = cleanText(raw);
+  const v = opts.singleLine ? cleaned.replace(/\s*[\r\n]+\s*/g, " ") : cleaned;
   if (opts.min !== undefined && v.length < opts.min) errors.push({ path: key, message: `Must be at least ${opts.min} characters.` });
   else if (v.length > opts.max) errors.push({ path: key, message: `Must be at most ${opts.max} characters.` });
   else if (opts.required && v.length === 0) errors.push({ path: key, message: "Required." });
@@ -124,11 +137,11 @@ export function parseRfq(body: unknown): ParseResult {
   if (!isRecord(body)) return { ok: false, errors: [{ path: "", message: "Body must be a JSON object." }] };
   for (const k of Object.keys(body)) if (!TOP_KEYS.has(k)) errors.push({ path: k, message: "Unknown field." });
 
-  const companyName = text(body, "companyName", errors, { required: true, ...LIMITS.companyName });
-  const contactName = text(body, "contactName", errors, { required: false, ...LIMITS.contactName });
+  const companyName = text(body, "companyName", errors, { required: true, singleLine: true, ...LIMITS.companyName });
+  const contactName = text(body, "contactName", errors, { required: false, singleLine: true, ...LIMITS.contactName });
   const notes = text(body, "notes", errors, { required: false, ...LIMITS.notes });
 
-  const emailRaw = text(body, "email", errors, { required: true, ...LIMITS.email });
+  const emailRaw = text(body, "email", errors, { required: true, singleLine: true, ...LIMITS.email });
   const email = emailRaw?.toLowerCase();
   if (email !== undefined && !EMAIL.test(email)) errors.push({ path: "email", message: "Must be a valid email address." });
 
@@ -138,6 +151,8 @@ export function parseRfq(body: unknown): ParseResult {
   else if (!isCountryCode(c.trim().toUpperCase())) {
     errors.push({ path: "destinationCountry", message: "Must be an ISO 3166-1 alpha-2 code, e.g. OM, DE, US." });
   } else destinationCountry = c.trim().toUpperCase();
+
+  const shipping = parseShipping(body, destinationCountry, errors);
 
   const lines: RfqLineInput[] = [];
   if (!Array.isArray(body.lines)) errors.push({ path: "lines", message: "Must be a list of SKU lines." });
@@ -164,7 +179,13 @@ export function parseRfq(body: unknown): ParseResult {
     }
   }
 
-  if (errors.length > 0 || companyName === undefined || email === undefined || destinationCountry === undefined) {
+  if (
+    errors.length > 0 ||
+    companyName === undefined ||
+    email === undefined ||
+    destinationCountry === undefined ||
+    shipping === undefined
+  ) {
     return { ok: false, errors };
   }
   return {
@@ -173,6 +194,7 @@ export function parseRfq(body: unknown): ParseResult {
       companyName,
       email,
       destinationCountry,
+      shipping,
       lines,
       ...(contactName !== undefined && { contactName }),
       ...(notes !== undefined && { notes }),

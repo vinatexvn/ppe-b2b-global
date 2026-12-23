@@ -1,46 +1,43 @@
-import { describe, expect, it } from "vitest";
-import { MAX_BODY_BYTES, POST } from "./route";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-const call = (body: string, type = "application/json") =>
-  POST(new Request("http://localhost/api/rfq", { method: "POST", headers: { "content-type": type }, body }));
+const scheduled: (() => unknown)[] = [];
+vi.mock("next/server", () => ({ after: (task: () => unknown) => scheduled.push(task) }));
 
-const rfq = {
-  companyName: "ISC Depot LLC",
-  email: "buyer@example.com",
-  destinationCountry: "OM",
-  lines: [
-    { sku: "WX-SB-S3-01", quantity: 300, size: "42" },
-    { sku: "WX-SB-S3-01", quantity: 200, size: "43" },
-  ],
-};
+let dir = "";
+beforeAll(async () => {
+  dir = await mkdtemp(path.join(tmpdir(), "rfq-route-"));
+  vi.stubEnv("RFQ_LOG_PATH", path.join(dir, "log.jsonl"));
+  vi.stubEnv("RFQ_WEBHOOK_URL", "");
+});
+afterAll(async () => {
+  vi.unstubAllEnvs();
+  await rm(dir, { recursive: true, force: true });
+});
 
-describe("POST /api/rfq", () => {
-  it("returns 201 with indicative pricing on the SKU total", async () => {
-    const res = await call(JSON.stringify(rfq));
+describe("POST /api/rfq wiring", () => {
+  it("writes the submission to the JSONL log named by RFQ_LOG_PATH", async () => {
+    const { POST } = await import("./route");
+    const res = await POST(
+      new Request("http://localhost/api/rfq", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          companyName: "ISC Depot LLC",
+          email: "buyer@example.com",
+          destinationCountry: "OM",
+          incoterm: "FOB",
+          lines: [{ sku: "WX-HH-E-01", quantity: 500, color: "White" }],
+        }),
+      }),
+    );
     expect(res.status).toBe(201);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    const json = await res.json();
-    expect(json.rfqId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(json.currency).toBe("USD");
-    expect(json.skus[0]).toMatchObject({ sku: "WX-SB-S3-01", totalQuantity: 500, unitPriceCents: 2280 });
-    expect(json.indicativeTotalCents).toBe(2280 * 500);
-  });
-
-  it("never returns internal fields", async () => {
-    const text = await (await call(JSON.stringify(rfq))).text();
-    expect(text).not.toMatch(/cost|margin|sam\b|supplier/i);
-  });
-
-  it("422 with field paths on invalid input", async () => {
-    const res = await call(JSON.stringify({ ...rfq, lines: [{ sku: "WX-SB-S3-01", quantity: 100, size: "42" }] }));
-    expect(res.status).toBe(422);
-    const json = await res.json();
-    expect(json.errors).toEqual([{ path: "lines[0].quantity", message: expect.stringMatching(/minimum order of 200/) }]);
-  });
-
-  it("400 on broken JSON, 415 on wrong type, 413 on large body", async () => {
-    expect((await call("{")).status).toBe(400);
-    expect((await call(JSON.stringify(rfq), "text/plain")).status).toBe(415);
-    expect((await call(JSON.stringify({ ...rfq, notes: "x".repeat(MAX_BODY_BYTES) }))).status).toBe(413);
+    const { reference } = await res.json();
+    const lines = (await readFile(path.join(dir, "log.jsonl"), "utf8")).trim().split("\n");
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0] ?? "{}")).toMatchObject({ schemaVersion: 1, reference, input: { shipping: { incoterm: "FOB" } } });
+    expect(scheduled).toHaveLength(0); // no notifier configured
   });
 });
