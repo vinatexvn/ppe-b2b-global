@@ -2,13 +2,18 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
 }
 
 /* Subtle architectural grid texture used on MASCOT-inspired dark carbon hero & factory sections */
 .bg-industrial-grid {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 
@@ -20,4 +25,127 @@ html {
     #111318 10px,
     #111318 20px
   );
+}
+
+/* ========================================================================= */
+/* MASCOT WORKWEAR-INSPIRED KINETIC MOTION ENGINE (GPU-ACCELERATED)          */
+/* ========================================================================= */
+
+@keyframes mascotMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-mascot-marquee {
+  display: flex;
+  width: max-content;
+  animation: mascotMarquee 36s linear infinite;
+  will-change: transform;
+}
+
+.animate-mascot-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes mascotSlideProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-mascot-progress {
+  transform-origin: left center;
+  animation: mascotSlideProgress 6500ms linear forwards;
+  will-change: transform;
+}
+
+.animate-mascot-progress-paused {
+  animation-play-state: paused;
+}
+
+@keyframes mascotStageZoom {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.96, 0.96, 1) translate3d(0, 10px, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale3d(1.03, 1.03, 1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-mascot-stage {
+  animation: mascotStageZoom 6500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes mascotTextEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-mascot-text {
+  animation: mascotTextEnter 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mascotScanSweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(250%, 0, 0);
+  }
+}
+
+.animate-mascot-sweep {
+  animation: mascotScanSweep 7s ease-in-out infinite;
+}
+
+/* Scroll-triggered reveal transitions */
+.mascot-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.mascot-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-mascot-marquee,
+  .animate-mascot-progress,
+  .animate-mascot-stage,
+  .animate-mascot-text,
+  .animate-mascot-sweep {
+    animation: none !important;
+  }
+  .mascot-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }

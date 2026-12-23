@@ -1,5 +1,10 @@
-import type { PpeCategory, PpeSku } from "@/data/ppe-schema";
+import { findSku, type PpeCategory, type PpeSku } from "@/data/ppe-schema";
 import type { CertFilterId } from "./format";
+
+function mustSkuImage(code: string): string {
+  const item = findSku(code);
+  return item ? item.images[0].url : "/images/products/wx-sb-s3-01-s3s-composite-toe-safety-boot.webp";
+}
 
 /**
  * Engelbert Strauss-inspired Safety Footwear technical sub-filters (EN ISO 20345 & ASTM F2413).
@@ -122,18 +127,14 @@ export const FOOTWEAR_SUB_FILTERS: readonly FootwearSubFilter[] = [
 ];
 
 /**
- * MASCOT Workwear-inspired Protective Clothing technical collection series filters.
+ * MASCOT Workwear-inspired Technical Workwear series sub-filters (covering 100% of protective_clothing SKUs).
  */
 export type WorkwearSubFilterId =
   | "ALL"
-  | "FR_ARC"
   | "COVERALLS"
   | "WORK_SUITS"
-  | "WINTER_PARKA"
-  | "RAINWEAR"
-  | "HIVIS_VESTS"
-  | "CLEANROOM_MED"
-  | "SHIRTS_BIBS";
+  | "BIB_OVERALLS"
+  | "SHIRTS_COATS";
 
 export interface WorkwearSubFilter {
   readonly id: WorkwearSubFilterId;
@@ -147,100 +148,42 @@ export const WORKWEAR_SUB_FILTERS: readonly WorkwearSubFilter[] = [
   {
     id: "ALL",
     label: "All Workwear Series",
-    shortCode: "ALL 105",
-    summary: "Complete VTGS factory-manufactured WORKX® technical apparel & fall-arrest range",
+    shortCode: "ALL 31",
+    summary: "Complete VTGS factory-manufactured WORKX® technical coveralls, FDI suits, bibs & shirts",
     matches: (p) => p.category === "protective_clothing",
   },
   {
-    id: "FR_ARC",
-    label: "Flame-Resistant & Arc",
-    shortCode: "FR · CAT-2",
-    summary: "EN ISO 11612, NFPA 2112, CAT-2 12 cal/cm² 88/12, 400 gsm Cotton FR & Meta-Aramid garments",
-    matches: (p) =>
-      p.category === "protective_clothing" &&
-      (p.sku === "WX-CV-FR-01" ||
-        p.sku === "WX-FR-HV-01" ||
-        p.sku === "WX-TH-FR1" ||
-        p.sku === "WX-TH-FR2" ||
-        p.sku === "WX-AP-RC501" ||
-        p.sku === "WX-AP-S18" ||
-        p.sku === "WX-AP-T39" ||
-        /^WX-AP-W?F/.test(p.sku)),
-  },
-  {
     id: "COVERALLS",
-    label: "Industrial Coveralls",
+    label: "Industrial & Hi-Vis Coveralls",
     shortCode: "BOILER SUITS",
-    summary: "One-piece mechanics, offshore Hi-Vis & TH-R-T761 spandex-stretch industrial coveralls",
-    matches: (p) =>
-      p.category === "protective_clothing" &&
-      (/^WX-AP-WC/.test(p.sku) || p.sku === "WX-TH-T761" || p.sku === "WX-TH-T768"),
+    summary: "One-piece mechanics, shipbuilding, mining & 50 mm reflective offshore coveralls",
+    matches: (p) => p.category === "protective_clothing" && /^WX-AP-WC/.test(p.sku),
   },
   {
     id: "WORK_SUITS",
-    label: "2-Piece Suits & Denim",
-    shortCode: "FDI · DENIM",
-    summary: "Two-piece FDI technician blousons, Japanese-spec antistatic sets & 11.5 oz welding denim",
-    matches: (p) =>
-      p.category === "protective_clothing" &&
-      (/^WX-AP-WB/.test(p.sku) ||
-        p.sku === "WX-WS-JP-01" ||
-        p.sku === "WX-TH-NZ107" ||
-        p.sku === "WX-AP-J06" ||
-        p.sku === "WX-AP-J07"),
+    label: "2-Piece FDI & Utility Suits",
+    shortCode: "2-PC SETS",
+    summary: "Two-piece FDI technician blousons, brass-snap utility jackets & reflective engineering suits",
+    matches: (p) => p.category === "protective_clothing" && /^WX-AP-WB/.test(p.sku),
   },
   {
-    id: "WINTER_PARKA",
-    label: "300D Parkas & Cold-Room",
-    shortCode: "EN 342 · 343",
-    summary: "Seam-sealed 300D PU waterproof Hi-Vis insulated parkas & sub-zero cold-storage suits",
-    matches: (p) => p.category === "protective_clothing" && /^WX-AP-P\d/.test(p.sku),
+    id: "BIB_OVERALLS",
+    label: "600D-Knee Bib Overalls",
+    shortCode: "BIBS",
+    summary: "Heavy 265–280 gsm multi-pocket technician and 600D Oxford knee-reinforced bib overalls",
+    matches: (p) => p.category === "protective_clothing" && /^WX-AP-T1/.test(p.sku),
   },
   {
-    id: "RAINWEAR",
-    label: "Seam-Sealed Rainwear",
-    shortCode: "HF-WELDED",
-    summary: "High-frequency heat-welded PVC & stretch-PU waterproof industrial rain suits and coats",
-    matches: (p) =>
-      p.category === "protective_clothing" && /^WX-AP-RC/.test(p.sku) && p.sku !== "WX-AP-RC501",
-  },
-  {
-    id: "HIVIS_VESTS",
-    label: "Hi-Vis Vests & Harness",
-    shortCode: "EN 20471",
-    summary: "30 surveyor, mesh & prismatic safety vests, rigging tool vest & 5-point fall-arrest harness",
-    matches: (p) =>
-      p.category === "protective_clothing" &&
-      (/^WX-AP-RF/.test(p.sku) || p.sku === "WX-AP-TV01" || p.sku === "WX-FA-HN-01"),
-  },
-  {
-    id: "CLEANROOM_MED",
-    label: "ESD Cleanroom & Medical",
-    shortCode: "EN 1149 · LAB",
-    summary: "Carbon-grid ESD cleanroom hooded system, TH-Y-MA3 healthcare scrubs, QC coats & SMS/SF",
-    matches: (p) =>
-      p.category === "protective_clothing" &&
-      (p.sku === "WX-ESD-CS-01" ||
-        p.sku === "WX-TH-MA3" ||
-        p.sku === "WX-AP-J05" ||
-        /^WX-AP-DC/.test(p.sku)),
-  },
-  {
-    id: "SHIRTS_BIBS",
-    label: "Bib Overalls, Shirts & Polos",
+    id: "SHIRTS_COATS",
+    label: "Site Shirts, Tees & Coats",
     shortCode: "SITE TOPS",
-    summary: "600D-knee multi-pocket bib overalls, mining Hi-Vis shirts, birdseye tees, polos & chef coats",
-    matches: (p) =>
-      p.category === "protective_clothing" &&
-      ((/^WX-AP-T1/.test(p.sku)) ||
-        (/^WX-AP-S0/.test(p.sku)) ||
-        (/^WX-AP-CH/.test(p.sku)) ||
-        p.sku === "WX-PL-WK-01"),
+    summary: "Two-tone mining Hi-Vis shirts, birdseye mesh tees, shop coats & executive catering coats",
+    matches: (p) => p.category === "protective_clothing" && /^WX-AP-(S0|J0|CH)/.test(p.sku),
   },
 ];
 
 /**
- * Extracts a concise Strauss / MASCOT technical callout badge for the product card corner.
+ * Extracts a concise MASCOT / Strauss technical callout badge for the product card corner.
  */
 export function getSkuTechnicalBadge(product: PpeSku): {
   readonly label: string;
@@ -259,41 +202,105 @@ export function getSkuTechnicalBadge(product: PpeSku): {
     return { label: "S1PS · SR FO · ESD", tone: "dark" };
   }
 
-  if (category === "hand_protection") {
-    if (sku === "WX-GL-CR-A6") return { label: "EN 388 4X43F · CUT A6", tone: "orange" };
-    if (sku === "WX-GL-CH-03") return { label: "EN 374 TYPE A · CHEMICAL", tone: "emerald" };
-    if (sku === "WX-GL-WL-04") return { label: "EN 12477 · WELDING LEATHER", tone: "amber" };
-    return { label: "EN 388 · CRINKLE LATEX", tone: "sky" };
-  }
-
-  if (category === "head_protection") {
-    if (sku === "WX-HH-FR-03") return { label: "THERMAL RESCUE · 440VAC", tone: "orange" };
-    if (sku === "WX-HH-VN-02") return { label: "VENTED CROWN AIRFLOW", tone: "sky" };
-    if (sku === "WX-HH-FB-04") return { label: "360° FULL-BRIM · CLASS E", tone: "amber" };
-    return { label: "CLASS E · 440VAC HDPE", tone: "emerald" };
-  }
-
-  // Protective clothing badges
-  if (sku === "WX-AP-F13" || sku === "WX-AP-F15") return { label: "INHERENT META-ARAMID FR", tone: "orange" };
-  if (sku === "WX-AP-S18" || sku === "WX-AP-T39" || sku === "WX-AP-F12") {
-    return { label: "CAT-2 · 12 CAL/CM² ARC", tone: "orange" };
-  }
-  if (sku === "WX-TH-FR2") return { label: "400 GSM HEAVY FOUNDRY FR", tone: "orange" };
-  if (sku === "WX-CV-FR-01" || sku === "WX-FR-HV-01" || sku === "WX-TH-FR1" || /^WX-AP-WF/.test(sku)) {
+  if (category === "flame_resistant") {
+    if (sku === "WX-AP-F13" || sku === "WX-AP-F15") return { label: "INHERENT META-ARAMID FR", tone: "orange" };
+    if (sku === "WX-AP-S18" || sku === "WX-AP-T39" || sku === "WX-AP-F12") {
+      return { label: "CAT-2 · 12 CAL/CM² ARC", tone: "orange" };
+    }
+    if (sku === "WX-AP-RC501") return { label: "EN 14116 · FR RAINWEAR", tone: "amber" };
     return { label: "EN ISO 11612 · NFPA 2112", tone: "orange" };
   }
-  if (sku === "WX-FA-HN-01") return { label: "EN 361 · 5-PT FALL ARREST", tone: "amber" };
-  if (sku === "WX-ESD-CS-01" || sku === "WX-WS-JP-01") return { label: "EN 1149-5 · CARBON ESD", tone: "sky" };
-  if (/^WX-AP-P\d/.test(sku)) return { label: "300D SEAM-SEALED · EN 342", tone: "amber" };
-  if (/^WX-AP-RC/.test(sku)) return { label: "EN 343 · 100% WATERPROOF", tone: "sky" };
-  if (/^WX-AP-RF/.test(sku)) return { label: "EN ISO 20471 · HI-VIS", tone: "amber" };
-  if (sku === "WX-TH-T761" || sku === "WX-TH-T768") return { label: "SPANDEX STRETCH TWILL", tone: "emerald" };
-  if (sku === "WX-TH-NZ107") return { label: "11.5 OZ WELDING DENIM", tone: "dark" };
+
+  if (category === "hi_vis_weatherwear") {
+    if (/^WX-AP-P\d/.test(sku)) return { label: "300D SEAM-SEALED · EN 342", tone: "amber" };
+    if (/^WX-AP-RC/.test(sku)) return { label: "EN 343 · SEAM-SEALED", tone: "sky" };
+    return { label: "EN ISO 20471 · HI-VIS", tone: "emerald" };
+  }
+
+  if (/^WX-AP-T1/.test(sku)) return { label: "600D OXFORD · BIB OVERALL", tone: "amber" };
+  if (/^WX-AP-WB/.test(sku)) return { label: "VTGS 2-PIECE · FDI SUIT", tone: "sky" };
+  if (/^WX-AP-WC(23|30|48|52|55|66)/.test(sku)) return { label: "HI-VIS REFLECTIVE COVERALL", tone: "orange" };
   return { label: "VTGS CNC V9E · AQL 2.5", tone: "dark" };
 }
 
 /**
- * MASCOT Workwear-style "Tested to Work by Industry" sector matrix.
+ * MASCOT Workwear-inspired Kinetic Hero Stage Slides (4 auto-cycling engineering showcases).
+ */
+export interface HeroMotionSlide {
+  readonly id: string;
+  readonly indexLabel: string;
+  readonly tabTitle: string;
+  readonly tabSub: string;
+  readonly eyebrow: string;
+  readonly headlineAccent: string;
+  readonly summary: string;
+  readonly telemetryTag: string;
+  readonly targetCategory: PpeCategory;
+  readonly primarySku: string;
+  readonly secondarySkus: readonly [string, string];
+}
+
+export const HERO_MOTION_SLIDES: readonly HeroMotionSlide[] = [
+  {
+    id: "workwear",
+    indexLabel: "01",
+    tabTitle: "Technical Workwear",
+    tabSub: "CNC V9E · 31 Styles",
+    eyebrow: "TESTED TO WORK® · VTGS AUTOMATED GARMENT PLANT",
+    headlineAccent: "Technical Workwear",
+    summary:
+      "Cut on CNC V9E vacuum tables (< 1.0 mm tolerance) with programmable template stitching, 600D Oxford knee reinforcement, double-needle felled seams, and 100% conveyor needle detection.",
+    telemetryTag: "MOQ: 300PCS · EN ISO 13688 · AQL 2.5",
+    targetCategory: "protective_clothing",
+    primarySku: "WX-AP-WC30",
+    secondarySkus: ["WX-AP-T13", "WX-AP-WB11"],
+  },
+  {
+    id: "footwear",
+    indexLabel: "02",
+    tabTitle: "Safety Footwear",
+    tabSub: "EN 20345 · 36 Models",
+    eyebrow: "200 J COMPOSITE/STEEL TOE · 6kV–10kV DIELECTRIC · ESD",
+    headlineAccent: "Safety Footwear",
+    summary:
+      "36 studio-engineered industrial, rigging, ESD semiconductor, 10 kV substation dielectric, and Executive top-grain cowhide Derby safety shoe models graded across EU 34–47.",
+    telemetryTag: "MOQ: 300PCS · EN ISO 20345:2022 · ASTM F2413",
+    targetCategory: "safety_footwear",
+    primarySku: "WX-FW-ZM732",
+    secondarySkus: ["WX-FW-ZMXF2002", "WX-FW-ZM761"],
+  },
+  {
+    id: "flame-resistant",
+    indexLabel: "03",
+    tabTitle: "Flame-Retardant & Arc",
+    tabSub: "NFPA 2112 · CAT-2",
+    eyebrow: "INHERENT META-ARAMID & 88/12 ARC-FLASH PROTECTION",
+    headlineAccent: "Flame-Retardant Systems",
+    summary:
+      "Self-extinguishing offshore, petrochemical, and utility arc-flash coveralls, shirts, and trousers sewn with para-aramid thread, two-way brass zippers, and 50 mm FR reflective trim.",
+    telemetryTag: "MOQ: 300PCS · EN ISO 11612 · ATPV 12 CAL/CM²",
+    targetCategory: "flame_resistant",
+    primarySku: "WX-CV-FR-01",
+    secondarySkus: ["WX-AP-F12", "WX-AP-S18"],
+  },
+  {
+    id: "hi-vis-weather",
+    indexLabel: "04",
+    tabTitle: "Hi-Vis & Weatherwear",
+    tabSub: "300D · EN 20471 / 343",
+    eyebrow: "HOT-AIR SEAM-SEALED 300D PARKAS, RAINWEAR & 26 VESTS",
+    headlineAccent: "All-Weather Hi-Vis",
+    summary:
+      "Fluorescent 300D PU-coated waterproof insulated bomber jackets, sub-zero EN 342 cold-storage suits, stretch-PU taped rainwear, and 26 EN ISO 20471 surveyor and engineer vests.",
+    telemetryTag: "MOQ: 300PCS · EN ISO 20471 · EN 343 CLASS 3:1",
+    targetCategory: "hi_vis_weatherwear",
+    primarySku: "WX-AP-P03",
+    secondarySkus: ["WX-AP-P11", "WX-AP-RF017"],
+  },
+];
+
+/**
+ * MASCOT Workwear-style "Tested to Work by Industry" sector matrix (100% crisp studio imagery).
  */
 export interface IndustrySolution {
   readonly id: string;
@@ -318,35 +325,34 @@ export const INDUSTRY_SOLUTIONS: readonly IndustrySolution[] = [
     environments: "Refineries · LNG Terminals · Drilling Rigs · Turnaround Crews",
     standardsSummary: "EN ISO 11612 · NFPA 2112 · ASTM F1506 CAT-2 · EN 1149-5",
     description:
-      "Self-extinguishing inherent meta-aramid, 88/12 arc-rated coveralls, and TH-Y-FR1 antistatic turnout suits sewn with aramid thread, brass zippers, and 50 mm FR retroreflective tape.",
-    featuredSku: "WX-FR-HV-01",
-    image: "/images/products/wx-fr-hv-01-offshore-hi-vis-orange-fr-jacket-front.webp",
-    targetCategory: "protective_clothing",
-    targetWorkwearSub: "FR_ARC",
+      "Self-extinguishing inherent meta-aramid and 88/12 arc-rated coveralls sewn with aramid thread, spark-guarded brass zippers, and 50 mm FR retroreflective bands.",
+    featuredSku: "WX-AP-F12",
+    image: mustSkuImage("WX-AP-F12"),
+    targetCategory: "flame_resistant",
   },
   {
     id: "semiconductor-fdi",
     code: "SECTOR 02",
     title: "Semiconductor, Electronics & FDI Plants",
     environments: "Wafer Fabs · SMT Assembly · Precision Optics · Battery Gigafactories",
-    standardsSummary: "EN 1149-5 ESD · JIS-Inspired Fit · EN ISO 20345 S1PS ESD",
+    standardsSummary: "EN ISO 20345 S1PS ESD · Breathable 3D Mesh · Clean FDI Suits",
     description:
-      "5 mm conductive carbon-grid cleanroom coveralls & booties (WX-ESD-CS-01), TH-Y-321 Japanese-spec antistatic technician uniforms, and laceless ultralight ESD footwear.",
-    featuredSku: "WX-ESD-CS-01",
-    image: "/images/products/wx-esd-cs-01-carbon-grid-esd-cleanroom-hooded-suit-front.webp",
-    targetCategory: "protective_clothing",
-    targetWorkwearSub: "CLEANROOM_MED",
+      "Ultralight ESD-dissipative Flyknit, microfiber, and suede safety sneakers paired with concealed-placket two-piece FDI technician blouson and trouser sets.",
+    featuredSku: "WX-FW-ZM080",
+    image: mustSkuImage("WX-FW-ZM080"),
+    targetCategory: "safety_footwear",
+    targetFootwearSub: "SPORT_ESD",
   },
   {
     id: "power-utilities-me",
     code: "SECTOR 03",
     title: "Power Grids, Substations & M&E Utilities",
     environments: "HV Substations · Grid Switching · Solar/Wind · Industrial M&E",
-    standardsSummary: "ASTM F2413 EH (6kV–10kV) · EN 397 440Vac · ANSI Z89.1 Class E",
+    standardsSummary: "ASTM F2413 EH (6kV–10kV) · CAT-2 12 cal/cm² Arc · Hi-Vis Suits",
     description:
-      "6 kV and 10 kV dielectric insulated safety boots (ZM732, ZM786, ZM791), Class E non-vented HDPE hard hats, and CAT-2 12 cal/cm² arc-flash utility shirts and trousers.",
+      "6 kV and 10 kV dielectric insulated safety footwear (ZM732, ZM786, ZM791) alongside CAT-2 12 cal/cm² arc-flash utility shirts and trousers (WX-AP-S18, WX-AP-T39).",
     featuredSku: "WX-FW-ZM732",
-    image: "/images/products/wx-fw-zm732-zm732-10kv-sand-nubuck-dielectric-safety-shoe.webp",
+    image: mustSkuImage("WX-FW-ZM732"),
     targetCategory: "safety_footwear",
     targetFootwearSub: "DIELECTRIC_EH",
   },
@@ -355,13 +361,12 @@ export const INDUSTRY_SOLUTIONS: readonly IndustrySolution[] = [
     code: "SECTOR 04",
     title: "Heavy Engineering, Welding & Shipbuilding",
     environments: "Foundries · Structural Steel · Shipyards · Automotive Stamping",
-    standardsSummary: "EN ISO 11611 Class 2 · EN 388 4X43F Cut A6 · EN 12477 Type A",
+    standardsSummary: "EN ISO 11611 Class 1 · EN ISO 11612 · HRO 300 °C Outsole",
     description:
-      "400 gsm heavy cotton foundry FR suits (TH-Y-FR2), 11.5 oz TH-Y-NZ107 welding denim, split-cowhide welding gauntlets, 13G HPPE Cut-A6 gloves, and HRO 300 °C rigger boots.",
-    featuredSku: "WX-TH-NZ107",
-    image: "/images/products/wx-th-nz107-th-y-nz107-11-5oz-heavy-welding-denim-suit.webp",
-    targetCategory: "protective_clothing",
-    targetWorkwearSub: "WORK_SUITS",
+      "280 gsm inherent FR coveralls (WX-CV-FR-01), metal-zip shipbuilding rigging coveralls, and mid-cut embossed full-grain leather foundry boots.",
+    featuredSku: "WX-CV-FR-01",
+    image: mustSkuImage("WX-CV-FR-01"),
+    targetCategory: "flame_resistant",
   },
   {
     id: "ports-aviation-coldchain",
@@ -370,35 +375,35 @@ export const INDUSTRY_SOLUTIONS: readonly IndustrySolution[] = [
     environments: "Container Terminals · Ground Handling · Sub-Zero Cold Rooms",
     standardsSummary: "EN ISO 20471 Class 2/3 · EN 343 Class 3:1 · EN 342 · ANSI 107",
     description:
-      "Hot-air seam-sealed 300D PU waterproof winter parkas, sub-zero quilted suits, HF-welded rainwear, and 30 multi-pocket surveyor & prismatic high-visibility vests.",
+      "Hot-air seam-sealed 300D PU waterproof winter parkas, sub-zero quilted suits, stretch-PU taped rainwear, and 26 surveyor and roadway high-visibility vests.",
     featuredSku: "WX-AP-P03",
-    image: "/images/products/wx-ap-p03-wx-p03-300d-pu-seam-sealed-hi-vis-yellow-insulated-bombe.webp",
-    targetCategory: "protective_clothing",
-    targetWorkwearSub: "WINTER_PARKA",
+    image: mustSkuImage("WX-AP-P03"),
+    targetCategory: "hi_vis_weatherwear",
   },
   {
     id: "civil-construction-rigging",
     code: "SECTOR 06",
     title: "Civil Construction, Mining & Executive HSE",
     environments: "Infrastructure · Quarries · Tower Erection · Site Management",
-    standardsSummary: "EN ISO 20345:2022 S3S/S1P · EN 361 Fall-Arrest · 600D Oxford",
+    standardsSummary: "EN ISO 20345:2022 S3S/S1P · 600D Oxford · Executive Cowhide",
     description:
-      "High-cut full-grain rigging boots (ZMXF2002), 5-point dorsal D-ring fall-arrest harnesses, 600D-knee bib overalls, and top-grain cowhide Derby safety shoes for site directors.",
+      "8-inch high-cut full-grain rigging boots (ZMXF2002), two-tone mining coveralls, 600D-knee bib overalls, and top-grain cowhide Derby safety shoes for site directors.",
     featuredSku: "WX-FW-ZMXF2002",
-    image: "/images/products/wx-fw-zmxf2002-zmxf2002-high-cut-full-grain-rigging-boot.webp",
+    image: mustSkuImage("WX-FW-ZMXF2002"),
     targetCategory: "safety_footwear",
     targetFootwearSub: "S3_BOOTS",
   },
 ];
 
 /**
- * Engelbert Strauss-inspired 4-Core Safety Footwear Protection Architecture.
+ * Interactive 4-Core Safety Footwear Protection Architecture (paired with live studio boot preview).
  */
 export const FOOTWEAR_ANATOMY_LAYERS = [
   {
     step: "01",
     code: "200 J IMPACT SHIELD",
     title: "Wide-Last Composite & Steel Toe Architecture",
+    spotlightSku: "WX-SB-S3-01",
     detail:
       "200 Joule impact and 15 kN static compression toe caps engineered on ergonomic wide Asian/European industrial lasts—preventing forefoot pinch across 8–12 hour shifts.",
   },
@@ -406,6 +411,7 @@ export const FOOTWEAR_ANATOMY_LAYERS = [
     step: "02",
     code: "4 OUTSOLE TECHNOLOGIES",
     title: "Anti-Perforation Midsole & Multi-Terrain Tread Systems",
+    spotlightSku: "WX-FW-ZMXF2002",
     detail:
       "1,100 N nail-penetration barrier paired with 4 specialized sole systems: Desma PU/tendon-rubber, direct-injected dual-density PU/PU (DIP), ultralight high-rebound EVA/rubber, and 300 °C HRO solid nitrile rubber.",
   },
@@ -413,6 +419,7 @@ export const FOOTWEAR_ANATOMY_LAYERS = [
     step: "03",
     code: "ESD & 6kV–10kV EH",
     title: "Semiconductor ESD Dissipation & Live-Line Dielectric Rating",
+    spotlightSku: "WX-FW-ZM732",
     detail:
       "Controlled electrostatic discharge (ESD) outsoles protecting sensitive SMT/wafer lines, alongside dedicated 6 kV (ZM761) and 10 kV (ZM732, ZM786, ZM791) dielectric models for M&E utilities.",
   },
@@ -420,6 +427,7 @@ export const FOOTWEAR_ANATOMY_LAYERS = [
     step: "04",
     code: "BREATHABLE UPPERS",
     title: "Top-Grain Cowhide, Split Nubuck, Microfiber & 3D Flyknit",
+    spotlightSku: "WX-FW-ZM8022",
     detail:
       "Water-repellent full-grain cowhide and sand/wheat nubuck for rugged sites, wipe-clean microfiber and 3D Flyknit for tropical cleanrooms, plus pigskin-lined Executive Derby & Loafer models.",
   },
@@ -458,11 +466,11 @@ export const FUNCTIONAL_FABRICS_MATRIX = [
     performance: "Dynamic elastane recovery for agile mechanics and heavy 10×7 indigo denim for shipyard grinding.",
   },
   {
-    code: "300D PU OXFORD / HF-PVC",
+    code: "300D PU OXFORD / STRETCH-PU",
     category: "All-Weather Hi-Vis & Rainwear",
-    composition: "300D Fluorescent PU-Coated Oxford + Thermal Wadding · 3-Ply FR PVC",
+    composition: "300D Fluorescent PU-Coated Oxford + Thermal Wadding · 3-Ply FR Laminate",
     standards: "EN ISO 20471 Class 2/3 · EN 343 Class 3:1 · EN 342 Cold Room",
-    performance: "Hot-air tape seam-sealing and needle-free high-frequency welding blocking wind and hydrostatic head.",
+    performance: "Hot-air tape seam-sealing and high-frequency welding blocking wind and hydrostatic head.",
   },
   {
     code: "TH-Y-MA1 / TH-Y-MA3",
@@ -473,9 +481,6 @@ export const FUNCTIONAL_FABRICS_MATRIX = [
   },
 ] as const;
 
-/**
- * VTGS Direct Garment Plant Capabilities (District 12, Ho Chi Minh City).
- */
 export const VTGS_FACTORY_PILLARS = [
   {
     id: "01",
@@ -512,7 +517,7 @@ export const B2B_EXPORT_STEPS = [
     step: "STEP 01",
     title: "Fabric Hanger & Spec Matching",
     timeline: "24–48 Hours",
-    detail: "Select from 149 ready WORKX® SKUs or 32 stocked TH- functional fabrics; physical swatch hangers couriered via DHL/FedEx.",
+    detail: "Select from 111 studio-certified WORKX® SKUs or 32 stocked TH- functional fabrics; physical swatch hangers couriered via DHL/FedEx.",
   },
   {
     step: "STEP 02",
@@ -533,6 +538,124 @@ export const B2B_EXPORT_STEPS = [
     detail: "Export cartonization by department/size with EUR.1 (EU), REX, VJEPA (Japan), Form B (US), Packing List, and Lot CQ reports.",
   },
 ] as const;
+
+/**
+ * Editorial Content Articles & Trade Exhibition Stories.
+ * Exclusively uses real trade-show & buyer photography from /images/editorial/ (sourced from Triển Lãm),
+ * kept 100% separate from WORKX® Profile Catalog product SKU imagery.
+ */
+export interface EditorialArticle {
+  readonly id: string;
+  readonly badge: string;
+  readonly dateLabel: string;
+  readonly readTime: string;
+  readonly title: string;
+  readonly excerpt: string;
+  readonly image: `/images/editorial/${string}.webp`;
+  readonly imageAlt: string;
+  readonly targetCategory: PpeCategory;
+  readonly highlights: readonly string[];
+  readonly paragraphs: readonly string[];
+}
+
+export const EDITORIAL_ARTICLES: readonly EditorialArticle[] = [
+  {
+    id: "asiafas-2026-european-fr-inspection",
+    badge: "TRADE EXHIBITION · ASIAFAS 2026",
+    dateLabel: "December 2026 · Ho Chi Minh City",
+    readTime: "4 min read",
+    title:
+      "European Procurement Buyers Inspect WORKX® Offshore FR & Arc-Flash Systems at ASIAFAS 2026",
+    excerpt:
+      "International HSE and workwear buyers evaluated para-aramid seam construction, concealed spark-guarded brass plackets, and 50 mm FR retroreflective bands live at our Ho Chi Minh City exhibition stand.",
+    image: "/images/editorial/european-buyer-fr-turnout-inspection.webp",
+    imageAlt:
+      "European B2B procurement buyer inspecting the storm placket and reflective trim of a WORKX fluorescent orange flame-resistant turnout suit",
+    targetCategory: "flame_resistant",
+    highlights: [
+      "EN ISO 11612 & NFPA 2112 flame-retardant construction with para-aramid thread",
+      "Two-way spark-guarded brass zippers beneath double storm plackets",
+      "MOQ: 300pcs per SKU with mixed EU / US / Asian sizing blocks",
+    ],
+    paragraphs: [
+      "During the 2026 Asia Fashion (Vietnam) Show in Ho Chi Minh City, European industrial distributors and HSE procurement specialists conducted hands-on garment tear-down inspections of the WORKX® offshore flame-retardant and CAT-2 arc-flash range.",
+      "Buyers focused specifically on high-stress seam integrity—examining double-needle felled leg seams sewn with heat-resistant para-aramid thread, concealed brass zipper plackets that prevent metal-to-skin thermal conduction, and 50 mm industrial-laundry-rated FR retroreflective trim.",
+      "Every WORKX® flame-retardant style is cut directly on CNC V9E automated tables at the VINATEX VN (VTGS) District 12 plant and passes 100% conveyor needle detection prior to export under FOB, CIF, or DDP Incoterms (MOQ: 300pcs).",
+    ],
+  },
+  {
+    id: "booth-m01-th-functional-textiles",
+    badge: "TEXTILE LAB · BOOTH M-01",
+    dateLabel: "December 2026 · Material Science",
+    readTime: "5 min read",
+    title:
+      "Inside Booth M-01: How 32 Proprietary TH- Functional Fabrics Guarantee Multi-Year Shade Continuity",
+    excerpt:
+      "Explore how our in-house TH- textile archive eliminates dye-lot drift across flame-retardant, conductive carbon-grid ESD, medical twill, and 70+ stocked industrial khaki colourways.",
+    image: "/images/editorial/asiafas-2026-booth-m01-international-buyer.webp",
+    imageAlt:
+      "International B2B partner standing inside Booth M-01 at the 2026 Asia Fashion Vietnam Show alongside functional textile swatches and ESD cleanroom garments",
+    targetCategory: "protective_clothing",
+    highlights: [
+      "32 standardized TH- textile specifications with OEKO-TEX® Standard 100 dossiers",
+      "5 mm permanent carbon-grid ESD (EN 1149-5) & C98/ESD2 antistatic FR weaves",
+      "Physical DHL/FedEx swatch hangers dispatched within 24–48 hours",
+    ],
+    paragraphs: [
+      "For multi-site corporate uniform and PPE programmes, fabric shade consistency between year-one deployment and year-three replenishment orders is critical. At Booth M-01, VTGS presented its physical 32-code TH- functional fabric library.",
+      "Spanning 195–280 gsm heavy industrial twills across 70+ stocked colourways, 5 mm conductive carbon-filament ESD cleanroom fabrics, and 270–400 gsm flame-retardant weaves, each fabric code is locked to strict ISO 13934-1 tensile and ISO 105-C06 60–75 °C wash-fastness benchmarks.",
+      "B2B buyers can pair any TH- functional fabric directly with our 111 WORKX® garment and safety footwear models or commission custom corporate colourblocking starting at MOQ: 300pcs.",
+    ],
+  },
+  {
+    id: "vtgs-merchandising-oem-consultation",
+    badge: "OEM & MERCHANDISING DESK",
+    dateLabel: "December 2026 · Supply Chain",
+    readTime: "4 min read",
+    title:
+      "From Swatch Hanger to Cat Lai Port (VNCLI): Inside the VTGS Direct Factory B2B Workflow",
+    excerpt:
+      "Meet the VTGS executive and merchandising team coordinating 5–7 day CAD counter-samples, automated seam-sealing, and EUR.1 / VJEPA export compliance dossiers.",
+    image: "/images/editorial/vtgs-workx-team-european-buyer-consultation.webp",
+    imageAlt:
+      "VINATEX VN (VTGS) leadership and merchandising specialists consulting with a European buyer beside WORKX offshore FR and high-visibility garments",
+    targetCategory: "hi_vis_weatherwear",
+    highlights: [
+      "5–7 calendar day CAD maquette & physical pre-production counter-sample",
+      "In-house hot-air PU tape seam-sealing & automated thermal wadding quilting",
+      "ISO 2859-1 (AQL 2.5) pre-shipment inspection & full C/O + CQ export pack",
+    ],
+    paragraphs: [
+      "Working directly with an automated garment manufacturer removes trading-company communication delays and hidden margin layers. At our exhibition consultation desk and District 12 showroom, buyers review stitch density, reflective tape grades, and sizing blocks directly with VTGS merchandisers.",
+      "Once a buyer selects a WORKX® base model or submits a private-label tech pack, our pattern room grades EU, US, or Japanese fit blocks and produces a physical counter-sample in 5 to 7 calendar days.",
+      "Bulk production runs through CNC V9E cutting, programmable template sewing, hot-air seam-sealing for EN 343 foul-weather parkas, and 100% conveyor needle detection before container stuffing at Cat Lai Port (VNCLI).",
+    ],
+  },
+  {
+    id: "global-b2b-export-partnerships-2027",
+    badge: "GLOBAL B2B PARTNERSHIPS",
+    dateLabel: "December 2026 · Export Strategy",
+    readTime: "3 min read",
+    title:
+      "Expanding Direct Vietnam PPE & Workwear Supply Across European, US & Japanese Industrial Buyers",
+    excerpt:
+      "VINATEX VN (VTGS) strengthens long-term distributor alliances with unified MOQ: 300pcs ordering, EVFTA EUR.1 / VJEPA tariff documentation, and coordinated head-to-toe WORKX® collections.",
+    image: "/images/editorial/vtgs-global-b2b-export-delegation.webp",
+    imageAlt:
+      "VTGS export leadership and international B2B buyer delegation on the main convention floor of the 2026 Asia Fashion Vietnam Show",
+    targetCategory: "safety_footwear",
+    highlights: [
+      "Unified MOQ: 300pcs per SKU across all 111 WORKX® footwear & garment models",
+      "EVFTA (EUR.1 / REX), Japan VJEPA, and US Form B origin documentation",
+      "Flexible LCL & FCL consolidation under FOB, CIF, or DDP Incoterms® 2020",
+    ],
+    paragraphs: [
+      "International PPE distributors increasingly seek agile Vietnam manufacturing partners capable of consolidating technical workwear, flame-retardant outerwear, high-visibility vests, and EN ISO 20345 safety footwear on a single export bill of lading.",
+      "By standardizing our export minimum order quantity at MOQ: 300pcs per SKU—with free size and colourway mixing within each model—VTGS enables regional distributors and corporate buyers to launch multi-category WORKX® programmes without excess inventory risk.",
+      "Submit your SKU list via our online B2B RFQ desk to receive a tailored FOB, CIF, or DDP quotation and compliance dossier within 24 business hours.",
+    ],
+  },
+];
 
 export const EU_SHOE_SIZE_CHART = [
   { eu: "34", mm: "220" },

@@ -6,9 +6,6 @@ import {
   CATEGORY_META,
   formatStandardCode,
   formatUom,
-  formatUsdCents,
-  getBestVolumePriceTier,
-  getStartingPriceTier,
   MAX_COMPARE_SKUS,
 } from "./format";
 import { ProductPhotoFrame } from "./ppe-illustration";
@@ -44,8 +41,6 @@ export function ProductComparisonModal() {
     .filter((p): p is PpeSku => p !== undefined);
 
   const availableToAdd = CATALOGUE.filter((p) => !compareSkus.includes(p.sku));
-  const lowestMoq =
-    selectedProducts.length > 1 ? Math.min(...selectedProducts.map((p) => p.moq)) : null;
   const fastestLeadTime =
     selectedProducts.length > 1 ? Math.min(...selectedProducts.map((p) => p.leadTimeDays)) : null;
 
@@ -122,8 +117,8 @@ export function ProductComparisonModal() {
               No SKUs currently selected for comparison
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Choose up to {MAX_COMPARE_SKUS} PPE items below to compare standards, MOQs, price tiers, and
-              construction specs side-by-side.
+              Choose up to {MAX_COMPARE_SKUS} PPE items below to compare standards, MOQ: 300pcs,
+              lead times, and construction specs side-by-side.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {CATALOGUE.slice(0, MAX_COMPARE_SKUS).map((item) => (
@@ -179,7 +174,8 @@ export function ProductComparisonModal() {
                         }}
                         className="mt-3 w-full rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600"
                       >
-                        + Add MOQ ({p.moq.toLocaleString("en-US")}) to RFQ
+                        + Add MOQ ({p.moq.toLocaleString("en-US")}
+                        {p.uom}) to RFQ
                       </button>
                     </th>
                   ))}
@@ -236,78 +232,34 @@ export function ProductComparisonModal() {
                   <th className="bg-slate-50/90 px-4 py-3 font-semibold text-slate-600">
                     Minimum Order (MOQ)
                   </th>
-                  {selectedProducts.map((p) => {
-                    const isLowest = lowestMoq !== null && p.moq === lowestMoq;
-                    return (
-                      <td key={p.sku} className="border-l border-slate-200 px-4 py-3 font-mono">
-                        <span className="text-sm font-bold text-slate-900">
-                          {p.moq.toLocaleString("en-US")} {formatUom(p.uom, p.moq)}
-                        </span>
-                        {isLowest && (
-                          <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                            LOWEST MOQ
-                          </span>
-                        )}
-                        <div className="mt-0.5 font-sans text-[11px] text-slate-500">
-                          Pack multiple: ×{p.orderIncrement.toLocaleString("en-US")} {formatUom(p.uom, p.orderIncrement)}
-                        </div>
-                      </td>
-                    );
-                  })}
-                </tr>
-
-                {/* Starting & Best Volume Tier Prices */}
-                <tr>
-                  <th className="bg-slate-50/90 px-4 py-3 font-semibold text-slate-600">
-                    Starting / Best Tier (USD list)
-                  </th>
-                  {selectedProducts.map((p) => {
-                    const start = getStartingPriceTier(p);
-                    const best = getBestVolumePriceTier(p);
-                    return (
-                      <td key={p.sku} className="border-l border-slate-200 px-4 py-3 font-mono">
-                        {start ? (
-                          <>
-                            <div className="text-sm font-bold text-slate-900">
-                              {formatUsdCents(start.unitPriceCents)}{" "}
-                              <span className="text-xs font-normal text-slate-500">/ {p.uom}</span>
-                            </div>
-                            {best && best.unitPriceCents < start.unitPriceCents && (
-                              <div className="mt-0.5 text-[11px] font-semibold text-emerald-700">
-                                Down to {formatUsdCents(best.unitPriceCents)} at{" "}
-                                {best.minQty.toLocaleString("en-US")}+
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <span className="text-slate-600">Quote on request</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-
-                {/* Full Tier Breakdown */}
-                <tr>
-                  <th className="bg-slate-50/90 px-4 py-3 font-semibold text-slate-600">
-                    Volume Tier Schedule
-                  </th>
                   {selectedProducts.map((p) => (
                     <td key={p.sku} className="border-l border-slate-200 px-4 py-3 font-mono">
-                      {p.priceVisibility === "public_list" ? (
-                        <ul className="space-y-1 text-[11px] text-slate-700">
-                          {p.priceTiers.map((t) => (
-                            <li key={t.minQty} className="flex items-center justify-between gap-3">
-                              <span>{t.minQty.toLocaleString("en-US")}+</span>
-                              <span className="font-semibold text-slate-900">
-                                {formatUsdCents(t.unitPriceCents)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <span>On request</span>
-                      )}
+                      <span className="text-sm font-bold text-slate-900">
+                        MOQ: {p.moq.toLocaleString("en-US")}
+                        {p.uom}
+                      </span>
+                      <div className="mt-0.5 font-sans text-[11px] text-slate-500">
+                        Pack multiple: ×{p.orderIncrement.toLocaleString("en-US")}{" "}
+                        {formatUom(p.uom, p.orderIncrement)}
+                      </div>
+                    </td>
+                  ))}
+                </tr>
+
+                {/* Quotation Terms */}
+                <tr>
+                  <th className="bg-slate-50/90 px-4 py-3 font-semibold text-slate-600">
+                    Quotation Terms
+                  </th>
+                  {selectedProducts.map((p) => (
+                    <td
+                      key={p.sku}
+                      className="border-l border-slate-200 px-4 py-3 font-mono text-xs text-slate-800"
+                    >
+                      <span className="font-bold text-slate-900">B2B Quote on Request</span>
+                      <div className="mt-0.5 font-sans text-[11px] text-slate-500">
+                        FOB · CIF · DDP from Cat Lai (VNCLI)
+                      </div>
                     </td>
                   ))}
                 </tr>

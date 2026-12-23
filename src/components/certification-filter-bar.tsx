@@ -16,10 +16,9 @@ import {
 
 export type CatalogueSortId =
   | "featured"
-  | "price_asc"
-  | "price_desc"
-  | "moq_asc"
-  | "lead_asc";
+  | "lead_asc"
+  | "sku_asc"
+  | "name_asc";
 
 interface CertificationFilterBarProps {
   readonly catalogue: readonly PpeSku[];
@@ -45,10 +44,10 @@ interface CertificationFilterBarProps {
 
 const CATEGORIES: readonly (PpeCategory | "ALL")[] = [
   "ALL",
-  "safety_footwear",
   "protective_clothing",
-  "hand_protection",
-  "head_protection",
+  "safety_footwear",
+  "flame_resistant",
+  "hi_vis_weatherwear",
 ];
 
 export function CertificationFilterBar({
@@ -99,7 +98,7 @@ export function CertificationFilterBar({
           </span>
         </div>
         <span className="font-mono text-[11px] text-zinc-400">
-          {catalogue.length} Certified Export SKUs · Mix Sizes &amp; Colours per MOQ
+          {catalogue.length} Certified Export SKUs · MOQ: 300pcs (Mix Sizes &amp; Colours)
         </span>
       </div>
 
@@ -290,10 +289,9 @@ export function CertificationFilterBar({
                 className="w-full rounded border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-xs font-bold text-zinc-800 focus:border-zinc-950 focus:bg-white focus:outline-none sm:w-auto"
               >
                 <option value="featured">Sort: Featured B2B</option>
-                <option value="price_asc">Price: Low → High</option>
-                <option value="price_desc">Price: High → Low</option>
-                <option value="moq_asc">Lowest MOQ First</option>
                 <option value="lead_asc">Fastest Lead Time</option>
+                <option value="sku_asc">SKU Code (A → Z)</option>
+                <option value="name_asc">Product Name (A → Z)</option>
               </select>
             </div>
           </div>

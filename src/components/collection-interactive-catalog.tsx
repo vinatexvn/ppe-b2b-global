@@ -59,7 +59,7 @@ export function CollectionInteractiveCatalog({
           href="/#catalogue"
           className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#FF5500] hover:underline"
         >
-          ← Full 149-SKU Multi-Category Finder
+          ← Full 111-SKU Multi-Category Finder
         </Link>
       </div>
 

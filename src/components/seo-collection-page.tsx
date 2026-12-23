@@ -9,10 +9,6 @@ import { CollectionInteractiveCatalog } from "./collection-interactive-catalog";
 import {
   CATEGORY_META,
   formatStandardFull,
-  formatUom,
-  formatUsdCents,
-  getBestVolumePriceTier,
-  getStartingPriceTier,
   UI_COPY,
 } from "./format";
 import type { BreadcrumbItem } from "./product-json-ld";
@@ -165,13 +161,13 @@ export function SeoCollectionPage({
 
             <div className="rounded-lg border border-zinc-200 bg-zinc-50/90 p-3.5">
               <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Indicative USD Public List
+                Quotation Basis
               </dt>
-              <dd className="mt-1 font-mono text-sm font-extrabold text-emerald-700">
-                {metrics.priceRangeSummary ?? "Quote on request"}
+              <dd className="mt-1 font-mono text-sm font-extrabold text-zinc-950">
+                {metrics.quotationSummary}
               </dd>
               <p className="mt-1 text-[11px] text-zinc-500">
-                EUR.1 / REX / VJEPA CO &amp; CQ selectable in RFQ drawer
+                MOQ: 300pcs · EUR.1 / REX / VJEPA CO &amp; CQ
               </p>
             </div>
           </dl>
@@ -312,7 +308,6 @@ export function SeoCollectionPage({
                   <th className="px-4 py-2.5">Division</th>
                   <th className="px-4 py-2.5">Standards</th>
                   <th className="px-4 py-2.5">MOQ &amp; Pack</th>
-                  <th className="px-4 py-2.5">EXW USD Tier</th>
                   <th className="px-4 py-2.5">Lead</th>
                   <th className="px-4 py-2.5">Datasheet</th>
                 </tr>
@@ -321,8 +316,6 @@ export function SeoCollectionPage({
                 {products.map((p) => {
                   const catMeta = CATEGORY_META[p.category];
                   const catSlug = CATEGORY_SLUG_BY_KEY[p.category];
-                  const startTier = getStartingPriceTier(p);
-                  const bestTier = getBestVolumePriceTier(p);
 
                   return (
                     <tr key={p.sku} className="hover:bg-zinc-50">
@@ -354,25 +347,11 @@ export function SeoCollectionPage({
                         {p.standards.map((s) => formatStandardFull(s)).join(" · ")}
                       </td>
                       <td className="px-4 py-2.5 font-mono text-zinc-800">
-                        {p.moq.toLocaleString("en-US")} {formatUom(p.uom, p.moq)}{" "}
+                        <span className="font-bold text-zinc-950">
+                          MOQ: {p.moq.toLocaleString("en-US")}
+                          {p.uom}
+                        </span>{" "}
                         <span className="text-zinc-500">(×{p.orderIncrement})</span>
-                      </td>
-                      <td className="px-4 py-2.5 font-mono text-zinc-900">
-                        {startTier ? (
-                          <>
-                            <span className="font-bold">
-                              {formatUsdCents(startTier.unitPriceCents)}
-                            </span>
-                            {bestTier && bestTier.unitPriceCents < startTier.unitPriceCents && (
-                              <span className="block text-[11px] text-emerald-700">
-                                to {formatUsdCents(bestTier.unitPriceCents)} (
-                                {bestTier.minQty.toLocaleString("en-US")}+)
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          "On request"
-                        )}
                       </td>
                       <td className="px-4 py-2.5 font-mono text-zinc-800">{p.leadTimeDays}d</td>
                       <td className="px-4 py-2.5">

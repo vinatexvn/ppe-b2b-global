@@ -6,10 +6,6 @@ import { getSkuTechnicalBadge } from "./brand-content";
 import {
   CATEGORY_META,
   formatStandardCode,
-  formatUom,
-  formatUsdCents,
-  getBestVolumePriceTier,
-  getStartingPriceTier,
   MAX_COMPARE_SKUS,
 } from "./format";
 import { ProductPhotoFrame } from "./ppe-illustration";
@@ -46,8 +42,6 @@ const BADGE_TONE_CLASSES = {
 export function ProductCard({ product }: ProductCardProps) {
   const { skuTotals, compareSkus, toggleCompareSku, addLine, openDetail } = useRfq();
   const catMeta = CATEGORY_META[product.category];
-  const startingTier = getStartingPriceTier(product);
-  const bestVolumeTier = getBestVolumePriceTier(product);
   const qtyInRfq = skuTotals.get(product.sku) ?? 0;
   const techBadge = getSkuTechnicalBadge(product);
 
@@ -67,9 +61,15 @@ export function ProductCard({ product }: ProductCardProps) {
   const swatchHex = resolveSwatchHex(primaryColor);
 
   return (
-    <article className="group/card flex flex-col overflow-hidden rounded-lg border border-zinc-200/90 bg-white shadow-2xs transition duration-200 hover:-translate-y-0.5 hover:border-zinc-400 hover:shadow-lg">
-      {/* Studio Image Stage — Engelbert Strauss Style */}
-      <div className="relative border-b border-zinc-100 bg-[#F6F7F9]">
+    <article className="group/card relative flex flex-col overflow-hidden rounded-xl border border-zinc-200/95 bg-white shadow-2xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-zinc-900 hover:shadow-xl">
+      {/* MASCOT Kinetic Top Laser Shutter Bar */}
+      <div
+        aria-hidden="true"
+        className="h-0.5 w-full origin-left scale-x-0 bg-gradient-to-r from-[#FF5500] via-amber-400 to-[#FF5500] transition-transform duration-300 ease-out group-hover/card:scale-x-100"
+      />
+
+      {/* Uniform 1:1 Studio Image Stage */}
+      <div className="relative border-b border-zinc-100 bg-[#F3F4F7]">
         {/* Top-left Protection Class / Engineering Tag */}
         <span
           className={`pointer-events-none absolute top-2.5 left-2.5 z-20 rounded-xs px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider shadow-2xs ${
@@ -83,9 +83,20 @@ export function ProductCard({ product }: ProductCardProps) {
           type="button"
           onClick={() => openDetail(product.sku)}
           className="block w-full text-left focus:outline-none"
-          aria-label={`Inspect technical specifications and photo gallery for ${product.name}`}
+          aria-label={`Inspect technical specifications for ${product.name}`}
         >
           <ProductPhotoFrame images={product.images} compact />
+        </button>
+
+        {/* Slide-up Quick Inspect Pill on Hover */}
+        <button
+          type="button"
+          onClick={() => openDetail(product.sku)}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-2.5 left-2.5 z-20 translate-y-2 rounded-xs bg-zinc-950/90 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white opacity-0 shadow-sm backdrop-blur-xs transition-all duration-300 group-hover/card:pointer-events-auto group-hover/card:translate-y-0 group-hover/card:opacity-100 hover:bg-[#FF5500]"
+        >
+          Quick Spec →
         </button>
 
         {/* Compare Toggle Pill */}
@@ -113,11 +124,9 @@ export function ProductCard({ product }: ProductCardProps) {
         </button>
 
         {qtyInRfq > 0 && (
-          <div className="absolute bottom-2.5 left-2.5 z-20 inline-flex items-center gap-1 rounded-xs bg-emerald-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white shadow-2xs">
+          <div className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-xs bg-emerald-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white shadow-2xs">
             <span>RFQ:</span>
-            <span>
-              {qtyInRfq.toLocaleString("en-US")} {formatUom(product.uom, qtyInRfq)}
-            </span>
+            <span>{qtyInRfq.toLocaleString("en-US")}pcs</span>
           </div>
         )}
       </div>
@@ -166,7 +175,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <button
             type="button"
             onClick={() => openDetail(product.sku)}
-            className="text-left transition group-hover/card:text-[#FF5500]"
+            className="text-left transition-colors duration-200 group-hover/card:text-[#FF5500]"
           >
             {product.name}
           </button>
@@ -209,43 +218,20 @@ export function ProductCard({ product }: ProductCardProps) {
           })}
         </ul>
 
-        {/* Strauss-Style High-Clarity MOQ & B2B Tier Block */}
+        {/* Streamlined Single-Row MOQ Bar (Zero Price Column) */}
         <div className="mt-auto pt-3.5">
-          <div className="grid grid-cols-2 gap-2 rounded border border-zinc-200 bg-[#F8F9FA] px-3 py-2.5">
-            <div>
-              <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-500">
-                MOQ · Lead {product.leadTimeDays}d
-              </p>
-              <p className="mt-0.5 font-mono text-xs font-extrabold text-zinc-900 sm:text-sm">
-                {product.moq.toLocaleString("en-US")} {formatUom(product.uom, product.moq)}
-              </p>
-              <p className="font-mono text-[10px] text-zinc-500">
-                Pack ×{product.orderIncrement}
-              </p>
+          <div className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-[#F7F8FA] px-3 py-2">
+            <div className="flex items-baseline gap-2">
+              <span className="font-mono text-xs font-extrabold text-zinc-950 sm:text-sm">
+                MOQ: {product.moq}pcs
+              </span>
+              <span className="font-mono text-[10px] text-zinc-500">
+                Mix sizes · ×{product.orderIncrement}
+              </span>
             </div>
-
-            <div className="border-l border-zinc-200 pl-2.5">
-              <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-500">
-                EXW List (USD)
-              </p>
-              {startingTier ? (
-                <>
-                  <p className="mt-0.5 font-mono text-xs font-extrabold text-zinc-950 sm:text-sm">
-                    {formatUsdCents(startingTier.unitPriceCents)}
-                    <span className="text-[10px] font-normal text-zinc-500">/{product.uom}</span>
-                  </p>
-                  {bestVolumeTier && bestVolumeTier.unitPriceCents < startingTier.unitPriceCents ? (
-                    <p className="font-mono text-[10px] font-bold text-emerald-700">
-                      {formatUsdCents(bestVolumeTier.unitPriceCents)} ({bestVolumeTier.minQty.toLocaleString("en-US")}+)
-                    </p>
-                  ) : (
-                    <p className="font-mono text-[10px] text-zinc-500">Tier 1 base</p>
-                  )}
-                </>
-              ) : (
-                <p className="mt-0.5 text-xs font-bold text-zinc-700">On Request</p>
-              )}
-            </div>
+            <span className="shrink-0 rounded bg-zinc-200/75 px-1.5 py-0.5 font-mono text-[10px] font-bold text-zinc-700">
+              {product.leadTimeDays}d
+            </span>
           </div>
 
           {/* Action Footer */}
@@ -270,7 +256,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <button
               type="button"
               onClick={() => addLine(product)}
-              className="inline-flex flex-1 items-center justify-center rounded bg-zinc-950 px-2.5 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-[#FF5500]"
+              className="inline-flex flex-1 items-center justify-center rounded bg-zinc-950 px-2.5 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition-colors duration-200 hover:bg-[#FF5500]"
             >
               + Add RFQ
             </button>

@@ -1,10 +1,7 @@
 import type { PpeSku } from "@/data/ppe-schema";
 import {
   CATEGORY_META,
-  formatCentsPlainDecimal,
   formatStandardFull,
-  getBestVolumePriceTier,
-  getStartingPriceTier,
   SITE_BASE_URL,
 } from "./format";
 import { canonicalUrl } from "./seo";
@@ -24,9 +21,6 @@ export function buildProductJsonLd(product: PpeSku, baseUrl: string = SITE_BASE_
   const productUrl = resolveAbsoluteUrl(`/products/${encodeURIComponent(product.sku)}`, baseUrl);
   const productPhotoUrls = product.images.map((img) => resolveAbsoluteUrl(img.url, baseUrl));
   const datasheetAbsoluteUrl = resolveAbsoluteUrl(product.datasheetUrl, baseUrl);
-
-  const startingTier = getStartingPriceTier(product);
-  const bestVolumeTier = getBestVolumePriceTier(product);
 
   const additionalProperty = [
     ...product.standards.map((std) => ({
@@ -54,38 +48,6 @@ export function buildProductJsonLd(product: PpeSku, baseUrl: string = SITE_BASE_
       unitCode: "DAY",
     },
   ];
-
-  const offers =
-    product.priceVisibility === "public_list" && startingTier && bestVolumeTier
-      ? {
-          "@type": "AggregateOffer" as const,
-          url: productUrl,
-          priceCurrency: product.currency,
-          lowPrice: formatCentsPlainDecimal(bestVolumeTier.unitPriceCents),
-          highPrice: formatCentsPlainDecimal(startingTier.unitPriceCents),
-          offerCount: product.priceTiers.length,
-          availability: "https://schema.org/InStock",
-          itemCondition: "https://schema.org/NewCondition",
-          offers: product.priceTiers.map((tier) => ({
-            "@type": "Offer" as const,
-            sku: product.sku,
-            url: productUrl,
-            price: formatCentsPlainDecimal(tier.unitPriceCents),
-            priceCurrency: product.currency,
-            availability: "https://schema.org/InStock",
-            eligibleQuantity: {
-              "@type": "QuantitativeValue" as const,
-              minValue: tier.minQty,
-              unitText: product.uom,
-            },
-            deliveryLeadTime: {
-              "@type": "QuantitativeValue" as const,
-              value: product.leadTimeDays,
-              unitCode: "DAY",
-            },
-          })),
-        }
-      : undefined;
 
   return {
     "@context": "https://schema.org",
@@ -115,7 +77,6 @@ export function buildProductJsonLd(product: PpeSku, baseUrl: string = SITE_BASE_
       url: datasheetAbsoluteUrl,
     },
     additionalProperty,
-    ...(offers !== undefined && { offers }),
   };
 }
 

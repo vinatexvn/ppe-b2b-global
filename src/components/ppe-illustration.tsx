@@ -9,17 +9,15 @@ interface ProductPhotoFrameProps {
 }
 
 /**
- * Primary product photograph frame for catalogue cards and comparison columns.
+ * Uniform 1:1 square MASCOT-style studio photograph stage for catalogue cards and comparison columns.
+ * Pairs seamlessly with our 1000x1000 studio-framed WebP product assets so zero garments or boots are clipped.
  */
-export function ProductPhotoFrame({ images, compact = false }: ProductPhotoFrameProps) {
+export function ProductPhotoFrame({ images }: ProductPhotoFrameProps) {
   const primary = images[0];
+  const secondary = images[1];
 
   return (
-    <div
-      className={`group relative w-full overflow-hidden bg-slate-100 ${
-        compact ? "aspect-4/3" : "aspect-4/3"
-      }`}
-    >
+    <div className="group/photo relative aspect-square w-full overflow-hidden bg-[#F3F4F7]">
       <img
         src={primary.url}
         alt={primary.alt}
@@ -27,11 +25,24 @@ export function ProductPhotoFrame({ images, compact = false }: ProductPhotoFrame
         height={primary.height}
         loading="lazy"
         decoding="async"
-        className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+        className={`h-full w-full object-contain object-center transition-all duration-500 ease-out group-hover/card:scale-[1.055] ${
+          secondary ? "group-hover/card:opacity-0" : ""
+        }`}
       />
+      {secondary && (
+        <img
+          src={secondary.url}
+          alt={secondary.alt}
+          width={secondary.width}
+          height={secondary.height}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full object-contain object-center opacity-0 transition-all duration-500 ease-out group-hover/card:scale-[1.055] group-hover/card:opacity-100"
+        />
+      )}
       {images.length > 1 && (
-        <span className="pointer-events-none absolute top-2.5 right-2.5 rounded bg-slate-950/75 px-2 py-0.5 font-mono text-[10px] font-semibold text-white backdrop-blur-2xs">
-          {images.length} photos
+        <span className="pointer-events-none absolute top-2.5 right-2.5 rounded bg-zinc-950/75 px-2 py-0.5 font-mono text-[10px] font-semibold text-white backdrop-blur-2xs">
+          {images.length} angles
         </span>
       )}
     </div>
@@ -44,7 +55,7 @@ interface ProductPhotoGalleryProps {
 }
 
 /**
- * Interactive multi-angle product photo gallery with thumbnail selector for detail views.
+ * Interactive 1:1 square studio product photo gallery for detail modals and product pages.
  */
 export function ProductPhotoGallery({ sku, images }: ProductPhotoGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -57,17 +68,17 @@ export function ProductPhotoGallery({ sku, images }: ProductPhotoGalleryProps) {
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-zinc-200 bg-[#F3F4F7]">
         <img
           src={activeImage.url}
           alt={activeImage.alt}
           width={activeImage.width}
           height={activeImage.height}
           decoding="async"
-          className="h-full w-full object-contain object-center"
+          className="h-full w-full object-contain object-center transition-transform duration-500 hover:scale-[1.03]"
         />
         {images.length > 1 && (
-          <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-100">
+          <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md bg-zinc-950/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-100">
             Angle {activeIndex + 1} / {images.length}
           </span>
         )}
@@ -88,10 +99,10 @@ export function ProductPhotoGallery({ sku, images }: ProductPhotoGalleryProps) {
                 aria-pressed={isSelected}
                 aria-label={`View angle ${index + 1} of ${images.length} for ${sku}`}
                 onClick={() => setActiveIndex(index)}
-                className={`group relative aspect-4/3 overflow-hidden rounded-lg border bg-slate-100 transition focus:outline-none ${
+                className={`group relative aspect-square overflow-hidden rounded-lg border bg-[#F3F4F7] transition focus:outline-none ${
                   isSelected
-                    ? "border-orange-600 ring-2 ring-orange-600/30"
-                    : "border-slate-200 opacity-80 hover:border-slate-400 hover:opacity-100"
+                    ? "border-[#FF5500] ring-2 ring-[#FF5500]/30"
+                    : "border-zinc-200 opacity-80 hover:border-zinc-400 hover:opacity-100"
                 }`}
               >
                 <img
@@ -101,7 +112,7 @@ export function ProductPhotoGallery({ sku, images }: ProductPhotoGalleryProps) {
                   height={img.height}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover object-center"
+                  className="h-full w-full object-contain object-center"
                 />
               </button>
             );

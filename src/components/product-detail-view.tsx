@@ -1,7 +1,7 @@
 "use client";
 
 import type { PpeSku } from "@/data/ppe-schema";
-import { tierFor, validateLineQuantity, validateMoq } from "@/lib/rfq/pricing";
+import { validateLineQuantity, validateMoq } from "@/lib/rfq/pricing";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSkuTechnicalBadge } from "./brand-content";
@@ -9,8 +9,6 @@ import {
   CATEGORY_META,
   formatStandardCode,
   formatUom,
-  formatUsdCents,
-  getStartingPriceTier,
   MAX_COMPARE_SKUS,
 } from "./format";
 import { ProductPhotoGallery } from "./ppe-illustration";
@@ -50,9 +48,6 @@ export function ProductDetailContent({
   const lineIssues = validateLineQuantity(product, quantity);
   const projectedTotal = existingSkuQty + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
   const moqIssues = validateMoq(product, projectedTotal);
-  const activeTier =
-    product.priceVisibility === "public_list" ? tierFor(product.priceTiers, projectedTotal) : null;
-  const startingTier = getStartingPriceTier(product);
 
   const handleAddConfiguredLine = () => {
     if (lineIssues.length > 0) return;
@@ -169,72 +164,55 @@ export function ProductDetailContent({
 
       {/* Main 2-column grid */}
       <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-12">
-        {/* Left column: Multi-angle Product Photo Gallery + Tier Pricing + Configurator */}
+        {/* Left column: Multi-angle Product Photo Gallery + MOQ Specification + Configurator */}
         <div className="min-w-0 space-y-5 lg:col-span-5">
           <ProductPhotoGallery sku={product.sku} images={product.images} />
 
-          {/* Volume Tier Schedule */}
-          {product.priceVisibility === "public_list" && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Volume Tier Schedule (USD list)
-                </h2>
-                <span className="font-mono text-[11px] text-slate-500">Per {product.uom}</span>
-              </div>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Tier applies to total SKU quantity across all selected sizes and colours.
-              </p>
-
-              <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 bg-slate-100 font-mono text-[11px] text-slate-600">
-                    <tr>
-                      <th className="px-3 py-2">SKU Total Qty</th>
-                      <th className="px-3 py-2 text-right">Unit Price</th>
-                      <th className="px-3 py-2 text-right">Tier Savings</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono">
-                    {product.priceTiers.map((tier) => {
-                      const isApplied = activeTier?.minQty === tier.minQty;
-                      const baseCents = startingTier?.unitPriceCents ?? tier.unitPriceCents;
-                      const savingPct =
-                        baseCents > tier.unitPriceCents
-                          ? Math.round(((baseCents - tier.unitPriceCents) / baseCents) * 100)
-                          : 0;
-
-                      return (
-                        <tr
-                          key={tier.minQty}
-                          onClick={() => setQuantity(tier.minQty)}
-                          title="Click to set quantity to this tier"
-                          className={`cursor-pointer transition ${
-                            isApplied
-                              ? "bg-orange-50/90 font-bold text-slate-950"
-                              : "hover:bg-slate-50 text-slate-700"
-                          }`}
-                        >
-                          <td className="px-3 py-2">
-                            {tier.minQty.toLocaleString("en-US")}+ {formatUom(product.uom, tier.minQty)}
-                            {isApplied && (
-                              <span className="ml-1.5 rounded bg-orange-600 px-1.5 py-0.5 text-[10px] text-white">
-                                ACTIVE
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-right">{formatUsdCents(tier.unitPriceCents)}</td>
-                          <td className="px-3 py-2 text-right text-emerald-700">
-                            {savingPct > 0 ? `-${savingPct}%` : "Base MOQ"}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+          {/* B2B Order & MOQ Specification */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-700">
+                B2B Order &amp; Quotation Terms
+              </h2>
+              <span className="rounded bg-[#FF5500] px-2 py-0.5 font-mono text-xs font-extrabold text-white">
+                MOQ: {product.moq.toLocaleString("en-US")}
+                {product.uom}
+              </span>
             </div>
-          )}
+            <dl className="mt-3 grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-xs">
+              <div>
+                <dt className="font-mono text-[10px] uppercase text-slate-500">Minimum Order</dt>
+                <dd className="mt-0.5 font-mono text-sm font-extrabold text-slate-950">
+                  MOQ: {product.moq.toLocaleString("en-US")}
+                  {product.uom}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase text-slate-500">Quotation Basis</dt>
+                <dd className="mt-0.5 font-mono text-xs font-bold text-slate-900">
+                  B2B Quote on Request
+                </dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase text-slate-500">Pack Increment</dt>
+                <dd className="mt-0.5 font-mono text-xs font-semibold text-slate-800">
+                  Multiples of ×{product.orderIncrement.toLocaleString("en-US")}{" "}
+                  {formatUom(product.uom, product.orderIncrement)}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase text-slate-500">Incoterms® 2020</dt>
+                <dd className="mt-0.5 font-mono text-xs font-semibold text-slate-800">
+                  FOB · CIF · DDP (VNCLI)
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
+              Sizes and colourways may be mixed freely across {product.moq.toLocaleString("en-US")}{" "}
+              {formatUom(product.uom, product.moq)} per SKU. Official export quotation issued within
+              24h via RFQ.
+            </p>
+          </div>
 
           {/* Add to RFQ Configurator */}
           <div className="rounded-xl border border-slate-900/15 bg-slate-900 p-4 text-white">
@@ -349,9 +327,9 @@ export function ProductDetailContent({
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span>Add Line to RFQ Quote</span>
-              {activeTier && lineIssues.length === 0 && (
+              {lineIssues.length === 0 && Number.isFinite(quantity) && quantity > 0 && (
                 <span className="font-mono text-xs text-orange-100">
-                  ({formatUsdCents(activeTier.unitPriceCents * quantity)})
+                  ({quantity.toLocaleString("en-US")} {formatUom(product.uom, quantity)})
                 </span>
               )}
             </button>
@@ -445,7 +423,8 @@ export function ProductDetailContent({
                       Minimum Order Quantity (MOQ)
                     </th>
                     <td className="px-4 py-2.5 font-mono font-semibold text-slate-900">
-                      {product.moq.toLocaleString("en-US")} {formatUom(product.uom, product.moq)}{" "}
+                      MOQ: {product.moq.toLocaleString("en-US")}
+                      {product.uom}{" "}
                       <span className="font-sans text-xs font-normal text-slate-500">
                         (combined across sizes &amp; colours)
                       </span>

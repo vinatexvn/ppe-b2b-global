@@ -2,19 +2,15 @@
 
 import { CATALOGUE, findSku } from "@/data/ppe-schema";
 import {
-  nextTierAfter,
-  tierFor,
   validateLineQuantity,
   validateMoq,
-  type PricedLine,
+  type OrderLine,
   type SkuSummary,
 } from "@/lib/rfq/pricing";
 import { normaliseLocode, type ShippingTerms } from "@/lib/rfq/shipping";
 import { LIMITS, parseRfq, type FieldError } from "@/lib/rfq/validate";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  formatUom,
-  formatUsdCents,
   getCountryOptions,
   INCOTERM_OPTIONS,
   UI_COPY,
@@ -25,12 +21,11 @@ import { useRfq } from "./rfq-context";
 interface RfqCreatedPayload {
   readonly reference: string;
   readonly receivedAt: string;
-  readonly currency: "USD";
   readonly destinationCountry: string;
   readonly shipping: ShippingTerms;
-  readonly lines: readonly PricedLine[];
+  readonly lines: readonly OrderLine[];
   readonly skus: readonly SkuSummary[];
-  readonly indicativeTotalCents: number;
+  readonly totalUnits: number;
   readonly note: string;
 }
 
@@ -259,9 +254,8 @@ export function RfqDrawer() {
                   <thead className="border-b border-slate-200 bg-slate-50 font-mono text-[11px] text-slate-600">
                     <tr>
                       <th className="px-3.5 py-2.5">SKU / Variant</th>
-                      <th className="px-3.5 py-2.5 text-right">Qty</th>
-                      <th className="px-3.5 py-2.5 text-right">Tier Unit</th>
-                      <th className="px-3.5 py-2.5 text-right">Line Total</th>
+                      <th className="px-3.5 py-2.5 text-right">Standard MOQ</th>
+                      <th className="px-3.5 py-2.5 text-right">Requested Qty</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono">
@@ -273,21 +267,20 @@ export function RfqDrawer() {
                             {[line.size && `Size ${line.size}`, line.color].filter(Boolean).join(" · ")}
                           </div>
                         </td>
-                        <td className="px-3.5 py-2.5 text-right">{line.quantity.toLocaleString("en-US")}</td>
-                        <td className="px-3.5 py-2.5 text-right">{formatUsdCents(line.unitPriceCents)}</td>
+                        <td className="px-3.5 py-2.5 text-right text-slate-600">MOQ: 300pcs</td>
                         <td className="px-3.5 py-2.5 text-right font-semibold text-slate-900">
-                          {formatUsdCents(line.lineTotalCents)}
+                          {line.quantity.toLocaleString("en-US")} pcs
                         </td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot className="border-t border-slate-200 bg-slate-50 font-mono">
                     <tr>
-                      <th colSpan={3} className="px-3.5 py-3 text-xs font-bold text-slate-700">
-                        Indicative List Total ({submittedReceipt.currency})
+                      <th colSpan={2} className="px-3.5 py-3 text-xs font-bold text-slate-700">
+                        Total Requested Volume
                       </th>
                       <td className="px-3.5 py-3 text-right text-sm font-bold text-slate-950">
-                        {formatUsdCents(submittedReceipt.indicativeTotalCents)}
+                        {submittedReceipt.totalUnits.toLocaleString("en-US")} pcs
                       </td>
                     </tr>
                   </tfoot>
@@ -322,14 +315,14 @@ export function RfqDrawer() {
                 No SKU Lines Selected
               </p>
               <p className="mt-1.5 text-sm text-slate-600">
-                Add one or more certified PPE items at their MOQ to configure Incoterms (FOB, CIF, DDP) and
-                submit an export RFQ.
+                Add one or more certified PPE items (MOQ: 300pcs per SKU) to configure Incoterms
+                (FOB, CIF, DDP) and submit an export RFQ.
               </p>
               <div className="mt-5 space-y-2 text-left">
                 <p className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                  Quick-Add Sample Catalogue SKUs at MOQ:
+                  Quick-Add Featured SKUs (MOQ: 300pcs):
                 </p>
-                {CATALOGUE.map((item) => (
+                {CATALOGUE.slice(0, 6).map((item) => (
                   <button
                     key={item.sku}
                     type="button"
@@ -341,7 +334,8 @@ export function RfqDrawer() {
                       <span className="ml-2 font-medium text-slate-700">{item.name}</span>
                     </div>
                     <span className="shrink-0 font-mono text-[11px] font-semibold text-orange-600">
-                      + MOQ {item.moq.toLocaleString("en-US")}
+                      + MOQ: {item.moq.toLocaleString("en-US")}
+                      {item.uom}
                     </span>
                   </button>
                 ))}
@@ -369,14 +363,6 @@ export function RfqDrawer() {
                   const product = findSku(skuCode);
                   if (!product) return null;
                   const moqCheck = validateMoq(product, totalQty);
-                  const currentTier =
-                    product.priceVisibility === "public_list"
-                      ? tierFor(product.priceTiers, totalQty)
-                      : null;
-                  const nextTier =
-                    product.priceVisibility === "public_list"
-                      ? nextTierAfter(product.priceTiers, totalQty)
-                      : null;
 
                   const skuLineIndices = lines
                     .map((l, idx) => ({ line: l, idx }))
@@ -397,18 +383,19 @@ export function RfqDrawer() {
                           </div>
                           <div className="text-right font-mono text-xs">
                             <span className="font-bold text-slate-900">
-                              {totalQty.toLocaleString("en-US")} / {product.moq.toLocaleString("en-US")}{" "}
-                              {formatUom(product.uom, product.moq)}
+                              {totalQty.toLocaleString("en-US")} / MOQ:{" "}
+                              {product.moq.toLocaleString("en-US")}
+                              {product.uom}
                             </span>
-                            {currentTier && (
+                            {moqCheck.length === 0 && (
                               <div className="text-[11px] font-semibold text-emerald-700">
-                                {formatUsdCents(currentTier.unitPriceCents)} / {product.uom}
+                                ✓ MOQ Met · Quote on Request
                               </div>
                             )}
                           </div>
                         </div>
 
-                        {moqCheck.length > 0 ? (
+                        {moqCheck.length > 0 && (
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-950">
                             <span>{moqCheck[0]?.message}</span>
                             <button
@@ -417,21 +404,9 @@ export function RfqDrawer() {
                               className="shrink-0 rounded bg-amber-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white hover:bg-amber-800"
                             >
                               Top up to {product.moq.toLocaleString("en-US")}
+                              {product.uom}
                             </button>
                           </div>
-                        ) : (
-                          nextTier && (
-                            <p className="mt-1.5 font-mono text-[11px] text-slate-600">
-                              Volume break: add{" "}
-                              <strong className="text-slate-900">
-                                {(nextTier.minQty - totalQty).toLocaleString("en-US")}
-                              </strong>{" "}
-                              more {formatUom(product.uom, nextTier.minQty - totalQty)} to unlock{" "}
-                              <strong className="text-emerald-700">
-                                {formatUsdCents(nextTier.unitPriceCents)}/{product.uom}
-                              </strong>
-                            </p>
-                          )
                         )}
                       </div>
 
@@ -808,15 +783,16 @@ export function RfqDrawer() {
           <div className="border-t border-slate-200 bg-slate-50 px-5 py-4">
             <div className="flex items-baseline justify-between">
               <span className="text-xs font-semibold text-slate-600">
-                Indicative Base ({incoterm} Quote Requested)
+                Total Requested Volume ({incoterm} Quote)
               </span>
               {pricedOrder.ok ? (
                 <span className="font-mono text-lg font-bold text-slate-950">
-                  {formatUsdCents(pricedOrder.totalCents)} <span className="text-xs font-normal text-slate-500">list</span>
+                  {pricedOrder.totalUnits.toLocaleString("en-US")} pcs{" "}
+                  <span className="text-xs font-normal text-slate-500">· MOQ: 300pcs</span>
                 </span>
               ) : (
                 <span className="font-mono text-xs font-semibold text-amber-700">
-                  Adjust quantities to meet MOQ / pack multiples
+                  Adjust quantities to meet MOQ: 300pcs / pack multiples
                 </span>
               )}
             </div>

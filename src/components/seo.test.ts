@@ -83,10 +83,10 @@ describe("normalizeHost & shouldBlockIndexing", () => {
 describe("SEO static route registries & dynamic sitemap", () => {
   it("resolves all 4 category slugs with non-empty SKU lists and unique titles/descriptions", () => {
     const expectedSlugs = [
-      "safety-footwear",
-      "hand-protection",
       "protective-clothing",
-      "head-protection",
+      "safety-footwear",
+      "flame-resistant-workwear",
+      "hi-vis-weatherwear",
     ];
     expect(CATEGORY_SEO_PAGES.map((c) => c.slug)).toEqual(expectedSlugs);
 
@@ -107,10 +107,10 @@ describe("SEO static route registries & dynamic sitemap", () => {
   it("resolves all 6 compliance standard slugs with non-empty SKU lists and unique titles/descriptions", () => {
     const expectedSlugs = [
       "en-iso-20345",
-      "en-388",
-      "ansi-isea",
       "en-iso-11612",
-      "en-397",
+      "en-iso-20471",
+      "en-343-weather",
+      "ansi-isea",
       "nfpa-astm",
     ];
     expect(STANDARD_SEO_PAGES.map((s) => s.slug)).toEqual(expectedSlugs);
@@ -124,7 +124,8 @@ describe("SEO static route registries & dynamic sitemap", () => {
       expect(products.length).toBeGreaterThan(0);
       const overview = computeProcurementOverview(products);
       expect(overview.skuCount).toBe(products.length);
-      expect(overview.priceRangeSummary).not.toBeNull();
+      expect(overview.moqSummary).toBe("MOQ: 300pcs");
+      expect(overview.quotationSummary).toBe("B2B Quote on Request");
       titles.add(entry!.title);
       descriptions.add(entry!.metaDescription);
     }
@@ -190,6 +191,8 @@ describe("JSON-LD structured data builders", () => {
     expect(org.alternateName).toContain("WORKX®");
     expect(JSON.stringify(org)).not.toMatch(/yaxing|rundong|somo/i);
     expect(JSON.stringify(productLd)).not.toMatch(/yaxing|rundong|somo/i);
+    expect("offers" in productLd).toBe(false);
+    expect(JSON.stringify(productLd)).not.toMatch(/priceCurrency|lowPrice|highPrice/);
     expect("review" in productLd).toBe(false);
     expect("aggregateRating" in productLd).toBe(false);
   });

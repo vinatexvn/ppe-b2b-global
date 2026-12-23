@@ -13,9 +13,9 @@ const record = (reference: string): RfqRecord => ({
     email: "buyer@example.com",
     destinationCountry: "OM",
     shipping: { incoterm: "FOB", portOfLoading: "VNCLI", certificates: [] },
-    lines: [{ sku: "WX-HH-E-01", quantity: 500, size: "52-63 cm", color: "White" }],
+    lines: [{ sku: "WX-AP-RF002", quantity: 300, size: "Universal (One Size)", color: "Hi-Vis Lime" }],
   },
-  quote: { currency: "USD", lines: [], skus: [], indicativeTotalCents: 320000 },
+  summary: { pricingMode: "offline_quote", lines: [], skus: [], totalUnits: 300 },
 });
 
 const dirs: string[] = [];
@@ -32,9 +32,13 @@ describe("createJsonlStore", () => {
   it("creates the folder and appends one JSON object per line, owner-only", async () => {
     const file = path.join(await tempDir(), "nested", "rfq-submissions.jsonl");
     const store = createJsonlStore(file);
-    await Promise.all(Array.from({ length: 20 }, (_, i) => store.append(record(`RFQ-20261223-${String(i).padStart(8, "0")}`))));
+    await Promise.all(
+      Array.from({ length: 20 }, (_, i) =>
+        store.append(record(`RFQ-20261223-${String(i).padStart(8, "0")}`)),
+      ),
+    );
     const lines = (await readFile(file, "utf8")).split("\n");
-    expect(lines.pop()).toBe(""); // trailing newline
+    expect(lines.pop()).toBe("");
     expect(lines).toHaveLength(20);
     expect(new Set(lines.map((l) => (JSON.parse(l) as RfqRecord).reference)).size).toBe(20);
     if (process.platform !== "win32") expect((await stat(file)).mode & 0o777).toBe(0o600);
@@ -43,8 +47,14 @@ describe("createJsonlStore", () => {
 
 describe("logPathFromEnv", () => {
   it("defaults to data/rfq-submissions.jsonl under the working directory", () => {
-    expect(logPathFromEnv({}, "/srv/app")).toBe(path.resolve("/srv/app/data/rfq-submissions.jsonl"));
-    expect(logPathFromEnv({ RFQ_LOG_PATH: "  " }, "/srv/app")).toBe(path.resolve("/srv/app/data/rfq-submissions.jsonl"));
-    expect(logPathFromEnv({ RFQ_LOG_PATH: "/var/log/rfq.jsonl" }, "/srv/app")).toBe(path.resolve("/var/log/rfq.jsonl"));
+    expect(logPathFromEnv({}, "/srv/app")).toBe(
+      path.resolve("/srv/app/data/rfq-submissions.jsonl"),
+    );
+    expect(logPathFromEnv({ RFQ_LOG_PATH: "  " }, "/srv/app")).toBe(
+      path.resolve("/srv/app/data/rfq-submissions.jsonl"),
+    );
+    expect(logPathFromEnv({ RFQ_LOG_PATH: "/var/log/rfq.jsonl" }, "/srv/app")).toBe(
+      path.resolve("/var/log/rfq.jsonl"),
+    );
   });
 });

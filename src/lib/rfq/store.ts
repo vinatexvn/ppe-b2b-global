@@ -4,7 +4,7 @@
  */
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import type { PricedLine, SkuSummary } from "./pricing";
+import type { OrderLine, SkuSummary } from "./pricing";
 import type { RfqInput } from "./validate";
 
 export interface RfqRecord {
@@ -12,11 +12,11 @@ export interface RfqRecord {
   readonly reference: string;
   readonly receivedAt: string;
   readonly input: RfqInput;
-  readonly quote: {
-    readonly currency: "USD";
-    readonly lines: readonly PricedLine[];
+  readonly summary: {
+    readonly pricingMode: "offline_quote";
+    readonly lines: readonly OrderLine[];
     readonly skus: readonly SkuSummary[];
-    readonly indicativeTotalCents: number;
+    readonly totalUnits: number;
   };
 }
 
@@ -27,7 +27,10 @@ export interface RfqStore {
 export const DEFAULT_LOG_PATH = path.join("data", "rfq-submissions.jsonl");
 
 /** RFQ_LOG_PATH overrides the location; relative paths resolve from the working directory. */
-export function logPathFromEnv(env: Readonly<Record<string, string | undefined>> = process.env, cwd = process.cwd()): string {
+export function logPathFromEnv(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  cwd = process.cwd(),
+): string {
   return path.resolve(cwd, env.RFQ_LOG_PATH?.trim() || DEFAULT_LOG_PATH);
 }
 
@@ -40,7 +43,7 @@ export function createJsonlStore(filePath: string): RfqStore {
   return {
     async append(record) {
       dirReady ??= mkdir(path.dirname(filePath), { recursive: true }).catch((e: unknown) => {
-        dirReady = undefined; // retry on the next submission
+        dirReady = undefined;
         throw e;
       });
       await dirReady;

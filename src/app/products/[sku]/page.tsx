@@ -1,10 +1,6 @@
 import {
   CATEGORY_META,
-  formatCentsPlainDecimal,
   formatStandardFull,
-  formatUom,
-  formatUsdCents,
-  getStartingPriceTier,
 } from "@/components/format";
 import { ProductDetailContent } from "@/components/product-detail-view";
 import { BreadcrumbJsonLd, ProductJsonLd } from "@/components/product-json-ld";
@@ -39,12 +35,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   const catLabel = CATEGORY_META[product.category].label;
   const standardsSummary = product.standards.map((s) => formatStandardFull(s)).join(", ");
-  const startingTier = getStartingPriceTier(product);
-  const priceSnippet = startingTier
-    ? `Starting at ${formatUsdCents(startingTier.unitPriceCents)}/${product.uom} (EXW list)`
-    : "B2B Quote on Request";
 
-  const ogDescription = `${product.description} Standards: ${standardsSummary}. MOQ ${product.moq.toLocaleString("en-US")} ${formatUom(product.uom, product.moq)} · ${priceSnippet} · ${product.leadTimeDays}-day lead time · FOB/CIF/DDP Cat Lai (VNCLI).`;
+  const ogDescription = `${product.description} Standards: ${standardsSummary}. MOQ: ${product.moq.toLocaleString("en-US")}${product.uom} · B2B Quote on Request · ${product.leadTimeDays}-day lead time · FOB/CIF/DDP Cat Lai (VNCLI).`;
   const canonical = canonicalUrl(`/products/${encodeURIComponent(product.sku)}`);
   const primaryPhoto = product.images[0];
   const ogImagePath = primaryPhoto.url;
@@ -89,10 +81,6 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       "product:retailer_item_id": product.sku,
       "product:category": catLabel,
       "product:availability": "in stock",
-      ...(startingTier !== null && {
-        "product:price:amount": formatCentsPlainDecimal(startingTier.unitPriceCents),
-        "product:price:currency": product.currency,
-      }),
     },
   };
 }

@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: "%s | WORKX® × VINATEX VN (VTGS)",
     },
     description:
-      "Official global B2B portal of VINATEX VN CO., LTD. (VTGS) and flagship PPE brand WORKX®: 149 certified technical workwear, flame-resistant, ESD, and EN ISO 20345 safety footwear SKUs shipped FOB/CIF/DDP from Cat Lai Port (VNCLI), Ho Chi Minh City.",
+      "Official global B2B portal of VINATEX VN CO., LTD. (VTGS) and flagship PPE brand WORKX®: 111 studio-certified technical workwear, flame-retardant, Hi-Vis weatherwear, and EN ISO 20345 safety footwear SKUs (MOQ: 300pcs) shipped FOB/CIF/DDP from Cat Lai Port (VNCLI), Ho Chi Minh City.",
     robots,
     alternates: {
       canonical: homeCanonical,
@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: "WORKX® × VINATEX VN (VTGS) – Industrial Workwear & Safety Footwear",
       title: "WORKX® Workwear & Safety Footwear | VINATEX VN (VTGS) Global B2B Export",
       description:
-        "149 factory-direct WORKX® technical workwear & safety shoe SKUs manufactured by VINATEX VN (VTGS) in Ho Chi Minh City—100% conveyor needle-detected, AQL 2.5 QC, FOB/CIF/DDP Cat Lai (VNCLI).",
+        "111 factory-direct WORKX® technical workwear & safety shoe SKUs manufactured by VINATEX VN (VTGS) in Ho Chi Minh City (MOQ: 300pcs)—100% conveyor needle-detected, AQL 2.5 QC, FOB/CIF/DDP Cat Lai (VNCLI).",
       images: [
         {
           url: "/og/WX-SB-S3-01.png",
@@ -54,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: "WORKX® Workwear & Safety Footwear | VINATEX VN (VTGS) Global B2B",
       description:
-        "149 certified WORKX® safety shoes, FR & ESD technical garments, cut-resistant gloves, and Class E helmets for EU, US, and Japan B2B buyers.",
+        "111 studio-certified WORKX® safety shoes, FR & CAT-2 arc-flash garments, 300D seam-sealed Hi-Vis parkas, and FDI workwear (MOQ: 300pcs) for EU, US, and Japan B2B buyers.",
       images: [
         {
           url: "/og/WX-SB-S3-01.png",
@@ -71,7 +71,7 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
       <body className="flex min-h-screen flex-col bg-[#F3F4F6] pb-16 text-zinc-900 antialiased">
         <RfqProvider>
           <SiteHeader />
-          <div className="flex-1">{children}</div>
+          <div className="min-w-0 flex-1 overflow-x-clip">{children}</div>
 
           {/* MASCOT-Inspired Enterprise Industrial Carbon Footer */}
           <footer className="border-t-4 border-[#FF5500] bg-[#0B0D11] text-xs text-zinc-400">
@@ -190,6 +190,14 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
                         VTGS Automated Plant &amp; OEM Process
                       </Link>
                     </li>
+                    <li>
+                      <Link
+                        href="/#insights"
+                        className="text-zinc-400 transition hover:text-white"
+                      >
+                        Trade Exhibitions &amp; B2B Field Insights
+                      </Link>
+                    </li>
                   </ul>
                 </nav>
 
@@ -231,7 +239,7 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
                   © {new Date().getFullYear()} VINATEX VN CO., LTD. (VTGS) · WORKX® Industrial PPE &amp;
                   Technical Workwear. All rights reserved.
                 </p>
-                <p>Public List USD (EXW HCMC) · Offline B2B Contract Pricing via Official RFQ</p>
+                <p>MOQ: 300pcs · Custom FOB / CIF / DDP Export Quotations via Official B2B RFQ</p>
               </div>
             </div>
           </footer>

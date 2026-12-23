@@ -29,7 +29,7 @@ describe("POST /api/rfq wiring", () => {
           email: "buyer@example.com",
           destinationCountry: "OM",
           incoterm: "FOB",
-          lines: [{ sku: "WX-HH-E-01", quantity: 500, color: "White" }],
+          lines: [{ sku: "WX-AP-RF002", quantity: 500, color: "Hi-Vis Lime" }],
         }),
       }),
     );

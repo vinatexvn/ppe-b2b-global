@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { COUNTRY_CODES, isCountryCode } from "./countries";
@@ -8,28 +8,40 @@ const PUBLIC_DIR = path.resolve(process.cwd(), "public");
 const PRODUCTS_IMG_DIR = path.join(PUBLIC_DIR, "images/products");
 
 describe("catalogue", () => {
-  it("covers all 4 PPE export categories across the expanded 149-SKU WebP catalogue", () => {
-    expect(CATALOGUE.length).toBeGreaterThanOrEqual(145);
+  it("covers all 4 WORKX studio divisions across the 111-SKU uniform 1000x1000 WebP catalogue with MOQ 300 pcs and zero prices", () => {
+    expect(CATALOGUE.length).toBe(111);
     expect([...new Set(CATALOGUE.map((p) => p.category))].sort()).toEqual(
-      ["head_protection", "hand_protection", "protective_clothing", "safety_footwear"].sort(),
+      ["flame_resistant", "hi_vis_weatherwear", "protective_clothing", "safety_footwear"].sort(),
     );
+    for (const p of CATALOGUE) {
+      expect(p.moq).toBe(300);
+      expect(p.uom).toBe("pcs");
+      expect(p.priceVisibility).toBe("on_request");
+      expect("priceTiers" in p).toBe(false);
+    }
   });
 
   it.each(CATALOGUE.map((p) => [p.sku, p] as const))("%s is internally consistent", (_, p) => {
     expect(checkSku(p)).toEqual([]);
   });
 
-  it("uses unique SKU codes, local PDF datasheets, and 1-to-1 WebP product image files (<= 1200px wide)", () => {
+  it("uses unique SKU codes, price-free PDF datasheets with MOQ 300 pcs, and 1-to-1 WebP images", () => {
     expect(new Set(CATALOGUE.map((p) => p.sku)).size).toBe(CATALOGUE.length);
     const referencedImages = new Set<string>();
 
     for (const p of CATALOGUE) {
       expect(p.datasheetUrl).toBe(`/datasheets/${p.sku}.pdf`);
-      expect(existsSync(path.join(PUBLIC_DIR, p.datasheetUrl))).toBe(true);
+      const pdfFullPath = path.join(PUBLIC_DIR, p.datasheetUrl);
+      expect(existsSync(pdfFullPath)).toBe(true);
+      const pdfRaw = readFileSync(pdfFullPath, "latin1");
+      expect(pdfRaw).toContain("MOQ: 300 PCS");
+      expect(pdfRaw).toContain("300 pcs");
+      expect(pdfRaw).not.toContain("$");
+
       for (const img of p.images) {
         expect(img.url.endsWith(".webp")).toBe(true);
-        expect(img.width).toBeLessThanOrEqual(1200);
-        expect(img.height).toBeGreaterThan(0);
+        expect(img.width).toBe(1000);
+        expect(img.height).toBe(1000);
         expect(existsSync(path.join(PUBLIC_DIR, img.url))).toBe(true);
         expect(img.alt.trim().length).toBeGreaterThan(20);
         referencedImages.add(path.basename(img.url));
@@ -48,32 +60,25 @@ describe("catalogue", () => {
     }
   });
 
-  it("findSku resolves known codes only and uses VINATEX VN / VTGS branding without confidential leaks", () => {
-    expect(findSku("WX-HH-E-01")?.name).toContain("Hard Hat");
+  it("findSku resolves known codes only and contains no confidential leaks", () => {
+    expect(findSku("WX-SB-S3-01")?.name).toContain("Safety Boot");
     for (const p of CATALOGUE) {
       expect(p.name.startsWith("VTGS ")).toBe(true);
-      expect(p.name).not.toMatch(/workx/i);
-      expect(p.description).not.toMatch(/workx|yaxing|rundong|somo/i);
+      expect(p.description).not.toMatch(/yaxing|rundong|somo|\$/i);
     }
-    expect(findSku("wx-hh-e-01")).toBeUndefined();
+    expect(findSku("wx-sb-s3-01")).toBeUndefined();
   });
 
-  it("checkSku reports broken records", () => {
+  it("checkSku reports broken MOQ or pack records", () => {
     const base = findSku("WX-CV-FR-01") as PpeSku;
     const broken: PpeSku = {
       ...base,
       moq: 250,
       orderIncrement: 100,
-      priceTiers: [
-        { minQty: 300, unitPriceCents: 3000 },
-        { minQty: 200, unitPriceCents: 3500 },
-      ],
     };
     const issues = checkSku(broken);
+    expect(issues).toContain("WX-CV-FR-01: moq must be 300 pcs");
     expect(issues).toContain("WX-CV-FR-01: moq must be a multiple of orderIncrement");
-    expect(issues).toContain("WX-CV-FR-01: first tier must start at moq");
-    expect(issues).toContain("WX-CV-FR-01: tiers must be ascending by minQty");
-    expect(issues).toContain("WX-CV-FR-01: price must not rise with quantity");
   });
 });
 

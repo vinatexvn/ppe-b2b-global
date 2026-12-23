@@ -12,8 +12,8 @@ const rfq = {
   destinationPort: "OMSOH",
   certificates: ["CQ", "CO"],
   lines: [
-    { sku: "WX-SB-S3-01", quantity: 300, size: "42" },
-    { sku: "WX-SB-S3-01", quantity: 200, size: "43" },
+    { sku: "WX-SB-S3-01", quantity: 200, size: "42" },
+    { sku: "WX-SB-S3-01", quantity: 100, size: "43" },
   ],
 };
 
@@ -29,12 +29,18 @@ function setup(over: { store?: RfqStore; notifiers?: RfqNotifier[] } = {}) {
     log,
   });
   const call = (body: string, type = "application/json") =>
-    handle(new Request("http://localhost/api/rfq", { method: "POST", headers: { "content-type": type }, body }));
+    handle(
+      new Request("http://localhost/api/rfq", {
+        method: "POST",
+        headers: { "content-type": type },
+        body,
+      }),
+    );
   return { store, tasks, log, call };
 }
 
 describe("RFQ handler", () => {
-  it("201 with reference, shipping terms and pricing on the SKU total", async () => {
+  it("201 with reference, shipping terms, and SKU totals without public prices", async () => {
     const { call, store } = setup();
     const res = await call(JSON.stringify(rfq));
     expect(res.status).toBe(201);
@@ -43,25 +49,40 @@ describe("RFQ handler", () => {
     expect(json.reference).toMatch(RFQ_REFERENCE);
     expect(json.reference.startsWith("RFQ-20261223-")).toBe(true);
     expect(json.receivedAt).toBe("2026-12-23T08:00:00.000Z");
-    expect(json.shipping).toEqual({ incoterm: "CIF", portOfLoading: "VNCLI", destinationPort: "OMSOH", certificates: ["CO", "CQ"] });
-    expect(json.skus[0]).toMatchObject({ sku: "WX-SB-S3-01", totalQuantity: 500, unitPriceCents: 2280 });
-    expect(json.indicativeTotalCents).toBe(2280 * 500);
+    expect(json.shipping).toEqual({
+      incoterm: "CIF",
+      portOfLoading: "VNCLI",
+      destinationPort: "OMSOH",
+      certificates: ["CO", "CQ"],
+    });
+    expect(json.skus[0]).toEqual({ sku: "WX-SB-S3-01", totalQuantity: 300, moq: 300 });
+    expect(json.totalUnits).toBe(300);
+    expect("indicativeTotalCents" in json).toBe(false);
     expect(store.records).toHaveLength(1);
     expect(store.records[0]?.reference).toBe(json.reference);
     expect(store.records[0]?.input.shipping.incoterm).toBe("CIF");
   });
 
-  it("never returns internal fields", async () => {
+  it("never returns internal fields or price figures", async () => {
     const text = await (await setup().call(JSON.stringify(rfq))).text();
-    expect(text).not.toMatch(/cost|margin|sam\b|supplier/i);
+    expect(text).not.toMatch(/cost|margin|sam\b|supplier|unitPrice|TotalCents|\$/i);
   });
 
-  it("422 with field paths and nothing stored", async () => {
+  it("422 with field paths when below 300 pcs MOQ and nothing stored", async () => {
     const { call, store } = setup();
-    const res = await call(JSON.stringify({ ...rfq, incoterm: "EXW", lines: [{ sku: "WX-SB-S3-01", quantity: 100, size: "42" }] }));
+    const res = await call(
+      JSON.stringify({
+        ...rfq,
+        incoterm: "EXW",
+        lines: [{ sku: "WX-SB-S3-01", quantity: 200, size: "42" }],
+      }),
+    );
     expect(res.status).toBe(422);
     const json = await res.json();
-    expect(json.errors.map((e: { path: string }) => e.path)).toEqual(["incoterm", "lines[0].quantity"]);
+    expect(json.errors.map((e: { path: string }) => e.path)).toEqual([
+      "incoterm",
+      "lines[0].quantity",
+    ]);
     expect(store.records).toHaveLength(0);
   });
 
@@ -69,7 +90,9 @@ describe("RFQ handler", () => {
     const { call } = setup();
     expect((await call("{")).status).toBe(400);
     expect((await call(JSON.stringify(rfq), "text/plain")).status).toBe(415);
-    expect((await call(JSON.stringify({ ...rfq, notes: "x".repeat(MAX_BODY_BYTES) }))).status).toBe(413);
+    expect((await call(JSON.stringify({ ...rfq, notes: "x".repeat(MAX_BODY_BYTES) }))).status).toBe(
+      413,
+    );
   });
 
   it("503 when the store fails, and no notification is sent", async () => {
@@ -94,10 +117,13 @@ describe("RFQ handler", () => {
     });
     const res = await call(JSON.stringify(rfq));
     expect(res.status).toBe(201);
-    expect(good).not.toHaveBeenCalled(); // only scheduled so far
+    expect(good).not.toHaveBeenCalled();
     expect(tasks).toHaveLength(1);
     await tasks[0]?.();
     expect(good).toHaveBeenCalledWith(expect.objectContaining({ type: "rfq.submitted" }));
-    expect(log).toHaveBeenCalledWith(expect.stringMatching(/webhook notification failed for RFQ-20261223-/), "webhook answered 500");
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(/webhook notification failed for RFQ-20261223-/),
+      "webhook answered 500",
+    );
   });
 });

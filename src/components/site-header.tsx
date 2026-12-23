@@ -2,21 +2,22 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatUsdCents, MAX_COMPARE_SKUS, UI_COPY } from "./format";
+import { MAX_COMPARE_SKUS, UI_COPY } from "./format";
 import { useRfq } from "./rfq-context";
 
 const NAV_ITEMS = [
-  { label: "Workwear", badge: "105", href: "/categories/protective-clothing" },
+  { label: "Workwear", badge: "31", href: "/categories/protective-clothing" },
   { label: "Safety Shoes", badge: "36", href: "/categories/safety-footwear" },
-  { label: "Work Gloves", badge: "4", href: "/categories/hand-protection" },
-  { label: "Headgear", badge: "4", href: "/categories/head-protection" },
+  { label: "FR & Arc", badge: "9", href: "/categories/flame-resistant-workwear" },
+  { label: "Hi-Vis & Rain", badge: "35", href: "/categories/hi-vis-weatherwear" },
   { label: "Industries", href: "/#industries" },
   { label: "Tech & Fabrics", href: "/#technology" },
-  { label: "VTGS Factory", href: "/#vtgs-factory" },
+  { label: "News & Events", href: "/#insights" },
 ] as const;
 
 export function SiteHeader() {
-  const { lines, skuTotals, compareSkus, pricedOrder, openDrawer, openCompare } = useRfq();
+  const { lines, skuTotals, totalUnits, compareSkus, pricedOrder, openDrawer, openCompare } =
+    useRfq();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const skuCount = skuTotals.size;
@@ -122,7 +123,7 @@ export function SiteHeader() {
                   <>
                     <span className="hidden text-zinc-500 sm:inline">·</span>
                     <span className="hidden text-white sm:inline">
-                      {formatUsdCents(pricedOrder.totalCents)}
+                      {totalUnits.toLocaleString("en-US")} pcs
                     </span>
                   </>
                 ) : (
@@ -190,7 +191,7 @@ export function SiteHeader() {
             href="/#catalogue"
             className="whitespace-nowrap font-mono text-[11px] font-bold text-zinc-400 transition hover:text-[#FF5500]"
           >
-            Search 149 SKUs &amp; PDF Datasheets →
+            Search 111 Studio SKUs &amp; PDF Datasheets →
           </Link>
         </div>
       </div>

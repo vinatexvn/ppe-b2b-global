@@ -2,12 +2,9 @@
  * The POST /api/rfq request handler, built from injected dependencies so it can be unit-tested
  * without the file system, the network or Next.js request scope.
  *
- * 201 { reference, receivedAt, currency, destinationCountry, shipping, lines, skus, indicativeTotalCents, note }
+ * 201 { reference, receivedAt, destinationCountry, shipping, lines, skus, totalUnits, note }
  * 400 body is not JSON · 413 body too large · 415 not application/json · 422 validation errors
  * 503 the RFQ could not be recorded (nothing was accepted; the buyer should retry)
- *
- * The RFQ is written to the store before 201 is returned. Notifications run afterwards via
- * `schedule` and their failures never change the response.
  */
 import { findSku } from "@/data/ppe-schema";
 import { dispatch, type RfqNotifier } from "./notify";
@@ -19,14 +16,13 @@ import { parseRfq, type FieldError } from "./validate";
 export const MAX_BODY_BYTES = 32 * 1024;
 
 export const NOTE =
-  "Indicative list prices in USD, before freight, insurance, duties and taxes. Our sales team will send a binding quotation on the requested Incoterm (FOB, CIF or DDP), loading at Cat Lai, Ho Chi Minh City (VNCLI).";
+  "Your RFQ has been logged for offline quotation by the VINATEX VN (VTGS) B2B export desk. Binding terms on your requested Incoterm (FOB, CIF or DDP), loading at Cat Lai Port, Ho Chi Minh City (VNCLI), will be sent within 24 business hours.";
 
 export interface RfqHandlerDeps {
   readonly store: RfqStore;
   readonly notifiers?: readonly RfqNotifier[];
   readonly now?: () => Date;
   readonly newReference?: (now: Date) => string;
-  /** Runs work after the response; in Next.js pass `after` from next/server. */
   readonly schedule?: (task: () => Promise<void>) => void;
   readonly log?: (message: string, detail?: unknown) => void;
 }
@@ -46,12 +42,16 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
 
   return async function handle(request) {
     const type = request.headers.get("content-type") ?? "";
-    if (!type.toLowerCase().startsWith("application/json")) return error(415, "Content-Type must be application/json.");
+    if (!type.toLowerCase().startsWith("application/json")) {
+      return error(415, "Content-Type must be application/json.");
+    }
 
     const declared = Number(request.headers.get("content-length") ?? "0");
     if (declared > MAX_BODY_BYTES) return error(413, "Request body is too large.");
     const raw = await request.text();
-    if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return error(413, "Request body is too large.");
+    if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) {
+      return error(413, "Request body is too large.");
+    }
 
     let body: unknown;
     try {
@@ -63,12 +63,12 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
     const parsed = parseRfq(body);
     if (!parsed.ok) return error(422, "The request has errors.", parsed.errors);
 
-    const priced = priceOrder(parsed.value.lines, findSku);
-    if (!priced.ok) {
+    const validated = priceOrder(parsed.value.lines, findSku);
+    if (!validated.ok) {
       return error(
         422,
         "The request has errors.",
-        priced.issues.map((i) => ({ path: "lines", message: i.message })),
+        validated.issues.map((i) => ({ path: "lines", message: i.message })),
       );
     }
 
@@ -78,7 +78,12 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
       reference: newReference(received),
       receivedAt: received.toISOString(),
       input: parsed.value,
-      quote: { currency: "USD", lines: priced.lines, skus: priced.skus, indicativeTotalCents: priced.totalCents },
+      summary: {
+        pricingMode: "offline_quote",
+        lines: validated.lines,
+        skus: validated.skus,
+        totalUnits: validated.totalUnits,
+      },
     };
 
     try {
@@ -91,7 +96,9 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
     if (notifiers.length > 0) {
       schedule(async () => {
         const outcomes = await dispatch(notifiers, { type: "rfq.submitted", record });
-        for (const o of outcomes) if (!o.ok) log(`rfq: ${o.channel} notification failed for ${record.reference}`, o.error);
+        for (const o of outcomes) {
+          if (!o.ok) log(`rfq: ${o.channel} notification failed for ${record.reference}`, o.error);
+        }
       });
     }
 
@@ -99,12 +106,11 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
       {
         reference: record.reference,
         receivedAt: record.receivedAt,
-        currency: record.quote.currency,
         destinationCountry: record.input.destinationCountry,
         shipping: record.input.shipping,
-        lines: record.quote.lines,
-        skus: record.quote.skus,
-        indicativeTotalCents: record.quote.indicativeTotalCents,
+        lines: record.summary.lines,
+        skus: record.summary.skus,
+        totalUnits: record.summary.totalUnits,
         note: NOTE,
       },
       { status: 201, headers: NO_STORE },

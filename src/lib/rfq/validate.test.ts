@@ -12,7 +12,7 @@ const valid = () => ({
   lines: [
     { sku: "WX-CV-FR-01", quantity: 150, size: "L", color: "Navy" },
     { sku: "WX-CV-FR-01", quantity: 150, size: "XL", color: "Navy" },
-    { sku: "WX-HH-E-01", quantity: 500, color: "White" },
+    { sku: "WX-AP-RF002", quantity: 500, color: "Hi-Vis Lime" },
   ],
   notes: "Need <b>CE</b> certificates",
 });
@@ -29,7 +29,7 @@ describe("parseRfq", () => {
     expect(r.value.notes).toBe("Need CE certificates");
     expect(r.value.shipping).toEqual({ incoterm: "CIF", portOfLoading: "VNCLI", destinationPort: "OMSOH", certificates: ["CO"] });
     // single-size SKU gets its only size filled in
-    expect(r.value.lines[2]).toEqual({ sku: "WX-HH-E-01", quantity: 500, size: "52-63 cm", color: "White" });
+    expect(r.value.lines[2]).toEqual({ sku: "WX-AP-RF002", quantity: 500, size: "Universal (One Size)", color: "Hi-Vis Lime" });
   });
 
   it("requires company name, email, country and lines", () => {
@@ -77,12 +77,12 @@ describe("parseRfq", () => {
   });
 
   it("checks pack size, whole numbers and type per line", () => {
-    const b = { ...valid(), lines: [{ sku: "WX-HH-E-01", quantity: 510, color: "Blue" }, { sku: "WX-HH-E-01", quantity: "500", color: "Yellow" }] };
+    const b = { ...valid(), lines: [{ sku: "WX-AP-RF002", quantity: 510, color: "Hi-Vis Lime" }, { sku: "WX-AP-RF002", quantity: "500", color: "Hi-Vis Orange" }] };
     expect(paths(parseRfq(b))).toEqual(["lines[0].quantity", "lines[1].quantity"]);
   });
 
   it("requires size and colour when a SKU has several, and only allowed values", () => {
-    const b = { ...valid(), lines: [{ sku: "WX-CV-FR-01", quantity: 300 }, { sku: "WX-SB-S3-01", quantity: 200, size: "50" }] };
+    const b = { ...valid(), lines: [{ sku: "WX-CV-FR-01", quantity: 300 }, { sku: "WX-SB-S3-01", quantity: 300, size: "50" }] };
     expect(paths(parseRfq(b))).toEqual(["lines[0].size", "lines[0].color", "lines[1].size"]);
   });
 
@@ -92,7 +92,7 @@ describe("parseRfq", () => {
     dup.lines[1] = { ...dup.lines[0]! };
     expect(paths(parseRfq(dup))).toEqual(["lines[1]"]);
     expect(paths(parseRfq({ ...valid(), lines: [] }))).toEqual(["lines"]);
-    const many = Array.from({ length: 51 }, () => ({ sku: "WX-HH-E-01", quantity: 500, color: "White" }));
+    const many = Array.from({ length: 51 }, () => ({ sku: "WX-AP-RF002", quantity: 500, color: "Hi-Vis Lime" }));
     expect(paths(parseRfq({ ...valid(), lines: many }))).toEqual(["lines"]);
   });
 });
