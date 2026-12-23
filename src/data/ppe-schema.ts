@@ -2,7 +2,8 @@
  * Public B2B PPE catalogue: types and sample SKUs.
  *
  * Prices are PUBLIC LIST PRICES in USD cents (integers, no floating point),
- * ex-works, before freight, duties and taxes. They are sample values for
+ * before freight, insurance, duties and taxes; buyers are quoted FOB, CIF or DDP
+ * from Cat Lai, Ho Chi Minh City (VNCLI). They are sample values for
  * development and must be confirmed by Sales before go-live.
  * Never store internal cost, margin or supplier names in this file.
  */

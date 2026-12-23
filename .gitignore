@@ -11,3 +11,4 @@ next-env.d.ts
 # RFQ submissions log (buyer contact details)
 /data/rfq-submissions.jsonl
 /data/*.jsonl
+data/rfq-submissions.jsonl

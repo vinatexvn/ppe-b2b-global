@@ -7,8 +7,8 @@ import type { FieldError } from "./validate";
 export const INCOTERMS = ["FOB", "CIF", "DDP"] as const;
 export type Incoterm = (typeof INCOTERMS)[number];
 
-/** Every shipment leaves from Ho Chi Minh City (UN/LOCODE VNSGN). */
-export const PORT_OF_LOADING = "VNSGN";
+/** Every shipment is loaded at Cat Lai Port, Ho Chi Minh City (UN/LOCODE VNCLI). */
+export const PORT_OF_LOADING = "VNCLI";
 
 /** Incoterms where the buyer must name a destination port. Under FOB it is optional. */
 const PORT_REQUIRED: ReadonlySet<Incoterm> = new Set<Incoterm>(["CIF", "DDP"]);

@@ -9,6 +9,7 @@ import {
   formatUsdCents,
   getBestVolumePriceTier,
   getStartingPriceTier,
+  MAX_COMPARE_SKUS,
 } from "./format";
 import { PpeIllustration } from "./ppe-illustration";
 import { useRfq } from "./rfq-context";
@@ -18,15 +19,18 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { skuTotals, addLine, openDetail } = useRfq();
+  const { skuTotals, compareSkus, toggleCompareSku, addLine, openDetail } = useRfq();
   const catMeta = CATEGORY_META[product.category];
   const startingTier = getStartingPriceTier(product);
   const bestVolumeTier = getBestVolumePriceTier(product);
   const qtyInRfq = skuTotals.get(product.sku) ?? 0;
 
+  const isComparing = compareSkus.includes(product.sku);
+  const compareFull = !isComparing && compareSkus.length >= MAX_COMPARE_SKUS;
+
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:border-slate-300 hover:shadow-md">
-      {/* Clickable visual schematic */}
+      {/* Clickable visual schematic + Compare toggle overlay */}
       <div className="relative">
         <button
           type="button"
@@ -35,6 +39,36 @@ export function ProductCard({ product }: ProductCardProps) {
           aria-label={`Inspect technical specifications for ${product.name}`}
         >
           <PpeIllustration category={product.category} sku={product.sku} compact />
+        </button>
+
+        {/* Compare Toggle Pill */}
+        <button
+          type="button"
+          aria-pressed={isComparing}
+          disabled={compareFull}
+          title={
+            compareFull
+              ? `Maximum ${MAX_COMPARE_SKUS} SKUs can be compared at once`
+              : isComparing
+                ? `Remove ${product.sku} from comparison`
+                : `Compare ${product.sku} side-by-side`
+          }
+          onClick={() => toggleCompareSku(product.sku)}
+          className={`absolute bottom-2.5 right-3 z-20 inline-flex items-center gap-1 rounded px-2 py-1 font-mono text-[11px] font-semibold shadow-xs transition ${
+            isComparing
+              ? "bg-orange-600 text-white"
+              : compareFull
+                ? "cursor-not-allowed bg-slate-900/70 text-slate-500"
+                : "border border-slate-600 bg-slate-900/90 text-slate-200 hover:border-orange-400 hover:text-white"
+          }`}
+        >
+          <span>
+            {isComparing
+              ? "✓ Comparing"
+              : compareFull
+                ? `+ Compare (Max ${MAX_COMPARE_SKUS})`
+                : "+ Compare"}
+          </span>
         </button>
 
         {qtyInRfq > 0 && (
@@ -111,7 +145,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
           <div className="border-l border-slate-200 pl-2.5">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Starting Tier (EXW)
+              Starting Tier (List)
             </p>
             {startingTier ? (
               <>

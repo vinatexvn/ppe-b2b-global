@@ -1,0 +1,84 @@
+"use client";
+
+import { findSku } from "@/data/ppe-schema";
+import { MAX_COMPARE_SKUS } from "./format";
+import { useRfq } from "./rfq-context";
+
+/**
+ * Sticky bottom dock displaying up to 3 selected PPE SKUs for side-by-side comparison.
+ */
+export function CompareBar() {
+  const {
+    compareSkus,
+    compareNotice,
+    removeCompareSku,
+    clearCompare,
+    openCompare,
+  } = useRfq();
+
+  if (compareSkus.length === 0) return null;
+
+  return (
+    <aside
+      aria-label="Product comparison tray"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 text-white shadow-2xl backdrop-blur-xs"
+    >
+      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-orange-400">
+            Compare ({compareSkus.length}/{MAX_COMPARE_SKUS}):
+          </span>
+
+          {compareSkus.map((sku) => {
+            const product = findSku(sku);
+            return (
+              <span
+                key={sku}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs"
+              >
+                <span className="font-mono font-bold text-white">{sku}</span>
+                {product && (
+                  <span className="hidden max-w-36 truncate text-slate-400 md:inline">
+                    {product.name.replace("WORKX ", "")}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => removeCompareSku(sku)}
+                  aria-label={`Remove ${sku} from comparison`}
+                  className="ml-0.5 rounded px-1 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
+                >
+                  ×
+                </button>
+              </span>
+            );
+          })}
+
+          {compareNotice && (
+            <span role="status" className="text-xs font-medium text-amber-300">
+              {compareNotice}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={clearCompare}
+            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            onClick={openCompare}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-orange-500"
+          >
+            <span>Compare Specs Side-by-Side ({compareSkus.length})</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}

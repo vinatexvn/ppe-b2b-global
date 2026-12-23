@@ -2,6 +2,11 @@ import { COUNTRY_CODES } from "@/data/countries";
 import type { PpeCategory, PpeSku, PriceTier, StandardRef, UnitOfMeasure } from "@/data/ppe-schema";
 import { tierFor } from "@/lib/rfq/pricing";
 
+export const SITE_BASE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ?? "https://workx-ppe.vinatexvn.com";
+
+export const MAX_COMPARE_SKUS = 3;
+
 /**
  * i18n-ready English UI dictionary for the global B2B PPE storefront.
  */
@@ -9,13 +14,47 @@ export const UI_COPY = {
   locale: "en",
   brandName: "WORKX®",
   brandSubline: "GLOBAL B2B INDUSTRIAL PPE SUPPLY · VINATEX VN (VTGS)",
-  heroEyebrow: "DIRECT MANUFACTURER & EXPORT SUPPLY · EX-WORKS USD PUBLIC LIST",
+  heroEyebrow: "DIRECT MANUFACTURER & EXPORT SUPPLY · USD PUBLIC LIST · FOB / CIF / DDP",
   heroTitle: "Certified Industrial PPE Built for Global Volume Procurement.",
   heroSubtitle:
-    "Filter by international safety standards, inspect full technical specifications and volume price tiers, and submit multi-size Request for Quotations (RFQs) directly to our export desk.",
+    "Filter by international safety standards, compare up to 3 SKUs side-by-side, inspect technical datasheets, and submit multi-size RFQs with Incoterms (FOB, CIF, DDP) directly to our export desk.",
   indicativeDisclaimer:
-    "Indicative public list prices in USD (Ex-Works), excluding freight, duties and taxes. Formal binding quotations are issued by our B2B export desk within 24 business hours.",
+    "Indicative public list prices in USD, excluding freight, insurance, duties and taxes. Formal binding quotations on FOB, CIF or DDP terms from Cat Lai, Ho Chi Minh City (VNCLI) to your destination port are issued within 24 business hours.",
 } as const;
+
+export type IncotermCode = "FOB" | "CIF" | "DDP";
+
+export interface IncotermOption {
+  readonly code: IncotermCode;
+  readonly label: string;
+  readonly summary: string;
+  readonly portPlaceholder: string;
+  readonly requiresNamedPort: boolean;
+}
+
+export const INCOTERM_OPTIONS: readonly IncotermOption[] = [
+  {
+    code: "FOB",
+    label: "FOB",
+    summary: "Free On Board — Loaded at Cat Lai, Ho Chi Minh City (VNCLI); buyer arranges main ocean/air freight.",
+    portPlaceholder: "Optional, e.g. DEHAM (Hamburg), NLRTM (Rotterdam)",
+    requiresNamedPort: false,
+  },
+  {
+    code: "CIF",
+    label: "CIF",
+    summary: "Cost, Insurance & Freight — Sea freight & marine cargo insurance quoted to your named destination port.",
+    portPlaceholder: "Required, e.g. DEHAM (Hamburg)",
+    requiresNamedPort: true,
+  },
+  {
+    code: "DDP",
+    label: "DDP",
+    summary: "Delivered Duty Paid — Door-to-warehouse quote including freight, customs clearance & import duties.",
+    portPlaceholder: "Port of import, e.g. DEHAM; add the delivery address in Notes",
+    requiresNamedPort: true,
+  },
+];
 
 export interface CategoryMeta {
   readonly label: string;
@@ -42,7 +81,7 @@ export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
     constructionSpecs: [
       { label: "Liner Gauge & Yarn", value: "13-gauge seamless HPPE / glass-fibre engineered cut-resistant knit" },
       { label: "Palm Coating", value: "Micro-sandy nitrile foam palm for wet & oily component grip" },
-      { label: "Ergonomics & Ops", value: " Capacitive touchscreen fingertips · Reinforced thumb crotch" },
+      { label: "Ergonomics & Ops", value: "Capacitive touchscreen fingertips · Reinforced thumb crotch" },
     ],
   },
   protective_clothing: {
@@ -52,7 +91,7 @@ export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
     constructionSpecs: [
       { label: "Fabric & Weight", value: "Inherent-FR modacrylic / cotton twill · 280 gsm pre-shrunk" },
       { label: "Closure & Hardware", value: "Concealed two-way heavy zipper under storm flap · Knee-pad pockets" },
-      { label: "Laundering Durability", value: " Sewn with FR aramid thread & FR reflective tape · 75 °C industrial wash" },
+      { label: "Laundering Durability", value: "Sewn with FR aramid thread & FR reflective tape · 75 °C industrial wash" },
     ],
   },
   head_protection: {
@@ -143,6 +182,14 @@ export function formatUsdCents(cents: number): string {
   const dollars = Math.floor(abs / 100);
   const rem = abs % 100;
   return `${sign}$${dollars.toLocaleString("en-US")}.${String(rem).padStart(2, "0")}`;
+}
+
+/** Formats integer US cents as plain fixed decimal string (e.g. "24.50") for Schema.org JSON-LD. */
+export function formatCentsPlainDecimal(cents: number): string {
+  const abs = Math.abs(Math.trunc(cents));
+  const dollars = Math.floor(abs / 100);
+  const rem = abs % 100;
+  return `${dollars}.${String(rem).padStart(2, "0")}`;
 }
 
 export function formatUom(uom: UnitOfMeasure, quantity: number): string {

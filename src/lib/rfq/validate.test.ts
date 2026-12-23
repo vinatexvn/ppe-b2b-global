@@ -27,7 +27,7 @@ describe("parseRfq", () => {
     expect(r.value.email).toBe("buyer@example.com");
     expect(r.value.destinationCountry).toBe("OM");
     expect(r.value.notes).toBe("Need CE certificates");
-    expect(r.value.shipping).toEqual({ incoterm: "CIF", portOfLoading: "VNSGN", destinationPort: "OMSOH", certificates: ["CO"] });
+    expect(r.value.shipping).toEqual({ incoterm: "CIF", portOfLoading: "VNCLI", destinationPort: "OMSOH", certificates: ["CO"] });
     // single-size SKU gets its only size filled in
     expect(r.value.lines[2]).toEqual({ sku: "WX-HH-E-01", quantity: 500, size: "52-63 cm", color: "White" });
   });

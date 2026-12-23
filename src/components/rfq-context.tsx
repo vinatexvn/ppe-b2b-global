@@ -16,8 +16,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { MAX_COMPARE_SKUS } from "./format";
 
 const STORAGE_KEY = "workx_b2b_rfq_lines_v1";
+const COMPARE_STORAGE_KEY = "workx_b2b_compare_skus_v1";
 
 export interface AddLineOptions {
   readonly quantity?: number;
@@ -30,6 +32,9 @@ interface RfqContextValue {
   readonly lines: readonly OrderLine[];
   readonly isDrawerOpen: boolean;
   readonly detailSku: string | null;
+  readonly compareSkus: readonly string[];
+  readonly isCompareOpen: boolean;
+  readonly compareNotice: string | null;
   readonly skuTotals: ReadonlyMap<string, number>;
   readonly totalUnits: number;
   readonly pricedOrder: OrderPriceResult;
@@ -37,6 +42,11 @@ interface RfqContextValue {
   readonly closeDrawer: () => void;
   readonly openDetail: (sku: string) => void;
   readonly closeDetail: () => void;
+  readonly toggleCompareSku: (sku: string) => void;
+  readonly removeCompareSku: (sku: string) => void;
+  readonly clearCompare: () => void;
+  readonly openCompare: () => void;
+  readonly closeCompare: () => void;
   readonly addLine: (product: PpeSku, options?: AddLineOptions) => void;
   readonly addAnotherVariantLine: (product: PpeSku) => void;
   readonly updateLine: (index: number, patch: Partial<OrderLine>) => void;
@@ -76,11 +86,26 @@ function isStoredLineArray(raw: unknown): raw is OrderLine[] {
   });
 }
 
+function sanitizeStoredCompareSkus(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const unique: string[] = [];
+  for (const item of raw) {
+    if (typeof item === "string" && findSku(item) && !unique.includes(item)) {
+      unique.push(item);
+      if (unique.length >= MAX_COMPARE_SKUS) break;
+    }
+  }
+  return unique;
+}
+
 export function RfqProvider({ children }: { readonly children: ReactNode }) {
   const [lines, setLines] = useState<readonly OrderLine[]>([]);
+  const [compareSkus, setCompareSkus] = useState<readonly string[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [detailSku, setDetailSku] = useState<string | null>(null);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [compareNotice, setCompareNotice] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -90,6 +115,11 @@ export function RfqProvider({ children }: { readonly children: ReactNode }) {
         if (isStoredLineArray(parsed)) {
           setLines(mergeDuplicateLines(parsed));
         }
+      }
+      const savedCompare = window.sessionStorage.getItem(COMPARE_STORAGE_KEY);
+      if (savedCompare) {
+        const parsedCompare: unknown = JSON.parse(savedCompare);
+        setCompareSkus(sanitizeStoredCompareSkus(parsedCompare));
       }
     } catch {
       // Ignore storage errors in private browsing
@@ -102,15 +132,45 @@ export function RfqProvider({ children }: { readonly children: ReactNode }) {
     if (!hydrated) return;
     try {
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+      window.sessionStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(compareSkus));
     } catch {
       // Ignore quota errors
     }
-  }, [lines, hydrated]);
+  }, [lines, compareSkus, hydrated]);
 
   const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
   const openDetail = useCallback((sku: string) => setDetailSku(sku), []);
   const closeDetail = useCallback(() => setDetailSku(null), []);
+  const openCompare = useCallback(() => setIsCompareOpen(true), []);
+  const closeCompare = useCallback(() => setIsCompareOpen(false), []);
+
+  const toggleCompareSku = useCallback((sku: string) => {
+    if (!findSku(sku)) return;
+    setCompareSkus((prev) => {
+      if (prev.includes(sku)) {
+        setCompareNotice(null);
+        return prev.filter((item) => item !== sku);
+      }
+      if (prev.length >= MAX_COMPARE_SKUS) {
+        setCompareNotice(`Compare limit reached (${MAX_COMPARE_SKUS} SKUs max). Remove one SKU first.`);
+        return prev;
+      }
+      setCompareNotice(null);
+      return [...prev, sku];
+    });
+  }, []);
+
+  const removeCompareSku = useCallback((sku: string) => {
+    setCompareNotice(null);
+    setCompareSkus((prev) => prev.filter((item) => item !== sku));
+  }, []);
+
+  const clearCompare = useCallback(() => {
+    setCompareNotice(null);
+    setCompareSkus([]);
+    setIsCompareOpen(false);
+  }, []);
 
   const addLine = useCallback((product: PpeSku, options?: AddLineOptions) => {
     const size = options?.size ?? product.sizes[0];
@@ -224,6 +284,9 @@ export function RfqProvider({ children }: { readonly children: ReactNode }) {
       lines,
       isDrawerOpen,
       detailSku,
+      compareSkus,
+      isCompareOpen,
+      compareNotice,
       skuTotals,
       totalUnits,
       pricedOrder,
@@ -231,6 +294,11 @@ export function RfqProvider({ children }: { readonly children: ReactNode }) {
       closeDrawer,
       openDetail,
       closeDetail,
+      toggleCompareSku,
+      removeCompareSku,
+      clearCompare,
+      openCompare,
+      closeCompare,
       addLine,
       addAnotherVariantLine,
       updateLine,
@@ -243,6 +311,9 @@ export function RfqProvider({ children }: { readonly children: ReactNode }) {
       lines,
       isDrawerOpen,
       detailSku,
+      compareSkus,
+      isCompareOpen,
+      compareNotice,
       skuTotals,
       totalUnits,
       pricedOrder,
@@ -250,6 +321,11 @@ export function RfqProvider({ children }: { readonly children: ReactNode }) {
       closeDrawer,
       openDetail,
       closeDetail,
+      toggleCompareSku,
+      removeCompareSku,
+      clearCompare,
+      openCompare,
+      closeCompare,
       addLine,
       addAnotherVariantLine,
       updateLine,

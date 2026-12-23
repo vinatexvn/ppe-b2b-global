@@ -22,7 +22,7 @@ const record: RfqRecord = {
     contactName: "Procurement",
     email: "buyer@example.com",
     destinationCountry: "OM",
-    shipping: { incoterm: "CIF", portOfLoading: "VNSGN", destinationPort: "OMSOH", certificates: ["CO", "CQ"] },
+    shipping: { incoterm: "CIF", portOfLoading: "VNCLI", destinationPort: "OMSOH", certificates: ["CO", "CQ"] },
     lines: [{ sku: "WX-CV-FR-01", quantity: 300, size: "L", color: "Navy" }],
     notes: "Need CE certificates",
   },
@@ -60,7 +60,7 @@ describe("email notifier", () => {
     const { subject, text } = formatRfqEmail(record);
     expect(subject).toBe("[RFQ-20261223-7KQ3MZ0A] RFQ from ISC Depot LLC (OM, CIF)");
     expect(text).toContain("Destination: OM, port OMSOH");
-    expect(text).toContain("Incoterm: CIF (loading port VNSGN)");
+    expect(text).toContain("Incoterm: CIF (loading port VNCLI)");
     expect(text).toContain("Certificates requested: CO, CQ");
     expect(text).toContain("- WX-CV-FR-01 / L / Navy: 300 × USD 38.00");
     expect(text).toContain("Indicative total (list price): USD 11,400.00");

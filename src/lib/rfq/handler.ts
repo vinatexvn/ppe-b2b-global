@@ -19,7 +19,7 @@ import { parseRfq, type FieldError } from "./validate";
 export const MAX_BODY_BYTES = 32 * 1024;
 
 export const NOTE =
-  "Indicative list prices in USD, before freight, insurance, duties and taxes. Our sales team will send a binding quotation on the requested Incoterm.";
+  "Indicative list prices in USD, before freight, insurance, duties and taxes. Our sales team will send a binding quotation on the requested Incoterm (FOB, CIF or DDP), loading at Cat Lai, Ho Chi Minh City (VNCLI).";
 
 export interface RfqHandlerDeps {
   readonly store: RfqStore;

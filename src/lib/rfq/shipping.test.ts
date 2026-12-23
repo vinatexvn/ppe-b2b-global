@@ -9,7 +9,7 @@ const run = (body: Record<string, unknown>, country: string | null = "OM") => {
 
 describe("parseShipping", () => {
   it("accepts FOB without a port and normalises case", () => {
-    expect(run({ incoterm: "fob" }).value).toEqual({ incoterm: "FOB", portOfLoading: "VNSGN", certificates: [] });
+    expect(run({ incoterm: "fob" }).value).toEqual({ incoterm: "FOB", portOfLoading: "VNCLI", certificates: [] });
   });
 
   it("requires a destination port for CIF and DDP", () => {
@@ -45,7 +45,7 @@ describe("parseShipping", () => {
 describe("normaliseLocode", () => {
   it("strips spaces and dashes, rejects bad shapes", () => {
     expect(normaliseLocode("om-soh")).toBe("OMSOH");
-    expect(normaliseLocode("VN SGN")).toBe("VNSGN");
+    expect(normaliseLocode("VN CLI")).toBe("VNCLI");
     expect(normaliseLocode("OMSO1")).toBeUndefined(); // 0 and 1 are not used in UN/LOCODE
     expect(normaliseLocode("OMSOHX")).toBeUndefined();
   });

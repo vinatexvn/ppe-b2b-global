@@ -12,7 +12,7 @@ const record = (reference: string): RfqRecord => ({
     companyName: "ISC Depot LLC",
     email: "buyer@example.com",
     destinationCountry: "OM",
-    shipping: { incoterm: "FOB", portOfLoading: "VNSGN", certificates: [] },
+    shipping: { incoterm: "FOB", portOfLoading: "VNCLI", certificates: [] },
     lines: [{ sku: "WX-HH-E-01", quantity: 500, size: "52-63 cm", color: "White" }],
   },
   quote: { currency: "USD", lines: [], skus: [], indicativeTotalCents: 320000 },

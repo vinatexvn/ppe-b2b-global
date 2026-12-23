@@ -186,7 +186,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
           </div>
           <div>
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-orange-600">
-              03 · Indicative EXW to Binding FOB/CIF
+              03 · Indicative List to Binding FOB/CIF/DDP
             </p>
             <h3 className="mt-1 text-sm font-bold text-slate-900">
               24-Hour Export Desk Turnaround

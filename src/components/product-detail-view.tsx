@@ -10,6 +10,7 @@ import {
   formatUom,
   formatUsdCents,
   getStartingPriceTier,
+  MAX_COMPARE_SKUS,
 } from "./format";
 import { PpeIllustration } from "./ppe-illustration";
 import { useRfq } from "./rfq-context";
@@ -25,7 +26,9 @@ export function ProductDetailContent({
   isModal = false,
   onClose,
 }: ProductDetailContentProps) {
-  const { skuTotals, addLine } = useRfq();
+  const { skuTotals, compareSkus, toggleCompareSku, openCompare, addLine } = useRfq();
+  const isComparing = compareSkus.includes(product.sku);
+  const compareFull = !isComparing && compareSkus.length >= MAX_COMPARE_SKUS;
   const catMeta = CATEGORY_META[product.category];
   const existingSkuQty = skuTotals.get(product.sku) ?? 0;
 
@@ -85,7 +88,42 @@ export function ProductDetailContent({
           <h1 className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">{product.name}</h1>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={isComparing}
+            disabled={compareFull}
+            onClick={() => toggleCompareSku(product.sku)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+              isComparing
+                ? "border-orange-600 bg-orange-600 text-white"
+                : compareFull
+                  ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+                  : "border-slate-300 bg-white text-slate-800 hover:border-slate-900"
+            }`}
+          >
+            <span>
+              {isComparing
+                ? "✓ In Comparison"
+                : compareFull
+                  ? `+ Compare Specs (Max ${MAX_COMPARE_SKUS})`
+                  : "+ Compare Specs"}
+            </span>
+          </button>
+
+          {compareSkus.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (isModal && onClose) onClose();
+                openCompare();
+              }}
+              className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              View Matrix ({compareSkus.length})
+            </button>
+          )}
+
           <a
             href={product.datasheetUrl}
             target="_blank"
@@ -125,7 +163,7 @@ export function ProductDetailContent({
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Volume Tier Schedule (USD EXW)
+                  Volume Tier Schedule (USD list)
                 </h2>
                 <span className="font-mono text-[11px] text-slate-500">Per {product.uom}</span>
               </div>
@@ -410,7 +448,7 @@ export function ProductDetailContent({
                       Export Production Lead Time
                     </th>
                     <td className="px-4 py-2.5 font-mono text-slate-800">
-                      {product.leadTimeDays} calendar days (Ex-Works Vietnam)
+                      {product.leadTimeDays} calendar days, ready for loading at Cat Lai (VNCLI)
                     </td>
                   </tr>
                   <tr>

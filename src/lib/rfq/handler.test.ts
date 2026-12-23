@@ -43,7 +43,7 @@ describe("RFQ handler", () => {
     expect(json.reference).toMatch(RFQ_REFERENCE);
     expect(json.reference.startsWith("RFQ-20261223-")).toBe(true);
     expect(json.receivedAt).toBe("2026-12-23T08:00:00.000Z");
-    expect(json.shipping).toEqual({ incoterm: "CIF", portOfLoading: "VNSGN", destinationPort: "OMSOH", certificates: ["CO", "CQ"] });
+    expect(json.shipping).toEqual({ incoterm: "CIF", portOfLoading: "VNCLI", destinationPort: "OMSOH", certificates: ["CO", "CQ"] });
     expect(json.skus[0]).toMatchObject({ sku: "WX-SB-S3-01", totalQuantity: 500, unitPriceCents: 2280 });
     expect(json.indicativeTotalCents).toBe(2280 * 500);
     expect(store.records).toHaveLength(1);
