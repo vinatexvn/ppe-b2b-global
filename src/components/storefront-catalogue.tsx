@@ -25,9 +25,9 @@ import { EditorialInsightsSection } from "./editorial-insights";
 import {
   formatStandardFull,
   skuMatchesCertFilter,
-  UI_COPY,
   type CertFilterId,
 } from "./format";
+import { useLanguage } from "./i18n/language-context";
 import { MascotHeroStage, ScrollReveal } from "./mascot-motion";
 import { PaginatedProductGrid } from "./paginated-product-grid";
 import { useRfq } from "./rfq-context";
@@ -41,6 +41,7 @@ const CATALOGUE_PAGE_SIZE = 16;
 
 export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
   const { openDrawer, openDetail } = useRfq();
+  const { ui, categoryMeta, localizeProduct } = useLanguage();
   const [selectedCert, setSelectedCert] = useState<CertFilterId>("ALL");
   const [selectedCategory, setSelectedCategory] = useState<PpeCategory | "ALL">("ALL");
   const [footwearSub, setFootwearSub] = useState<FootwearSubFilterId>("ALL");
@@ -98,11 +99,15 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
       }
       if (!skuMatchesCertFilter(p, selectedCert)) return false;
       if (q.length > 0) {
+        const loc = localizeProduct(p);
         const haystack = [
           p.sku,
           p.name,
           p.description,
+          loc.name,
+          loc.description,
           ...p.colors,
+          ...loc.colorsDisplay,
           ...p.standards.map((s) => formatStandardFull(s)),
         ]
           .join(" ")
@@ -118,7 +123,9 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
     sorted.sort((a, b) => {
       if (sortBy === "lead_asc") return a.leadTimeDays - b.leadTimeDays || a.sku.localeCompare(b.sku);
       if (sortBy === "sku_asc") return a.sku.localeCompare(b.sku);
-      if (sortBy === "name_asc") return a.name.localeCompare(b.name);
+      if (sortBy === "name_asc") {
+        return localizeProduct(a).name.localeCompare(localizeProduct(b).name);
+      }
       return 0;
     });
     return sorted;
@@ -131,6 +138,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
     selectedCert,
     searchQuery,
     sortBy,
+    localizeProduct,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / CATALOGUE_PAGE_SIZE));
@@ -193,72 +201,57 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
   const activeAnatomyLayer =
     FOOTWEAR_ANATOMY_LAYERS[activeAnatomyIdx] ?? FOOTWEAR_ANATOMY_LAYERS[0]!;
   const activeAnatomyProduct = findSku(activeAnatomyLayer.spotlightSku);
+  const activeAnatomyLocProduct = activeAnatomyProduct
+    ? localizeProduct(activeAnatomyProduct)
+    : null;
 
   const divisionCards = [
     {
       category: "protective_clothing" as const,
       slug: "protective-clothing",
-      countLabel: `${categoryCounts.workwear} STYLES`,
+      count: categoryCounts.workwear,
       badgeBg: "bg-[#FF5500]",
       standards: "EN ISO 13688 · EN ISO 11612 FR · EN 342",
-      title: "Workwear & Uniforms",
-      desc: "Direct VTGS factory coveralls, 2-piece FDI technician suits, inherent FR & CAT-2 arc-flash garments, 300D winter parkas & 600D-knee bibs.",
-      cta: "Filter Workwear",
       imgSku: "WX-AP-WC30",
     },
     {
       category: "rainwear" as const,
       slug: "rainwear",
-      countLabel: `${categoryCounts.rainwear} RAIN SUITS`,
+      count: categoryCounts.rainwear,
       badgeBg: "bg-sky-600",
       standards: "EN 343 CLASS 3:1 · HF-WELDED & PU",
-      title: "Industrial Rainwear",
-      desc: "100% waterproof HF-welded PVC, silent stretch-PU seam-taped 2-piece storm suits (Hi-Vis & dark tactical), and FR chemical rain overall.",
-      cta: "Filter Rainwear",
       imgSku: "WX-AP-RC401R",
     },
     {
       category: "safety_vests" as const,
       slug: "safety-vests",
-      countLabel: `${categoryCounts.vests} HI-VIS VESTS`,
+      count: categoryCounts.vests,
       badgeBg: "bg-emerald-600",
       standards: "EN ISO 20471 · ANSI/ISEA 107",
-      title: "Reflective Safety Vests",
-      desc: "26 dedicated high-visibility engineer, surveyor, incident-command, two-tone airport ramp, and breathable tropical mesh safety vests.",
-      cta: "Filter Safety Vests",
       imgSku: "WX-AP-RF017",
     },
     {
       category: "hand_protection" as const,
       slug: "hand-protection",
-      countLabel: `${categoryCounts.gloves} GLOVE MODELS`,
+      count: categoryCounts.gloves,
       badgeBg: "bg-amber-600",
       standards: "EN 388 · EN 407 · EN ISO 374",
-      title: "Safety Gloves",
-      desc: "13G HPPE cut-resistant, black nitrile mechanic, cleanroom white PU, split cowhide rigger, 35 cm welding gauntlets, latex & PVC chemical gloves.",
-      cta: "Glove Finder",
       imgSku: "WX-GL-LG025",
     },
     {
       category: "safety_footwear" as const,
       slug: "safety-footwear",
-      countLabel: `${categoryCounts.footwear} SHOE MODELS`,
+      count: categoryCounts.footwear,
       badgeBg: "bg-zinc-950",
       standards: "EN ISO 20345:2022 · ASTM F2413 EH",
-      title: "Safety Footwear",
-      desc: "32 industrial S3S/S1PS, ESD semiconductor & 6kV–10kV substation dielectric boots + 04 Executive top-grain cowhide Derby & Loafer models.",
-      cta: "Shoe Finder",
       imgSku: "WX-SB-S3-01",
     },
     {
       category: "head_protection" as const,
       slug: "head-protection",
-      countLabel: `${categoryCounts.helmets} HELMET MODELS`,
+      count: categoryCounts.helmets,
       badgeBg: "bg-indigo-700",
       standards: "EN 397 · ANSI Z89.1 · EN 812",
-      title: "Safety Helmets",
-      desc: "Vented & non-vented dielectric HDPE/ABS industrial hard hats, 360° full-brim sun/rain helmets, 6-point suspension & assembly bump caps.",
-      cta: "Filter Helmets",
       imgSku: "WX-HH-SH109",
     },
   ] as const;
@@ -277,7 +270,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
       />
 
       {/* ===================================================================== */}
-      {/* SECTION 2: 4-DIVISION STUDIO PRODUCT ARCHITECTURE (MASCOT BENTO)      */}
+      {/* SECTION 2: 6-DIVISION STUDIO PRODUCT ARCHITECTURE (MASCOT BENTO)      */}
       {/* ===================================================================== */}
       <section
         aria-labelledby="divisions-heading"
@@ -288,18 +281,17 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
-                  01 · WORKX® Separated Product Categories
+                  {ui.home.divisionsEyebrow}
                 </p>
                 <h2
                   id="divisions-heading"
                   className="mt-1 text-2xl font-black uppercase tracking-tight text-zinc-950 sm:text-3xl"
                 >
-                  6 Dedicated Industrial PPE &amp; Workwear Lines
+                  {ui.home.divisionsHeading}
                 </h2>
               </div>
               <p className="max-w-md text-xs leading-relaxed text-zinc-600">
-                Browse each product category separately—Workwear, Rainwear, Safety Vests, Safety
-                Gloves, Safety Footwear &amp; Helmets—all at{" "}
+                {ui.home.divisionsLead}{" "}
                 <strong className="font-mono text-zinc-900">MOQ: 300pcs</strong>.
               </p>
             </div>
@@ -311,6 +303,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
               const imgUrl =
                 skuObj?.images[0].url ??
                 "/images/products/wx-sb-s3-01-s3s-composite-toe-safety-boot.webp";
+              const copy = ui.home.divisionCards[div.category];
               return (
                 <ScrollReveal key={div.slug} delayMs={idx * 75}>
                   <div className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-zinc-200 bg-[#F7F8FA] transition-all duration-300 hover:-translate-y-1 hover:border-zinc-950 hover:shadow-xl">
@@ -319,7 +312,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                       <div className="relative aspect-square overflow-hidden border-b border-zinc-200 bg-[#F3F4F7] p-3">
                         <img
                           src={imgUrl}
-                          alt={div.title}
+                          alt={copy.title}
                           width={1000}
                           height={1000}
                           loading="lazy"
@@ -329,7 +322,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                         <span
                           className={`absolute top-3 left-3 rounded-xs px-2.5 py-1 font-mono text-[11px] font-extrabold text-white shadow-2xs ${div.badgeBg}`}
                         >
-                          {div.countLabel}
+                          {div.count} {copy.countSuffix}
                         </span>
                         <span className="absolute right-3 bottom-3 rounded-xs bg-white/95 px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-900 ring-1 ring-zinc-200">
                           MOQ: 300pcs
@@ -340,9 +333,9 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                           {div.standards}
                         </p>
                         <h3 className="mt-1 text-base font-black uppercase text-zinc-950 group-hover:text-[#FF5500]">
-                          {div.title}
+                          {copy.title}
                         </h3>
-                        <p className="mt-1 text-xs leading-relaxed text-zinc-600">{div.desc}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-600">{copy.desc}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 border-t border-zinc-200 bg-white p-3">
@@ -351,13 +344,13 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                         onClick={() => jumpToCatalogue(div.category)}
                         className="flex-1 rounded bg-zinc-950 px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-[#FF5500]"
                       >
-                        {div.cta}
+                        {copy.cta}
                       </button>
                       <Link
                         href={`/categories/${div.slug}`}
                         className="rounded border border-zinc-300 px-3 py-2 text-xs font-bold text-zinc-800 transition hover:border-zinc-900"
                       >
-                        Hub →
+                        {ui.home.hubBtn}
                       </Link>
                     </div>
                   </div>
@@ -381,104 +374,104 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
-                  02 · Tested to Work by Sector
+                  {ui.home.industriesEyebrow}
                 </p>
                 <h2
                   id="industries-heading"
                   className="mt-1 text-2xl font-black uppercase tracking-tight text-zinc-950 sm:text-3xl"
                 >
-                  Engineered PPE Systems for 6 High-Risk Industries
+                  {ui.home.industriesHeading}
                 </h2>
               </div>
               <p className="max-w-md text-xs leading-relaxed text-zinc-600">
-                Matched to European HSE, US OSHA/NFPA, and Japanese FDI plant protocols—click any
-                industry to filter its certified studio lines below.
+                {ui.home.industriesLead}
               </p>
             </div>
           </ScrollReveal>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {INDUSTRY_SOLUTIONS.map((sector, idx) => (
-              <ScrollReveal key={sector.id} delayMs={(idx % 3) * 80}>
-                <div className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-zinc-300/90 bg-white shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-zinc-950 hover:shadow-lg">
-                  <div>
-                    <div className="h-0.5 w-full origin-left scale-x-0 bg-[#FF5500] transition-transform duration-300 group-hover:scale-x-100" />
-                    <div className="flex items-center gap-3.5 border-b border-zinc-100 bg-[#F7F8FA] p-3.5">
-                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-[#F3F4F7] p-1">
-                        <img
-                          src={sector.image}
-                          alt={sector.title}
-                          width={200}
-                          height={200}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-contain transition duration-500 group-hover:scale-110"
-                        />
+            {INDUSTRY_SOLUTIONS.map((sector, idx) => {
+              const secCopy = ui.home.sectors[idx] ?? sector;
+              return (
+                <ScrollReveal key={sector.id} delayMs={(idx % 3) * 80}>
+                  <div className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-zinc-300/90 bg-white shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-zinc-950 hover:shadow-lg">
+                    <div>
+                      <div className="h-0.5 w-full origin-left scale-x-0 bg-[#FF5500] transition-transform duration-300 group-hover:scale-x-100" />
+                      <div className="flex items-center gap-3.5 border-b border-zinc-100 bg-[#F7F8FA] p-3.5">
+                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-[#F3F4F7] p-1">
+                          <img
+                            src={sector.image}
+                            alt={secCopy.title}
+                            width={200}
+                            height={200}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-contain transition duration-500 group-hover:scale-110"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-mono text-[10px] font-extrabold uppercase tracking-widest text-[#FF5500]">
+                            {secCopy.code}
+                          </span>
+                          <h3 className="mt-0.5 text-sm font-black leading-snug text-zinc-950">
+                            {secCopy.title}
+                          </h3>
+                          <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-500">
+                            {secCopy.environments}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <span className="font-mono text-[10px] font-extrabold uppercase tracking-widest text-[#FF5500]">
-                          {sector.code}
-                        </span>
-                        <h3 className="mt-0.5 text-sm font-black leading-snug text-zinc-950">
-                          {sector.title}
-                        </h3>
-                        <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-500">
-                          {sector.environments}
+
+                      <div className="p-4">
+                        <p className="rounded bg-zinc-100 px-2.5 py-1 font-mono text-[10px] font-bold text-zinc-800">
+                          {sector.standardsSummary}
+                        </p>
+                        <p className="mt-2.5 text-xs leading-relaxed text-zinc-600">
+                          {secCopy.description}
                         </p>
                       </div>
                     </div>
 
-                    <div className="p-4">
-                      <p className="rounded bg-zinc-100 px-2.5 py-1 font-mono text-[10px] font-bold text-zinc-800">
-                        {sector.standardsSummary}
-                      </p>
-                      <p className="mt-2.5 text-xs leading-relaxed text-zinc-600">
-                        {sector.description}
-                      </p>
+                    <div className="flex items-center justify-between border-t border-zinc-100 px-4 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openDetail(sector.featuredSku)}
+                        className="font-mono text-[11px] font-bold text-zinc-600 hover:text-zinc-950 hover:underline"
+                      >
+                        {ui.home.flagshipLabel}: {sector.featuredSku}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleApplyIndustry(sector)}
+                        className="inline-flex items-center gap-1 font-mono text-xs font-extrabold uppercase tracking-wider text-[#FF5500] transition group-hover:translate-x-0.5 hover:text-zinc-950"
+                      >
+                        <span>{ui.home.filterSectorBtn}</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between border-t border-zinc-100 px-4 py-2.5">
-                    <button
-                      type="button"
-                      onClick={() => openDetail(sector.featuredSku)}
-                      className="font-mono text-[11px] font-bold text-zinc-600 hover:text-zinc-950 hover:underline"
-                    >
-                      Flagship: {sector.featuredSku}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleApplyIndustry(sector)}
-                      className="inline-flex items-center gap-1 font-mono text-xs font-extrabold uppercase tracking-wider text-[#FF5500] transition group-hover:translate-x-0.5 hover:text-zinc-950"
-                    >
-                      <span>Filter Sector PPE</span>
-                      <span aria-hidden="true">→</span>
-                    </button>
-                  </div>
-                </div>
-              </ScrollReveal>
-            ))}
+                </ScrollReveal>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* ===================================================================== */}
-      {/* SECTION 4: INTERACTIVE STUDIO CATALOGUE (111 SKUs · MOQ: 300pcs)       */}
+      {/* SECTION 4: INTERACTIVE STUDIO CATALOGUE (140 SKUs · MOQ: 300pcs)       */}
       {/* ===================================================================== */}
       <section id="catalogue" className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
         <ScrollReveal>
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
               <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
-                03 · Direct B2B Export Catalogue
+                {ui.home.catalogueEyebrow}
               </p>
               <h2 className="mt-1 text-2xl font-black uppercase tracking-tight text-zinc-950 sm:text-3xl">
-                WORKX® Certified PPE &amp; Workwear ({catalogue.length} Studio SKUs)
+                {ui.home.catalogueHeading} ({catalogue.length} SKUs)
               </h2>
             </div>
-            <p className="font-mono text-xs text-zinc-600">
-              MOQ: 300pcs per SKU · Click any card for technical specs, PDF datasheet &amp; B2B RFQ
-            </p>
+            <p className="font-mono text-xs text-zinc-600">{ui.home.catalogueSub}</p>
           </div>
         </ScrollReveal>
 
@@ -526,19 +519,14 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
 
         {filteredProducts.length === 0 ? (
           <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center">
-            <p className="font-mono text-sm font-bold text-zinc-900">
-              No WORKX® SKUs match your active protection class or keyword filters
-            </p>
-            <p className="mt-1 text-xs text-zinc-500">
-              Reset the current filter combination to browse all {catalogue.length} certified export
-              items.
-            </p>
+            <p className="font-mono text-sm font-bold text-zinc-900">{ui.home.emptyTitle}</p>
+            <p className="mt-1 text-xs text-zinc-500">{ui.home.emptySub}</p>
             <button
               type="button"
               onClick={handleReset}
               className="mt-4 rounded bg-zinc-950 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#FF5500]"
             >
-              Reset All Filters
+              {ui.home.resetAllFiltersBtn}
             </button>
           </div>
         ) : (
@@ -570,20 +558,20 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
-                  04 · Interactive Material Science &amp; Footwear Engineering
+                  {ui.home.techEyebrow}
                 </p>
                 <h2
                   id="technology-heading"
                   className="mt-1 text-2xl font-black uppercase tracking-tight text-zinc-950 sm:text-3xl"
                 >
-                  4-Core Footwear Protection &amp; TH- Functional Textiles
+                  {ui.home.techHeading}
                 </h2>
               </div>
               <Link
                 href="/categories/safety-footwear"
                 className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#FF5500] hover:underline"
               >
-                Open Full Safety Footwear Guide (EU 34–47) →
+                {ui.home.openFootwearGuideLink}
               </Link>
             </div>
           </ScrollReveal>
@@ -595,7 +583,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                 <div>
                   <div className="flex items-center justify-between gap-2 border-b border-zinc-200 pb-3">
                     <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
-                      WORKX® Interactive 4-Core Shoe Explorer
+                      {ui.home.shoeExplorerTitle}
                     </span>
                     <span className="rounded bg-zinc-950 px-2 py-0.5 font-mono text-[10px] font-bold text-[#FF5500]">
                       EN ISO 20345
@@ -603,13 +591,13 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                   </div>
 
                   {/* Live Studio Spotlight Preview synced to active core */}
-                  {activeAnatomyProduct && (
+                  {activeAnatomyProduct && activeAnatomyLocProduct && (
                     <div className="mt-4 flex items-center gap-3.5 rounded-xl border border-zinc-200 bg-white p-3 shadow-2xs">
                       <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-[#F3F4F7] p-1">
                         <img
                           key={activeAnatomyProduct.sku}
                           src={activeAnatomyProduct.images[0].url}
-                          alt={activeAnatomyProduct.images[0].alt}
+                          alt={activeAnatomyLocProduct.name}
                           width={240}
                           height={240}
                           loading="lazy"
@@ -619,17 +607,18 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                       </div>
                       <div className="min-w-0 flex-1">
                         <span className="rounded-xs bg-[#FF5500] px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-white">
-                          CORE {activeAnatomyLayer.step} SPOTLIGHT · {activeAnatomyProduct.sku}
+                          {ui.home.coreSpotlightPrefix} {activeAnatomyLayer.step} ·{" "}
+                          {activeAnatomyProduct.sku}
                         </span>
                         <p className="mt-1 line-clamp-2 text-xs font-extrabold text-zinc-950">
-                          {activeAnatomyProduct.name}
+                          {activeAnatomyLocProduct.name}
                         </p>
                         <button
                           type="button"
                           onClick={() => openDetail(activeAnatomyProduct.sku)}
                           className="mt-1 font-mono text-[11px] font-bold text-[#FF5500] hover:underline"
                         >
-                          Inspect Full Spec &amp; PDF →
+                          {ui.home.inspectSpecPdfBtn}
                         </button>
                       </div>
                     </div>
@@ -638,6 +627,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                   <div className="mt-3.5 space-y-2.5">
                     {FOOTWEAR_ANATOMY_LAYERS.map((layer, idx) => {
                       const isSelected = idx === activeAnatomyIdx;
+                      const layerCopy = ui.home.anatomyLayers[idx] ?? layer;
                       return (
                         <button
                           key={layer.step}
@@ -660,7 +650,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                                 {layer.step}
                               </span>
                               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                                {layer.code}
+                                {layerCopy.code}
                               </span>
                             </div>
                             <span className="font-mono text-[10px] font-semibold text-zinc-400">
@@ -668,10 +658,10 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                             </span>
                           </div>
                           <h3 className="mt-1 text-xs font-extrabold text-zinc-950 sm:text-sm">
-                            {layer.title}
+                            {layerCopy.title}
                           </h3>
                           <p className="mt-1 text-xs leading-relaxed text-zinc-600">
-                            {layer.detail}
+                            {layerCopy.detail}
                           </p>
                         </button>
                       );
@@ -685,14 +675,14 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                     onClick={() => jumpToCatalogue("safety_footwear", { fwSub: "DIELECTRIC_EH" })}
                     className="rounded bg-zinc-950 px-3 py-2 font-mono text-[11px] font-bold uppercase text-white transition hover:bg-[#FF5500]"
                   >
-                    6kV–10kV Dielectric Boots
+                    {ui.home.dielectricBootsBtn}
                   </button>
                   <button
                     type="button"
                     onClick={() => jumpToCatalogue("safety_footwear", { fwSub: "EXECUTIVE" })}
                     className="rounded border border-zinc-300 bg-white px-3 py-2 font-mono text-[11px] font-bold uppercase text-zinc-800 transition hover:border-zinc-950"
                   >
-                    Executive Cowhide Series
+                    {ui.home.executiveSeriesBtn}
                   </button>
                 </div>
               </div>
@@ -704,12 +694,9 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
                   <div>
                     <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
-                      Proprietary TH- Workwear Textile Specifications
+                      {ui.home.fabricsHeading}
                     </span>
-                    <p className="mt-0.5 text-xs text-zinc-500">
-                      In-house fabric archive ensuring lot-to-lot colour continuity &amp; certified
-                      lab traceability
-                    </p>
+                    <p className="mt-0.5 text-xs text-zinc-500">{ui.home.fabricsSub}</p>
                   </div>
                   <span className="rounded bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-600/20">
                     OEKO-TEX® 100 · EN · NFPA
@@ -717,30 +704,33 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {FUNCTIONAL_FABRICS_MATRIX.map((fab) => (
-                    <div
-                      key={fab.code}
-                      className="group flex flex-col justify-between rounded-lg border border-zinc-200 bg-[#F9FAFB] p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-zinc-900 hover:bg-white hover:shadow-sm"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className="font-mono text-xs font-extrabold text-[#FF5500]">
-                            {fab.code}
-                          </span>
-                          <span className="font-mono text-[10px] font-semibold text-zinc-500">
-                            {fab.category}
-                          </span>
+                  {FUNCTIONAL_FABRICS_MATRIX.map((fab, idx) => {
+                    const fabCopy = ui.home.fabrics[idx] ?? fab;
+                    return (
+                      <div
+                        key={fab.code}
+                        className="group flex flex-col justify-between rounded-lg border border-zinc-200 bg-[#F9FAFB] p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-zinc-900 hover:bg-white hover:shadow-sm"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="font-mono text-xs font-extrabold text-[#FF5500]">
+                              {fab.code}
+                            </span>
+                            <span className="font-mono text-[10px] font-semibold text-zinc-500">
+                              {fabCopy.category}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs font-bold text-zinc-900">{fab.composition}</p>
+                          <p className="mt-1 font-mono text-[10px] font-semibold text-zinc-600">
+                            {fab.standards}
+                          </p>
                         </div>
-                        <p className="mt-1 text-xs font-bold text-zinc-900">{fab.composition}</p>
-                        <p className="mt-1 font-mono text-[10px] font-semibold text-zinc-600">
-                          {fab.standards}
+                        <p className="mt-2 border-t border-zinc-200/80 pt-2 text-[11px] leading-relaxed text-zinc-600">
+                          {fabCopy.performance}
                         </p>
                       </div>
-                      <p className="mt-2 border-t border-zinc-200/80 pt-2 text-[11px] leading-relaxed text-zinc-600">
-                        {fab.performance}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </ScrollReveal>
@@ -760,41 +750,38 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
           <div className="grid items-center gap-8 lg:grid-cols-12">
             <ScrollReveal className="space-y-4 lg:col-span-7">
               <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
-                05 · Direct Automated Manufacturing — District 12, Ho Chi Minh City
+                {ui.home.factoryEyebrow}
               </p>
               <h2
                 id="vtgs-factory-heading"
                 className="text-2xl font-black uppercase tracking-tight text-white sm:text-4xl"
               >
-                Manufactured Directly at{" "}
+                {ui.home.factoryHeadingBefore}{" "}
                 <span className="text-[#FF5500]">VINATEX VN (VTGS)</span>
               </h2>
-              <p className="text-sm leading-relaxed text-zinc-300">
-                Every WORKX® garment and private-label OEM export programme is pattern-graded,
-                CNC-cut, sewn, seam-sealed, and 100% conveyor needle-detected under one roof at our
-                Ho Chi Minh City facility ({UI_COPY.factoryAddress}). Direct manufacturer control
-                eliminates trading-house markups and guarantees shade repeatability across multi-year
-                corporate rollouts.
-              </p>
+              <p className="text-sm leading-relaxed text-zinc-300">{ui.home.factoryLead}</p>
 
               <div className="grid gap-3 pt-2 sm:grid-cols-2">
-                {VTGS_FACTORY_PILLARS.map((pillar) => (
-                  <div
-                    key={pillar.id}
-                    className="group rounded-lg border border-zinc-800 bg-zinc-900/90 p-4 transition duration-300 hover:-translate-y-0.5 hover:border-[#FF5500]"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-zinc-500">
-                        PILLAR {pillar.id}
-                      </span>
-                      <span className="rounded bg-[#FF5500]/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-[#FF5500]">
-                        {pillar.metric}
-                      </span>
+                {VTGS_FACTORY_PILLARS.map((pillar, idx) => {
+                  const pCopy = ui.home.pillars[idx] ?? pillar;
+                  return (
+                    <div
+                      key={pillar.id}
+                      className="group rounded-lg border border-zinc-800 bg-zinc-900/90 p-4 transition duration-300 hover:-translate-y-0.5 hover:border-[#FF5500]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-bold text-zinc-500">
+                          {ui.home.pillarWord} {pillar.id}
+                        </span>
+                        <span className="rounded bg-[#FF5500]/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-[#FF5500]">
+                          {pCopy.metric}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 text-sm font-extrabold text-white">{pCopy.title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-zinc-400">{pCopy.detail}</p>
                     </div>
-                    <h3 className="mt-2 text-sm font-extrabold text-white">{pillar.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-400">{pillar.detail}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </ScrollReveal>
 
@@ -804,7 +791,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                 <div className="overflow-hidden">
                   <img
                     src="/images/editorial/asiafas-2026-booth-m01-international-buyer.webp"
-                    alt="International B2B buyer visiting VINATEX VN (VTGS) and WORKX Booth M-01 at the 2026 Asia Fashion Vietnam Show"
+                    alt={ui.home.boothCaptionTitle}
                     width={1200}
                     height={750}
                     loading="lazy"
@@ -814,11 +801,10 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                 </div>
                 <div className="p-4">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF5500]">
-                    ASIAFAS 2026 INTERNATIONAL EXHIBITION · BOOTH M-01
+                    {ui.home.boothCaptionTitle}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                    Physical 32-code TH- functional textile library and live WORKX® export garment
-                    samples inspected on-site by international B2B procurement buyers.
+                    {ui.home.boothCaptionBody}
                   </p>
                 </div>
               </div>
@@ -846,44 +832,46 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
               <div className="flex flex-col justify-between gap-3 border-b border-zinc-800 pb-4 sm:flex-row sm:items-center">
                 <div>
                   <h3 className="text-base font-black uppercase tracking-wide text-white sm:text-lg">
-                    4-Step Global B2B &amp; Private-Label OEM Execution Pipeline
+                    {ui.home.pipelineHeading}
                   </h3>
-                  <p className="mt-0.5 text-xs text-zinc-400">
-                    MOQ: 300pcs per SKU · Customize corporate colourways, logos &amp; sizing blocks
-                    (EU / US / Japan)
-                  </p>
+                  <p className="mt-0.5 text-xs text-zinc-400">{ui.home.pipelineSub}</p>
                 </div>
                 <button
                   type="button"
                   onClick={openDrawer}
                   className="inline-flex shrink-0 items-center justify-center rounded bg-[#FF5500] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-500"
                 >
-                  Open B2B RFQ Drawer →
+                  {ui.home.openRfqDrawerBtn}
                 </button>
               </div>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {B2B_EXPORT_STEPS.map((st) => (
-                  <div
-                    key={st.step}
-                    className="group rounded-lg border border-zinc-800 bg-[#0B0D11] p-4 transition duration-300 hover:-translate-y-0.5 hover:border-[#FF5500]"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-extrabold text-[#FF5500]">
-                        {st.step}
-                      </span>
-                      <span className="font-mono text-[10px] font-semibold text-zinc-400">
-                        {st.timeline}
-                      </span>
+                {B2B_EXPORT_STEPS.map((st, idx) => {
+                  const stCopy = ui.home.steps[idx] ?? st;
+                  return (
+                    <div
+                      key={st.step}
+                      className="group rounded-lg border border-zinc-800 bg-[#0B0D11] p-4 transition duration-300 hover:-translate-y-0.5 hover:border-[#FF5500]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-extrabold text-[#FF5500]">
+                          {stCopy.step}
+                        </span>
+                        <span className="font-mono text-[10px] font-semibold text-zinc-400">
+                          {stCopy.timeline}
+                        </span>
+                      </div>
+                      <h4 className="mt-2 text-sm font-bold text-white">{stCopy.title}</h4>
+                      <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+                        {stCopy.detail}
+                      </p>
                     </div>
-                    <h4 className="mt-2 text-sm font-bold text-white">{st.title}</h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{st.detail}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <p className="mt-4 border-t border-zinc-800/80 pt-3 text-[11px] leading-relaxed text-zinc-400">
-                {UI_COPY.indicativeDisclaimer}
+                {ui.home.indicativeDisclaimer}
               </p>
             </div>
           </ScrollReveal>
@@ -912,12 +900,9 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                 id="export-landing-hub-heading"
                 className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-900"
               >
-                WORKX® Dedicated Category Specification Hubs
+                {ui.home.catHubsHeading}
               </h2>
-              <p className="mt-1 text-xs text-zinc-500">
-                Direct category landing pages with protection class finders, sizing tables, and
-                crawlable SKU indices (MOQ: 300pcs):
-              </p>
+              <p className="mt-1 text-xs text-zinc-500">{ui.home.catHubsSub}</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {CATEGORY_SEO_PAGES.map((cat) => (
                   <li key={cat.slug}>
@@ -925,7 +910,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                       href={`/categories/${cat.slug}`}
                       className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-bold text-zinc-800 transition hover:border-[#FF5500] hover:bg-orange-50/50 hover:text-[#FF5500]"
                     >
-                      <span>{cat.label}</span>
+                      <span>{categoryMeta[cat.category].label}</span>
                       <span aria-hidden="true">→</span>
                     </Link>
                   </li>
@@ -935,12 +920,9 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
 
             <div>
               <h3 className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-900">
-                International Compliance Standard Hubs
+                {ui.home.stdHubsHeading}
               </h3>
-              <p className="mt-1 text-xs text-zinc-500">
-                Filter WORKX® export lines directly by European EN ISO and North American ANSI / ASTM
-                / NFPA standards:
-              </p>
+              <p className="mt-1 text-xs text-zinc-500">{ui.home.stdHubsSub}</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {STANDARD_SEO_PAGES.map((std) => (
                   <li key={std.slug}>

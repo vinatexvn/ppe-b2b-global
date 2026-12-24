@@ -2,12 +2,11 @@
 
 import type { PpeSku } from "@/data/ppe-schema";
 import Link from "next/link";
-import { getSkuTechnicalBadge } from "./brand-content";
 import {
-  CATEGORY_META,
   formatStandardCode,
   MAX_COMPARE_SKUS,
 } from "./format";
+import { useLanguage } from "./i18n/language-context";
 import { ProductPhotoFrame } from "./ppe-illustration";
 import { useRfq } from "./rfq-context";
 import { CATEGORY_SLUG_BY_KEY, findStandardPageForRef } from "./seo";
@@ -41,9 +40,10 @@ const BADGE_TONE_CLASSES = {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { skuTotals, compareSkus, toggleCompareSku, addLine, openDetail } = useRfq();
-  const catMeta = CATEGORY_META[product.category];
+  const { ui, categoryMeta, localizeProduct } = useLanguage();
+  const loc = localizeProduct(product);
+  const catMeta = categoryMeta[product.category];
   const qtyInRfq = skuTotals.get(product.sku) ?? 0;
-  const techBadge = getSkuTechnicalBadge(product);
 
   const isComparing = compareSkus.includes(product.sku);
   const compareFull = !isComparing && compareSkus.length >= MAX_COMPARE_SKUS;
@@ -57,8 +57,8 @@ export function ProductCard({ product }: ProductCardProps) {
         : `${firstSize}–${lastSize}`
       : firstSize;
 
-  const primaryColor = product.colors[0] ?? "Standard";
-  const swatchHex = resolveSwatchHex(primaryColor);
+  const rawPrimaryColor = product.colors[0] ?? "Standard";
+  const swatchHex = resolveSwatchHex(rawPrimaryColor);
 
   return (
     <article className="group/card relative flex flex-col overflow-hidden rounded-xl border border-zinc-200/95 bg-white shadow-2xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-zinc-900 hover:shadow-xl">
@@ -73,17 +73,17 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Top-left Protection Class / Engineering Tag */}
         <span
           className={`pointer-events-none absolute top-2.5 left-2.5 z-20 rounded-xs px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider shadow-2xs ${
-            BADGE_TONE_CLASSES[techBadge.tone]
+            BADGE_TONE_CLASSES[loc.techBadgeTone]
           }`}
         >
-          {techBadge.label}
+          {loc.techBadgeLabel}
         </span>
 
         <button
           type="button"
           onClick={() => openDetail(product.sku)}
           className="block w-full text-left focus:outline-none"
-          aria-label={`Inspect technical specifications for ${product.name}`}
+          aria-label={loc.name}
         >
           <ProductPhotoFrame images={product.images} compact />
         </button>
@@ -96,7 +96,7 @@ export function ProductCard({ product }: ProductCardProps) {
           aria-hidden="true"
           className="pointer-events-none absolute bottom-2.5 left-2.5 z-20 translate-y-2 rounded-xs bg-zinc-950/90 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white opacity-0 shadow-sm backdrop-blur-xs transition-all duration-300 group-hover/card:pointer-events-auto group-hover/card:translate-y-0 group-hover/card:opacity-100 hover:bg-[#FF5500]"
         >
-          Quick Spec →
+          {ui.card.quickSpec}
         </button>
 
         {/* Compare Toggle Pill */}
@@ -104,13 +104,6 @@ export function ProductCard({ product }: ProductCardProps) {
           type="button"
           aria-pressed={isComparing}
           disabled={compareFull}
-          title={
-            compareFull
-              ? `Maximum ${MAX_COMPARE_SKUS} SKUs can be compared at once`
-              : isComparing
-                ? `Remove ${product.sku} from comparison`
-                : `Compare ${product.sku} side-by-side`
-          }
           onClick={() => toggleCompareSku(product.sku)}
           className={`absolute right-2.5 bottom-2.5 z-20 inline-flex items-center gap-1 rounded-xs px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider shadow-2xs transition ${
             isComparing
@@ -120,7 +113,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 : "border border-zinc-300 bg-white/95 text-zinc-800 hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
           }`}
         >
-          <span>{isComparing ? "✓ Comparing" : "+ Compare"}</span>
+          <span>{isComparing ? ui.card.comparingActive : ui.card.compareAdd}</span>
         </button>
 
         {qtyInRfq > 0 && (
@@ -139,7 +132,7 @@ export function ProductCard({ product }: ProductCardProps) {
             style={{ backgroundColor: swatchHex }}
             className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-zinc-400/60"
           />
-          <span className="truncate">{primaryColor}</span>
+          <span className="truncate">{loc.primaryColorDisplay}</span>
           {product.colors.length > 1 && (
             <span className="font-mono text-[10px] text-zinc-400">
               +{product.colors.length - 1}
@@ -165,7 +158,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </span>
           <Link
             href={`/categories/${CATEGORY_SLUG_BY_KEY[product.category]}`}
-            className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-900"
+            className="truncate font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400 hover:text-zinc-900"
           >
             {catMeta.shortLabel}
           </Link>
@@ -177,12 +170,12 @@ export function ProductCard({ product }: ProductCardProps) {
             onClick={() => openDetail(product.sku)}
             className="text-left transition-colors duration-200 group-hover/card:text-[#FF5500]"
           >
-            {product.name}
+            {loc.name}
           </button>
         </h2>
 
         <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-600">
-          {product.description}
+          {loc.description}
         </p>
 
         {/* Compact Certified Standard Pills */}
@@ -221,16 +214,17 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Streamlined Single-Row MOQ Bar (Zero Price Column) */}
         <div className="mt-auto pt-3.5">
           <div className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-[#F7F8FA] px-3 py-2">
-            <div className="flex items-baseline gap-2">
-              <span className="font-mono text-xs font-extrabold text-zinc-950 sm:text-sm">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="shrink-0 font-mono text-xs font-extrabold text-zinc-950 sm:text-sm">
                 MOQ: {product.moq}pcs
               </span>
-              <span className="font-mono text-[10px] text-zinc-500">
-                Mix sizes · ×{product.orderIncrement}
+              <span className="truncate font-mono text-[10px] text-zinc-500">
+                {ui.card.mixSizes} · ×{product.orderIncrement}
               </span>
             </div>
             <span className="shrink-0 rounded bg-zinc-200/75 px-1.5 py-0.5 font-mono text-[10px] font-bold text-zinc-700">
-              {product.leadTimeDays}d
+              {product.leadTimeDays}
+              {ui.card.daysShort}
             </span>
           </div>
 
@@ -241,13 +235,13 @@ export function ProductCard({ product }: ProductCardProps) {
               onClick={() => openDetail(product.sku)}
               className="inline-flex flex-1 items-center justify-center rounded border border-zinc-300 bg-white px-2.5 py-2 text-xs font-bold text-zinc-800 transition hover:border-zinc-900 hover:bg-zinc-50"
             >
-              Specs &amp; PDF
+              {ui.card.specsAndPdf}
             </button>
 
             <Link
               href={`/products/${encodeURIComponent(product.sku)}`}
-              title={`Open standalone technical page for ${product.sku}`}
-              aria-label={`Open dedicated product page for ${product.name}`}
+              title={product.sku}
+              aria-label={loc.name}
               className="inline-flex items-center justify-center rounded border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-xs font-bold text-zinc-600 transition hover:border-zinc-900 hover:text-zinc-950"
             >
               ↗
@@ -258,7 +252,7 @@ export function ProductCard({ product }: ProductCardProps) {
               onClick={() => addLine(product)}
               className="inline-flex flex-1 items-center justify-center rounded bg-zinc-950 px-2.5 py-2 text-xs font-extrabold uppercase tracking-wider text-white transition-colors duration-200 hover:bg-[#FF5500]"
             >
-              + Add RFQ
+              {ui.card.addRfq}
             </button>
           </div>
         </div>

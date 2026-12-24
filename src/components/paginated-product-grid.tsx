@@ -2,6 +2,7 @@
 
 import type { PpeSku } from "@/data/ppe-schema";
 import { useState } from "react";
+import { useLanguage } from "./i18n/language-context";
 import { ProductCard } from "./product-card";
 
 interface PaginatedProductGridProps {
@@ -37,6 +38,7 @@ export function PaginatedProductGrid({
   onToggleShowAll,
   anchorId = "catalogue",
 }: PaginatedProductGridProps) {
+  const { ui } = useLanguage();
   const [internalPage, setInternalPage] = useState(1);
   const [internalShowAll, setInternalShowAll] = useState(false);
 
@@ -91,12 +93,13 @@ export function PaginatedProductGrid({
           className="flex flex-col items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-2xs sm:flex-row"
         >
           <p className="font-mono text-xs text-slate-600">
-            Showing <strong className="text-slate-900">{startIdx}–{endIdx}</strong> of{" "}
-            <strong className="text-slate-900">{products.length}</strong> SKUs
+            {ui.filter.viewing} <strong className="text-slate-900">{startIdx}–{endIdx}</strong>{" "}
+            {ui.filter.of} <strong className="text-slate-900">{products.length}</strong>{" "}
+            {ui.filter.skus}
             {!isShowAll && (
               <span className="text-slate-400">
                 {" "}
-                · Page {safePage} of {totalPages}
+                · {ui.filter.page} {safePage} / {totalPages}
               </span>
             )}
           </p>
@@ -110,7 +113,7 @@ export function PaginatedProductGrid({
                   onClick={() => setPage(safePage - 1)}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  ← Prev
+                  {ui.filter.prev}
                 </button>
 
                 {pageTokens.map((tok, idx) =>
@@ -145,7 +148,7 @@ export function PaginatedProductGrid({
                   onClick={() => setPage(safePage + 1)}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Next →
+                  {ui.filter.next}
                 </button>
               </>
             )}
@@ -160,7 +163,9 @@ export function PaginatedProductGrid({
                   : "border-orange-300 bg-orange-50 text-orange-800 hover:border-orange-500 hover:bg-orange-100"
               }`}
             >
-              <span>{isShowAll ? `Paginate (${pageSize}/page)` : "Show all"}</span>
+              <span>
+                {isShowAll ? `${ui.filter.paginatePerPage} (${pageSize})` : ui.filter.showAll}
+              </span>
               <span
                 className={`rounded-full px-1.5 py-0.2 font-mono text-[11px] ${
                   isShowAll ? "bg-orange-500 text-white" : "bg-orange-600 text-white"

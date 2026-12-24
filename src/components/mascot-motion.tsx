@@ -2,8 +2,8 @@
 
 import { findSku, type PpeCategory } from "@/data/ppe-schema";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { getSkuTechnicalBadge, HERO_MOTION_SLIDES } from "./brand-content";
-import { CATEGORY_META, UI_COPY } from "./format";
+import { HERO_MOTION_SLIDES } from "./brand-content";
+import { useLanguage } from "./i18n/language-context";
 
 interface ScrollRevealProps {
   readonly children: ReactNode;
@@ -141,23 +141,13 @@ export function AnimatedCounter({
   );
 }
 
-const MARQUEE_ITEMS = [
-  "TESTED TO WORK®",
-  "MOQ: 300PCS PER SKU",
-  "EN ISO 20345:2022 S3S / S1PS",
-  "ASTM F2413-18 6kV–10kV DIELECTRIC",
-  "EN ISO 11612 & NFPA 2112 FLAME-RETARDANT",
-  "ASTM F1506 CAT-2 (12 CAL/CM²)",
-  "EN ISO 20471 CLASS 2 & CLASS 3 HI-VIS",
-  "EN 343 HOT-AIR SEAM-SEALED WATERPROOF",
-  "100% CONVEYOR NEEDLE-DETECTED · AQL 2.5",
-  "FOB · CIF · DDP CAT LAI PORT (VNCLI)",
-] as const;
-
 /**
  * Continuous infinite compliance & factory engineering marquee inspired by MASCOT Workwear.
  */
 export function MascotComplianceMarquee() {
+  const { ui } = useLanguage();
+  const marqueeItems = ui.hero.marqueeItems;
+
   return (
     <div className="relative w-full max-w-full overflow-hidden overflow-x-clip border-t border-zinc-800/95 bg-[#06070A] py-2.5">
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#06070A] to-transparent" />
@@ -170,7 +160,7 @@ export function MascotComplianceMarquee() {
             aria-hidden={trackIdx === 1 ? "true" : undefined}
             className="flex shrink-0 items-center gap-7 pr-7"
           >
-            {MARQUEE_ITEMS.map((item) => (
+            {marqueeItems.map((item) => (
               <span key={`${trackIdx}-${item}`} className="inline-flex items-center gap-2.5">
                 <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-[#FF5500]" />
                 <span>{item}</span>
@@ -204,6 +194,7 @@ export function MascotHeroStage({
   onOpenDetail,
   onOpenRfq,
 }: MascotHeroStageProps) {
+  const { ui, categoryMeta, localizeProduct } = useLanguage();
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [cycleKey, setCycleKey] = useState(0);
@@ -229,10 +220,12 @@ export function MascotHeroStage({
   };
 
   const slide = HERO_MOTION_SLIDES[activeSlideIdx] ?? HERO_MOTION_SLIDES[0]!;
+  const slideCopy = ui.hero.slides[activeSlideIdx] ?? ui.hero.slides[0];
   const primaryProduct = findSku(slide.primarySku);
   const secondaryA = findSku(slide.secondarySkus[0]);
   const secondaryB = findSku(slide.secondarySkus[1]);
-  const activeCatLabel = CATEGORY_META[slide.targetCategory].label;
+  const activeCatLabel = categoryMeta[slide.targetCategory].shortLabel;
+  const primaryLocalized = primaryProduct ? localizeProduct(primaryProduct) : null;
 
   return (
     <section
@@ -257,13 +250,13 @@ export function MascotHeroStage({
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FF5500]" />
               </span>
               <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-orange-400">
-                {UI_COPY.heroEyebrow}
+                {ui.hero.eyebrow}
               </span>
             </div>
 
             <h1 className="mt-4 text-3xl font-black uppercase tracking-tight text-white sm:text-5xl lg:leading-[1.05]">
-              Engineered to Protect.{" "}
-              <span className="text-[#FF5500]">Tested to Work</span> Worldwide.
+              {ui.hero.h1Before} <span className="text-[#FF5500]">{ui.hero.h1Accent}</span>
+              {ui.hero.h1After ? ` ${ui.hero.h1After}` : ""}
             </h1>
 
             {/* Dynamic Slide-Synced Focus Banner */}
@@ -273,14 +266,14 @@ export function MascotHeroStage({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#FF5500]">
-                  SLIDE {slide.indexLabel} / 04 · {slide.eyebrow}
+                  {ui.hero.slideLabel} {slide.indexLabel} / 04 · {slideCopy.eyebrow}
                 </span>
                 <span className="rounded bg-zinc-950 px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-300 ring-1 ring-zinc-800">
                   {slide.telemetryTag}
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-200 sm:text-sm">
-                {slide.summary}
+                {slideCopy.summary}
               </p>
             </div>
 
@@ -290,7 +283,7 @@ export function MascotHeroStage({
                 href="#catalogue"
                 className="group inline-flex items-center gap-2 rounded bg-[#FF5500] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-orange-500 hover:shadow-lg sm:text-sm"
               >
-                <span>Explore {catalogueCount}-SKU Studio Catalogue</span>
+                <span>{ui.hero.exploreCatalogueBtn}</span>
                 <span
                   aria-hidden="true"
                   className="transition-transform duration-200 group-hover:translate-x-1"
@@ -304,7 +297,9 @@ export function MascotHeroStage({
                 onClick={() => onJumpCategory(slide.targetCategory)}
                 className="inline-flex items-center gap-2 rounded border border-zinc-600 bg-zinc-900 px-4 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:border-[#FF5500] hover:text-[#FF5500] sm:text-sm"
               >
-                <span>Filter {activeCatLabel} →</span>
+                <span>
+                  {ui.hero.filterPrefix} {activeCatLabel} →
+                </span>
               </button>
 
               <button
@@ -312,7 +307,7 @@ export function MascotHeroStage({
                 onClick={onOpenRfq}
                 className="inline-flex items-center gap-2 rounded border border-zinc-700 bg-zinc-950/85 px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-200 transition hover:border-zinc-400 hover:text-white sm:text-sm"
               >
-                <span>Build FOB / CIF / DDP RFQ</span>
+                <span>{ui.hero.buildRfqBtn}</span>
               </button>
             </div>
 
@@ -323,7 +318,8 @@ export function MascotHeroStage({
                   <AnimatedCounter value={catalogueCount} suffix=" SKUs" />
                 </p>
                 <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                  {footwearCount} Shoes · {catalogueCount - footwearCount} Garments
+                  {footwearCount} {ui.hero.kpiShoesWord} · {catalogueCount - footwearCount}{" "}
+                  {ui.hero.kpiItemsWord}
                 </p>
               </div>
               <div className="rounded border-l-2 border-amber-400 bg-zinc-900/85 px-3.5 py-2.5">
@@ -331,12 +327,12 @@ export function MascotHeroStage({
                   MOQ: <AnimatedCounter value={300} suffix="pcs" />
                 </p>
                 <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                  Mix Sizes &amp; Colours
+                  {ui.hero.kpiMixSizes}
                 </p>
               </div>
               <div className="rounded border-l-2 border-emerald-400 bg-zinc-900/85 px-3.5 py-2.5">
                 <p className="font-mono text-lg font-black text-white sm:text-xl">
-                  <AnimatedCounter value={32} suffix=" Fabrics" />
+                  <AnimatedCounter value={32} suffix={ui.hero.kpiFabricsSuffix} />
                 </p>
                 <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
                   TH- FR · ESD · 300D
@@ -347,7 +343,7 @@ export function MascotHeroStage({
                   <AnimatedCounter value={100} suffix="% QC" />
                 </p>
                 <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                  Needle-Detected · AQL 2.5
+                  {ui.hero.kpiQcSub}
                 </p>
               </div>
             </div>
@@ -360,17 +356,17 @@ export function MascotHeroStage({
               className="animate-mascot-stage grid grid-cols-12 gap-3"
             >
               {/* Primary Flagship Spotlight Card (7 cols) */}
-              {primaryProduct && (
+              {primaryProduct && primaryLocalized && (
                 <button
                   type="button"
                   onClick={() => onOpenDetail(primaryProduct.sku)}
                   className="group relative col-span-7 flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-700/90 bg-[#F3F4F7] text-left shadow-2xl transition hover:border-[#FF5500]"
                 >
                   <div className="flex w-full items-center justify-between bg-zinc-950 px-3 py-2 text-white">
-                    <span className="rounded-xs bg-[#FF5500] px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase tracking-wider">
-                      {getSkuTechnicalBadge(primaryProduct).label}
+                    <span className="truncate rounded-xs bg-[#FF5500] px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase tracking-wider">
+                      {primaryLocalized.techBadgeLabel}
                     </span>
-                    <span className="font-mono text-[10px] font-bold text-zinc-400">
+                    <span className="shrink-0 pl-1 font-mono text-[10px] font-bold text-zinc-400">
                       MOQ: 300pcs
                     </span>
                   </div>
@@ -378,7 +374,7 @@ export function MascotHeroStage({
                   <div className="relative aspect-square w-full overflow-hidden bg-[#F3F4F7]">
                     <img
                       src={primaryProduct.images[0].url}
-                      alt={primaryProduct.images[0].alt}
+                      alt={primaryLocalized.name}
                       width={1000}
                       height={1000}
                       decoding="async"
@@ -391,7 +387,7 @@ export function MascotHeroStage({
                       WORKX® · {primaryProduct.sku}
                     </p>
                     <p className="mt-0.5 line-clamp-2 text-xs font-extrabold leading-snug text-white group-hover:text-orange-300">
-                      {primaryProduct.name} →
+                      {primaryLocalized.name} →
                     </p>
                   </div>
                 </button>
@@ -399,39 +395,40 @@ export function MascotHeroStage({
 
               {/* Two Stacked Companion Studio Cards (5 cols) */}
               <div className="col-span-5 flex flex-col gap-3">
-                {[secondaryA, secondaryB].map(
-                  (item) =>
-                    item && (
-                      <button
-                        key={item.sku}
-                        type="button"
-                        onClick={() => onOpenDetail(item.sku)}
-                        className="group flex flex-1 flex-col justify-between overflow-hidden rounded-xl border border-zinc-800 bg-[#F3F4F7] text-left shadow-lg transition hover:border-[#FF5500]"
-                      >
-                        <div className="relative aspect-square w-full overflow-hidden bg-[#F3F4F7]">
-                          <img
-                            src={item.images[0].url}
-                            alt={item.images[0].alt}
-                            width={1000}
-                            height={1000}
-                            decoding="async"
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                          <span className="absolute top-1.5 left-1.5 rounded-xs bg-zinc-950/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
-                            {item.sku}
-                          </span>
-                        </div>
-                        <div className="w-full bg-zinc-950 px-2.5 py-2 text-white">
-                          <p className="truncate text-[11px] font-extrabold group-hover:text-[#FF5500]">
-                            {item.name.replace(/^VTGS\s+/, "")}
-                          </p>
-                          <p className="font-mono text-[9px] text-zinc-400">
-                            MOQ: 300pcs · Spec →
-                          </p>
-                        </div>
-                      </button>
-                    ),
-                )}
+                {[secondaryA, secondaryB].map((item) => {
+                  if (!item) return null;
+                  const locItem = localizeProduct(item);
+                  return (
+                    <button
+                      key={item.sku}
+                      type="button"
+                      onClick={() => onOpenDetail(item.sku)}
+                      className="group flex flex-1 flex-col justify-between overflow-hidden rounded-xl border border-zinc-800 bg-[#F3F4F7] text-left shadow-lg transition hover:border-[#FF5500]"
+                    >
+                      <div className="relative aspect-square w-full overflow-hidden bg-[#F3F4F7]">
+                        <img
+                          src={item.images[0].url}
+                          alt={locItem.name}
+                          width={1000}
+                          height={1000}
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <span className="absolute top-1.5 left-1.5 rounded-xs bg-zinc-950/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                          {item.sku}
+                        </span>
+                      </div>
+                      <div className="w-full bg-zinc-950 px-2.5 py-2 text-white">
+                        <p className="truncate text-[11px] font-extrabold group-hover:text-[#FF5500]">
+                          {locItem.name.replace(/^VTGS\s+/, "")}
+                        </p>
+                        <p className="font-mono text-[9px] text-zinc-400">
+                          MOQ: 300pcs · {ui.hero.specShort} →
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -445,6 +442,7 @@ export function MascotHeroStage({
         >
           {HERO_MOTION_SLIDES.map((s, idx) => {
             const isActive = idx === activeSlideIdx;
+            const tabCopy = ui.hero.slides[idx] ?? ui.hero.slides[0];
             return (
               <button
                 key={s.id}
@@ -477,10 +475,12 @@ export function MascotHeroStage({
                   >
                     {s.indexLabel}
                   </span>
-                  <span className="font-mono text-[10px] text-zinc-500">{s.tabSub}</span>
+                  <span className="truncate font-mono text-[10px] text-zinc-500">
+                    {tabCopy.tabSub}
+                  </span>
                 </div>
                 <p className="mt-0.5 truncate text-xs font-extrabold tracking-tight">
-                  {s.tabTitle}
+                  {tabCopy.tabTitle}
                 </p>
               </button>
             );

@@ -1,3 +1,5 @@
+"use client";
+
 import type { PpeSku } from "@/data/ppe-schema";
 import Link from "next/link";
 import {
@@ -6,16 +8,15 @@ import {
   WORKWEAR_SIZE_CHART,
 } from "./brand-content";
 import { CollectionInteractiveCatalog } from "./collection-interactive-catalog";
-import {
-  CATEGORY_META,
-  formatStandardFull,
-  UI_COPY,
-} from "./format";
+import { formatStandardFull } from "./format";
+import { useLanguage } from "./i18n/language-context";
 import type { BreadcrumbItem } from "./product-json-ld";
 import {
   CATEGORY_SEO_PAGES,
   CATEGORY_SLUG_BY_KEY,
   computeProcurementOverview,
+  findCategorySeoBySlug,
+  findStandardSeoBySlug,
   getRelatedCategoryPagesForProducts,
   getRelatedStandardPagesForProducts,
   STANDARD_SEO_PAGES,
@@ -42,6 +43,38 @@ export function SeoCollectionPage({
   activeCategorySlug,
   activeStandardSlug,
 }: SeoCollectionPageProps) {
+  const {
+    ui,
+    categoryMeta,
+    localizeProduct,
+    localizeCategorySeo,
+    localizeStandardSeo,
+  } = useLanguage();
+
+  const catEntry = activeCategorySlug ? findCategorySeoBySlug(activeCategorySlug) : undefined;
+  const stdEntry = activeStandardSlug ? findStandardSeoBySlug(activeStandardSlug) : undefined;
+
+  const localizedCatSeo = catEntry ? localizeCategorySeo(catEntry.slug) : null;
+  const localizedStdSeo = stdEntry ? localizeStandardSeo(stdEntry.slug) : null;
+
+  const displayEyebrow = localizedCatSeo?.eyebrow ?? localizedStdSeo?.eyebrow ?? eyebrow;
+  const displayH1 = localizedCatSeo?.h1 ?? localizedStdSeo?.h1 ?? h1;
+  const displayLead = localizedCatSeo?.overviewLead ?? localizedStdSeo?.lead ?? lead;
+  const displayTechnicalNote = localizedStdSeo?.technicalScope ?? technicalNote;
+
+  const displayBreadcrumbs = breadcrumbs.map((crumb, idx) => {
+    if (idx === 0) return { ...crumb, name: ui.nav.homeBreadcrumb };
+    if (idx === breadcrumbs.length - 1) {
+      if (catEntry) {
+        return { ...crumb, name: categoryMeta[catEntry.category].label };
+      }
+      if (localizedStdSeo) {
+        return { ...crumb, name: localizedStdSeo.breadcrumbLabel };
+      }
+    }
+    return crumb;
+  });
+
   const metrics = computeProcurementOverview(products);
   const matchingStandards = getRelatedStandardPagesForProducts(products);
   const matchingCategories = getRelatedCategoryPagesForProducts(products);
@@ -62,8 +95,8 @@ export function SeoCollectionPage({
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-4">
             <ol className="flex flex-wrap items-center gap-2 font-mono text-xs text-zinc-400">
-              {breadcrumbs.map((crumb, index) => {
-                const isLast = index === breadcrumbs.length - 1;
+              {displayBreadcrumbs.map((crumb, index) => {
+                const isLast = index === displayBreadcrumbs.length - 1;
                 return (
                   <li key={crumb.path} className="inline-flex items-center gap-2">
                     {index > 0 && (
@@ -87,17 +120,18 @@ export function SeoCollectionPage({
           </nav>
 
           <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
-            {eyebrow}
+            {displayEyebrow}
           </p>
           <h1 className="mt-2 text-2xl font-black uppercase tracking-tight text-white sm:text-4xl">
-            {h1}
+            {displayH1}
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-            {lead}
+            {displayLead}
           </p>
-          {technicalNote && (
+          {displayTechnicalNote && (
             <p className="mt-3 max-w-3xl rounded border border-zinc-800 bg-zinc-900/85 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-300">
-              <strong className="font-mono text-white">Standard Scope:</strong> {technicalNote}
+              <strong className="font-mono text-white">{ui.collection.standardScopeLabel}</strong>{" "}
+              {displayTechnicalNote}
             </p>
           )}
         </div>
@@ -114,61 +148,52 @@ export function SeoCollectionPage({
               id="procurement-overview-heading"
               className="text-base font-black uppercase tracking-tight text-zinc-950 sm:text-lg"
             >
-              WORKX® × VTGS Export Procurement Overview
+              {ui.collection.overviewHeading}
             </h2>
             <span className="font-mono text-xs font-semibold text-zinc-500">
-              {metrics.skuCount} Certified {metrics.skuCount === 1 ? "SKU" : "SKUs"} · Direct
-              Factory Supply
+              {metrics.skuCount} {ui.filter.skus} · {ui.collection.directFactorySupply}
             </span>
           </div>
 
           <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-zinc-200 bg-zinc-50/90 p-3.5">
               <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Minimum Order Quantity (MOQ)
+                {ui.detail.moqRow}
               </dt>
               <dd className="mt-1 font-mono text-sm font-extrabold text-zinc-950">
                 {metrics.moqSummary}
               </dd>
-              <p className="mt-1 text-[11px] text-zinc-500">
-                Aggregated per SKU across mixed sizes &amp; colours
-              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">{ui.collection.moqCardNote}</p>
             </div>
 
             <div className="rounded-lg border border-zinc-200 bg-zinc-50/90 p-3.5">
               <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Production Lead Time
+                {ui.collection.leadTimeCardTitle}
               </dt>
               <dd className="mt-1 font-mono text-sm font-extrabold text-zinc-950">
                 {metrics.leadTimeSummary}
               </dd>
-              <p className="mt-1 text-[11px] text-zinc-500">
-                Export cartonized with pre-shipment AQL 2.5 QC dossier
-              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">{ui.collection.leadTimeCardNote}</p>
             </div>
 
             <div className="rounded-lg border border-zinc-200 bg-zinc-50/90 p-3.5">
               <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Incoterms® 2020 &amp; Port
+                Incoterms® 2020
               </dt>
               <dd className="mt-1 font-mono text-sm font-extrabold text-zinc-950">
                 FOB · CIF · DDP
               </dd>
-              <p className="mt-1 text-[11px] text-zinc-500">
-                Shipped from Cat Lai Port, Ho Chi Minh City (VNCLI)
-              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">{ui.collection.incotermsCardNote}</p>
             </div>
 
             <div className="rounded-lg border border-zinc-200 bg-zinc-50/90 p-3.5">
               <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Quotation Basis
+                {ui.detail.quoteBasisLabel}
               </dt>
               <dd className="mt-1 font-mono text-sm font-extrabold text-zinc-950">
-                {metrics.quotationSummary}
+                {ui.detail.quoteOnRequest}
               </dd>
-              <p className="mt-1 text-[11px] text-zinc-500">
-                MOQ: 300pcs · EUR.1 / REX / VJEPA CO &amp; CQ
-              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">{ui.collection.quoteCardNote}</p>
             </div>
           </dl>
         </section>
@@ -187,36 +212,39 @@ export function SeoCollectionPage({
           >
             <div className="border-b border-zinc-100 pb-3">
               <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#FF5500]">
-                EN ISO 20345:2022 &amp; ASTM F2413-18 TECHNICAL REFERENCE
+                {ui.collection.footwearGuideEyebrow}
               </p>
               <h2
                 id="footwear-engineering-guide-heading"
                 className="mt-1 text-lg font-black uppercase tracking-tight text-zinc-950"
               >
-                WORKX® 4-Core Safety Shoe Architecture &amp; EU 34–47 Sizing Chart
+                {ui.collection.footwearGuideHeading}
               </h2>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {FOOTWEAR_ANATOMY_LAYERS.map((layer) => (
-                <div
-                  key={layer.step}
-                  className="rounded-lg border border-zinc-200 bg-[#F8F9FA] p-3.5"
-                >
-                  <span className="rounded-xs bg-[#FF5500] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
-                    {layer.step} · {layer.code}
-                  </span>
-                  <h3 className="mt-2 text-xs font-extrabold text-zinc-950">{layer.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-600">{layer.detail}</p>
-                </div>
-              ))}
+              {FOOTWEAR_ANATOMY_LAYERS.map((layer, idx) => {
+                const layerCopy = ui.home.anatomyLayers[idx] ?? layer;
+                return (
+                  <div
+                    key={layer.step}
+                    className="rounded-lg border border-zinc-200 bg-[#F8F9FA] p-3.5"
+                  >
+                    <span className="rounded-xs bg-[#FF5500] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
+                      {layer.step} · {layerCopy.code}
+                    </span>
+                    <h3 className="mt-2 text-xs font-extrabold text-zinc-950">{layerCopy.title}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-600">{layerCopy.detail}</p>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="overflow-x-auto rounded-lg border border-zinc-200">
               <table className="w-full text-center font-mono text-xs">
                 <thead className="border-b border-zinc-200 bg-zinc-950 text-white">
                   <tr>
-                    <th className="px-3 py-2 text-left">EU Size</th>
+                    <th className="px-3 py-2 text-left">{ui.collection.euSizeCol}</th>
                     {EU_SHOE_SIZE_CHART.map((row) => (
                       <th key={row.eu} className="px-2.5 py-2">
                         {row.eu}
@@ -227,7 +255,7 @@ export function SeoCollectionPage({
                 <tbody className="bg-white text-zinc-800">
                   <tr>
                     <th className="bg-zinc-50 px-3 py-2 text-left font-bold text-zinc-700">
-                      Foot (mm)
+                      {ui.collection.footMmCol}
                     </th>
                     {EU_SHOE_SIZE_CHART.map((row) => (
                       <td key={row.eu} className="border-l border-zinc-100 px-2.5 py-2">
@@ -249,13 +277,13 @@ export function SeoCollectionPage({
           >
             <div>
               <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#FF5500]">
-                VTGS CAD GRADING · EU / US / JAPAN BLOCKS AVAILABLE
+                {ui.collection.workwearSizeEyebrow}
               </p>
               <h2
                 id="workwear-size-guide-heading"
                 className="mt-1 text-lg font-black uppercase tracking-tight text-zinc-950"
               >
-                WORKX® Protective Garment Reference Sizing (S – 4XL)
+                {ui.collection.workwearSizeHeading}
               </h2>
             </div>
 
@@ -263,11 +291,11 @@ export function SeoCollectionPage({
               <table className="w-full text-left font-mono text-xs">
                 <thead className="border-b border-zinc-200 bg-zinc-950 text-white">
                   <tr>
-                    <th className="px-4 py-2.5">Size</th>
-                    <th className="px-4 py-2.5">Ref. Height (cm)</th>
-                    <th className="px-4 py-2.5">Ref. Weight (kg)</th>
-                    <th className="px-4 py-2.5">Finished Chest (cm)</th>
-                    <th className="px-4 py-2.5">Trouser Waist (cm)</th>
+                    <th className="px-4 py-2.5">{ui.collection.sizeCol}</th>
+                    <th className="px-4 py-2.5">{ui.collection.heightCol}</th>
+                    <th className="px-4 py-2.5">{ui.collection.weightCol}</th>
+                    <th className="px-4 py-2.5">{ui.collection.chestCol}</th>
+                    <th className="px-4 py-2.5">{ui.collection.waistCol}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 bg-white text-zinc-800">
@@ -296,7 +324,7 @@ export function SeoCollectionPage({
               id="sku-spec-table-heading"
               className="font-mono text-xs font-extrabold uppercase tracking-wider sm:text-sm"
             >
-              Complete Technical Specification Index &amp; PDF Datasheets ({products.length} SKUs)
+              {ui.collection.indexTableHeading} ({products.length} {ui.filter.skus})
             </h2>
           </div>
 
@@ -304,18 +332,19 @@ export function SeoCollectionPage({
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 border-b border-zinc-200 bg-zinc-100 font-mono text-[11px] uppercase text-zinc-600">
                 <tr>
-                  <th className="px-4 py-2.5">SKU &amp; Product</th>
-                  <th className="px-4 py-2.5">Division</th>
-                  <th className="px-4 py-2.5">Standards</th>
-                  <th className="px-4 py-2.5">MOQ &amp; Pack</th>
-                  <th className="px-4 py-2.5">Lead</th>
-                  <th className="px-4 py-2.5">Datasheet</th>
+                  <th className="px-4 py-2.5">{ui.collection.colSkuProduct}</th>
+                  <th className="px-4 py-2.5">{ui.collection.colDivision}</th>
+                  <th className="px-4 py-2.5">{ui.collection.colStandards}</th>
+                  <th className="px-4 py-2.5">{ui.collection.colMoqPack}</th>
+                  <th className="px-4 py-2.5">{ui.collection.colLead}</th>
+                  <th className="px-4 py-2.5">{ui.collection.colDatasheet}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200">
                 {products.map((p) => {
-                  const catMeta = CATEGORY_META[p.category];
+                  const catMeta = categoryMeta[p.category];
                   const catSlug = CATEGORY_SLUG_BY_KEY[p.category];
+                  const loc = localizeProduct(p);
 
                   return (
                     <tr key={p.sku} className="hover:bg-zinc-50">
@@ -331,7 +360,7 @@ export function SeoCollectionPage({
                             href={`/products/${encodeURIComponent(p.sku)}`}
                             className="hover:text-[#FF5500]"
                           >
-                            {p.name}
+                            {loc.name}
                           </Link>
                         </div>
                       </td>
@@ -353,7 +382,10 @@ export function SeoCollectionPage({
                         </span>{" "}
                         <span className="text-zinc-500">(×{p.orderIncrement})</span>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-zinc-800">{p.leadTimeDays}d</td>
+                      <td className="px-4 py-2.5 font-mono text-zinc-800">
+                        {p.leadTimeDays}
+                        {ui.card.daysShort}
+                      </td>
                       <td className="px-4 py-2.5">
                         <a
                           href={p.datasheetUrl}
@@ -382,7 +414,7 @@ export function SeoCollectionPage({
               id="related-taxonomy-heading"
               className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-800"
             >
-              Applicable &amp; Related Compliance Standards
+              {ui.collection.relatedStandardsHeading}
             </h2>
             <ul className="mt-3 flex flex-wrap gap-2">
               {matchingStandards.map((std) => {
@@ -419,7 +451,8 @@ export function SeoCollectionPage({
 
           <div>
             <h3 className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-800">
-              WORKX® × VINATEX VN (VTGS) Product Divisions ({matchingCategories.length} Matched)
+              {ui.collection.matchedDivisionsHeading} ({matchingCategories.length}{" "}
+              {ui.collection.matchedWord})
             </h3>
             <ul className="mt-3 flex flex-wrap gap-2">
               {CATEGORY_SEO_PAGES.map((cat) => {
@@ -438,7 +471,7 @@ export function SeoCollectionPage({
                             : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400"
                       }`}
                     >
-                      <span>{cat.label}</span>
+                      <span>{categoryMeta[cat.category].label}</span>
                       <span aria-hidden="true">→</span>
                     </Link>
                   </li>
@@ -448,7 +481,7 @@ export function SeoCollectionPage({
           </div>
         </section>
 
-        <p className="text-xs leading-relaxed text-zinc-500">{UI_COPY.indicativeDisclaimer}</p>
+        <p className="text-xs leading-relaxed text-zinc-500">{ui.home.indicativeDisclaimer}</p>
       </div>
     </main>
   );

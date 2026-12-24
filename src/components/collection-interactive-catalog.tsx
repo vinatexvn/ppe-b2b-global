@@ -11,6 +11,7 @@ import {
   type GloveSubFilterId,
   type WorkwearSubFilterId,
 } from "./brand-content";
+import { useLanguage } from "./i18n/language-context";
 import { PaginatedProductGrid } from "./paginated-product-grid";
 
 interface CollectionInteractiveCatalogProps {
@@ -22,6 +23,7 @@ export function CollectionInteractiveCatalog({
   products,
   activeCategorySlug,
 }: CollectionInteractiveCatalogProps) {
+  const { ui, localizeProduct } = useLanguage();
   const [footwearSub, setFootwearSub] = useState<FootwearSubFilterId>("ALL");
   const [workwearSub, setWorkwearSub] = useState<WorkwearSubFilterId>("ALL");
   const [gloveSub, setGloveSub] = useState<GloveSubFilterId>("ALL");
@@ -44,12 +46,33 @@ export function CollectionInteractiveCatalog({
       if (isWorkwear && workwearSub !== "ALL" && wwRule && !wwRule.matches(p)) return false;
       if (isGloves && gloveSub !== "ALL" && glRule && !glRule.matches(p)) return false;
       if (q.length > 0) {
-        const hay = `${p.sku} ${p.name} ${p.description} ${p.colors.join(" ")}`.toLowerCase();
+        const loc = localizeProduct(p);
+        const hay = [
+          p.sku,
+          p.name,
+          p.description,
+          loc.name,
+          loc.description,
+          ...p.colors,
+          ...loc.colorsDisplay,
+        ]
+          .join(" ")
+          .toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [products, isFootwear, isWorkwear, isGloves, footwearSub, workwearSub, gloveSub, query]);
+  }, [
+    products,
+    isFootwear,
+    isWorkwear,
+    isGloves,
+    footwearSub,
+    workwearSub,
+    gloveSub,
+    query,
+    localizeProduct,
+  ]);
 
   return (
     <section id="collection-catalogue" aria-labelledby="filtered-skus-heading" className="space-y-4">
@@ -58,14 +81,14 @@ export function CollectionInteractiveCatalog({
           id="filtered-skus-heading"
           className="text-lg font-black uppercase tracking-tight text-zinc-950 sm:text-xl"
         >
-          WORKX® Certified Models ({filtered.length} of {products.length}{" "}
-          {products.length === 1 ? "SKU" : "SKUs"})
+          {ui.filter.certifiedModelsHeading} ({filtered.length} {ui.filter.of} {products.length}{" "}
+          {ui.filter.skus})
         </h2>
         <Link
           href="/#catalogue"
           className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#FF5500] hover:underline"
         >
-          ← Full 140-SKU Multi-Category Finder
+          {ui.filter.backFullFinder}
         </Link>
       </div>
 
@@ -74,16 +97,17 @@ export function CollectionInteractiveCatalog({
         <div className="rounded-xl border border-zinc-300 bg-white p-4 shadow-2xs">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
-              Strauss-Style Safety Shoe Finder — Filter by Protection &amp; Construction
+              {ui.filter.shoeFinderTitle}
             </span>
             <span className="text-xs text-zinc-500">
-              {FOOTWEAR_SUB_FILTERS.find((f) => f.id === footwearSub)?.summary}
+              {ui.filter.footwearSubs[footwearSub]?.summary}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {FOOTWEAR_SUB_FILTERS.map((sub) => {
               const active = footwearSub === sub.id;
               const count = products.filter((p) => sub.matches(p)).length;
+              const subCopy = ui.filter.footwearSubs[sub.id];
               return (
                 <button
                   key={sub.id}
@@ -99,7 +123,7 @@ export function CollectionInteractiveCatalog({
                       : "border-zinc-300 bg-zinc-50 text-zinc-800 hover:border-zinc-950 hover:bg-white"
                   }`}
                 >
-                  <span>{sub.label}</span>
+                  <span>{subCopy?.label ?? sub.label}</span>
                   <span
                     className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
                       active ? "bg-black/25 text-white" : "bg-white text-zinc-600"
@@ -119,16 +143,17 @@ export function CollectionInteractiveCatalog({
         <div className="rounded-xl border border-zinc-300 bg-white p-4 shadow-2xs">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
-              WORKX® Technical Workwear Collections — Filter by Garment Series
+              {ui.filter.workwearFinderTitle}
             </span>
             <span className="text-xs text-zinc-500">
-              {WORKWEAR_SUB_FILTERS.find((f) => f.id === workwearSub)?.summary}
+              {ui.filter.workwearSubs[workwearSub]?.summary}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {WORKWEAR_SUB_FILTERS.map((sub) => {
               const active = workwearSub === sub.id;
               const count = products.filter((p) => sub.matches(p)).length;
+              const subCopy = ui.filter.workwearSubs[sub.id];
               return (
                 <button
                   key={sub.id}
@@ -144,7 +169,7 @@ export function CollectionInteractiveCatalog({
                       : "border-zinc-300 bg-zinc-50 text-zinc-800 hover:border-zinc-950 hover:bg-white"
                   }`}
                 >
-                  <span>{sub.label}</span>
+                  <span>{subCopy?.label ?? sub.label}</span>
                   <span
                     className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
                       active ? "bg-black/25 text-white" : "bg-white text-zinc-600"
@@ -164,16 +189,17 @@ export function CollectionInteractiveCatalog({
         <div className="rounded-xl border border-zinc-300 bg-white p-4 shadow-2xs">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
-              WORKX® Working &amp; Safety Gloves — Filter by Coating &amp; Hazard Class
+              {ui.filter.gloveFinderTitle}
             </span>
             <span className="text-xs text-zinc-500">
-              {GLOVE_SUB_FILTERS.find((f) => f.id === gloveSub)?.summary}
+              {ui.filter.gloveSubs[gloveSub]?.summary}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {GLOVE_SUB_FILTERS.map((sub) => {
               const active = gloveSub === sub.id;
               const count = products.filter((p) => sub.matches(p)).length;
+              const subCopy = ui.filter.gloveSubs[sub.id];
               return (
                 <button
                   key={sub.id}
@@ -189,7 +215,7 @@ export function CollectionInteractiveCatalog({
                       : "border-zinc-300 bg-zinc-50 text-zinc-800 hover:border-zinc-950 hover:bg-white"
                   }`}
                 >
-                  <span>{sub.label}</span>
+                  <span>{subCopy?.label ?? sub.label}</span>
                   <span
                     className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
                       active ? "bg-black/25 text-white" : "bg-white text-zinc-600"
@@ -214,11 +240,14 @@ export function CollectionInteractiveCatalog({
               setQuery(e.target.value);
               setPage(1);
             }}
-            aria-label="Filter models in this collection"
-            placeholder="Quick filter by model code, upper/fabric, or feature..."
+            aria-label={ui.filter.quickFilterPlaceholder}
+            placeholder={ui.filter.quickFilterPlaceholder}
             className="w-full max-w-md rounded border border-zinc-300 bg-white px-3.5 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
           />
-          {(query.length > 0 || footwearSub !== "ALL" || workwearSub !== "ALL" || gloveSub !== "ALL") && (
+          {(query.length > 0 ||
+            footwearSub !== "ALL" ||
+            workwearSub !== "ALL" ||
+            gloveSub !== "ALL") && (
             <button
               type="button"
               onClick={() => {
@@ -230,7 +259,7 @@ export function CollectionInteractiveCatalog({
               }}
               className="text-xs font-bold text-[#FF5500] hover:underline"
             >
-              Clear filter
+              {ui.filter.clearFilter}
             </button>
           )}
         </div>

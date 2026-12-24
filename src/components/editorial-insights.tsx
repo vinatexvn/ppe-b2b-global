@@ -1,16 +1,18 @@
 "use client";
 
-import { findSku, type PpeCategory } from "@/data/ppe-schema";
+import { findSku, type PpeCategory, type PpeSku } from "@/data/ppe-schema";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   EDITORIAL_ARTICLES,
-  type EditorialArticle,
+  findEditorialArticleBySlug,
   type EditorialGalleryItem,
 } from "./brand-content";
-import { CATEGORY_META } from "./format";
+import { formatUom } from "./format";
+import { useLanguage } from "./i18n/language-context";
 import { ScrollReveal } from "./mascot-motion";
 import { useRfq } from "./rfq-context";
+import { CATEGORY_SLUG_BY_KEY, findStandardSeoBySlug } from "./seo";
 
 /**
  * Interactive 4-Photo Studio Gallery Viewer used on /insights/[slug] and inside the quick-reader modal.
@@ -22,6 +24,7 @@ export function InsightArticleGallery({
   readonly gallery: readonly EditorialGalleryItem[];
   readonly title: string;
 }) {
+  const { ui } = useLanguage();
   const [activeIdx, setActiveIdx] = useState(0);
   const current = gallery[activeIdx] ?? gallery[0];
 
@@ -44,12 +47,12 @@ export function InsightArticleGallery({
           <span className="inline-flex items-center gap-2 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#FF5500]" />
             <span>
-              PLATE {String(activeIdx + 1).padStart(2, "0")}/{String(gallery.length).padStart(2, "0")} ·{" "}
-              {current.locationTag}
+              {ui.insights.plateWord} {String(activeIdx + 1).padStart(2, "0")}/
+              {String(gallery.length).padStart(2, "0")} · {current.locationTag}
             </span>
           </span>
           <span className="font-mono text-[10px] text-zinc-400">
-            STUDIO-MASTERED 1440×900 · VTGS ARCHIVE
+            {ui.insights.studioArchiveTag}
           </span>
         </div>
         <p className="border-t border-zinc-800/80 bg-[#0B0D11] px-4 py-2.5 text-xs leading-relaxed text-zinc-300">
@@ -60,7 +63,7 @@ export function InsightArticleGallery({
       {gallery.length > 1 && (
         <div
           role="tablist"
-          aria-label={`Photo gallery for ${title}`}
+          aria-label={title}
           className="grid grid-cols-4 gap-2 sm:gap-3"
         >
           {gallery.map((item, idx) => {
@@ -118,6 +121,7 @@ export function InsightRfqActionDock({
   readonly categorySlug: string;
 }) {
   const { openDrawer, addLine } = useRfq();
+  const { ui } = useLanguage();
 
   const handleLoadProgramSkus = () => {
     if (relatedSkus && relatedSkus.length > 0) {
@@ -136,15 +140,13 @@ export function InsightRfqActionDock({
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
         <div className="max-w-2xl space-y-2">
           <p className="font-mono text-[11px] font-extrabold uppercase tracking-widest text-[#FF5500]">
-            DIRECT FACTORY B2B RFQ · MOQ: 300PCS PER SKU
+            {ui.insights.dockEyebrow}
           </p>
           <h3 className="text-xl font-black tracking-tight text-white sm:text-2xl">
-            Ready to Source Certified WORKX® PPE or Commission a 7-Day OEM Counter-Sample?
+            {ui.insights.dockHeading}
           </h3>
           <p className="text-xs leading-relaxed text-zinc-300 sm:text-sm">
-            Connect directly with the VINATEX VN (VTGS) export merchandising desk in Ho Chi Minh
-            City for physical QR-coded TH- swatch hangers, FOB / CIF / DDP Cat Lai (VNCLI) shipping
-            quotes, and EVFTA EUR.1 / Japan VJEPA origin documentation.
+            {ui.insights.dockBody}
           </p>
         </div>
 
@@ -156,8 +158,8 @@ export function InsightRfqActionDock({
           >
             <span>
               {relatedSkus && relatedSkus.length > 0
-                ? `Quote Featured SKUs (MOQ: 300pcs)`
-                : "Open Official B2B RFQ Drawer"}
+                ? ui.insights.quoteFeaturedBtn
+                : ui.insights.openRfqDrawerBtn}
             </span>
             <span aria-hidden="true">→</span>
           </button>
@@ -166,7 +168,9 @@ export function InsightRfqActionDock({
             href={`/categories/${categorySlug}`}
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 font-mono text-xs font-bold text-zinc-200 transition hover:border-white hover:text-white"
           >
-            <span>Browse {categoryLabel}</span>
+            <span>
+              {ui.insights.browseCategoryPrefix} {categoryLabel}
+            </span>
           </Link>
         </div>
       </div>
@@ -181,27 +185,30 @@ interface EditorialInsightsSectionProps {
 
 /**
  * MASCOT Workwear-style "Factory Engineering Programs, Trade Exhibitions & B2B SEO Content" magazine section.
- * Showcases all 6 flagship articles with studio-retouched VTGS factory & ASIAFAS 2026 photography,
- * multi-photo filmstrip previews, interactive quick-reader modal, and crawlable /insights/[slug] SEO links.
  */
 export function EditorialInsightsSection({
   onFilterDivision,
   onOpenRfq,
 }: EditorialInsightsSectionProps) {
-  const [activeArticle, setActiveArticle] = useState<EditorialArticle | null>(null);
+  const { ui, categoryMeta, localizeArticle } = useLanguage();
+  const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
   const [featuredPhotoIdx, setFeaturedPhotoIdx] = useState(0);
 
   useEffect(() => {
-    if (!activeArticle) return;
+    if (!activeArticleId) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveArticle(null);
+      if (e.key === "Escape") setActiveArticleId(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeArticle]);
+  }, [activeArticleId]);
 
-  const featured = EDITORIAL_ARTICLES[0];
-  const secondary = EDITORIAL_ARTICLES.slice(1);
+  const localizedArticles = EDITORIAL_ARTICLES.map((a) => localizeArticle(a));
+  const featured = localizedArticles[0];
+  const secondary = localizedArticles.slice(1);
+  const activeArticle = activeArticleId
+    ? localizedArticles.find((a) => a.id === activeArticleId) ?? null
+    : null;
 
   if (!featured) return null;
 
@@ -218,13 +225,13 @@ export function EditorialInsightsSection({
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
-                06 · VTGS Factory Engineering, Trade Exhibitions &amp; B2B PPE Programs
+                {ui.insights.sectionEyebrow}
               </p>
               <h2
                 id="editorial-insights-heading"
                 className="mt-1 text-2xl font-black uppercase tracking-tight text-zinc-950 sm:text-3xl"
               >
-                Inside Our Automated Plant &amp; Global B2B PPE Insights (6 Programs)
+                {ui.insights.sectionHeading}
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -232,7 +239,7 @@ export function EditorialInsightsSection({
                 href="/insights"
                 className="inline-flex items-center gap-2 rounded-lg border border-zinc-900 bg-zinc-950 px-4 py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider text-white transition hover:border-[#FF5500] hover:bg-[#FF5500]"
               >
-                <span>View All 6 SEO Reports Hub</span>
+                <span>{ui.insights.viewAllHubBtn}</span>
                 <span aria-hidden="true">→</span>
               </Link>
             </div>
@@ -247,7 +254,7 @@ export function EditorialInsightsSection({
                 <div className="relative overflow-hidden">
                   <Link
                     href={`/insights/${featured.id}`}
-                    aria-label={`Read full engineering report: ${featured.title}`}
+                    aria-label={featured.title}
                     className="block aspect-16/10 w-full overflow-hidden"
                   >
                     <img
@@ -261,7 +268,8 @@ export function EditorialInsightsSection({
                     />
                   </Link>
                   <span className="pointer-events-none absolute top-3.5 left-3.5 rounded-xs bg-[#FF5500] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                    {featured.programCode} · {featured.gallery.length} STUDIO PHOTOS
+                    {featured.programCode} · {featured.gallery.length}{" "}
+                    {ui.insights.studioPhotosWord}
                   </span>
                   <span className="pointer-events-none absolute right-3.5 bottom-3.5 rounded bg-zinc-950/85 px-2.5 py-1 font-mono text-[10px] font-bold text-zinc-200 backdrop-blur-xs">
                     {activeFeaturedPhoto.locationTag}
@@ -277,7 +285,7 @@ export function EditorialInsightsSection({
                         key={photo.url}
                         type="button"
                         onClick={() => setFeaturedPhotoIdx(idx)}
-                        aria-label={`Preview factory photo ${idx + 1}: ${photo.locationTag}`}
+                        aria-label={`${idx + 1}: ${photo.locationTag}`}
                         className={`overflow-hidden rounded border transition ${
                           selected
                             ? "border-[#FF5500] ring-1 ring-[#FF5500]"
@@ -350,15 +358,15 @@ export function EditorialInsightsSection({
                     href={`/insights/${featured.id}`}
                     className="inline-flex items-center gap-2 rounded bg-[#FF5500] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-500"
                   >
-                    <span>Read Full Report</span>
+                    <span>{ui.insights.readFullReportBtn}</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                   <button
                     type="button"
-                    onClick={() => setActiveArticle(featured)}
+                    onClick={() => setActiveArticleId(featured.id)}
                     className="rounded border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 font-mono text-[11px] font-bold text-zinc-200 transition hover:border-white hover:text-white"
                   >
-                    Quick Gallery ({featured.gallery.length})
+                    {ui.insights.quickGalleryBtn} ({featured.gallery.length})
                   </button>
                 </div>
               </div>
@@ -375,7 +383,7 @@ export function EditorialInsightsSection({
                   <div className="h-0.5 w-full origin-left scale-x-0 bg-[#FF5500] transition-transform duration-300 group-hover:scale-x-100" />
                   <Link
                     href={`/insights/${article.id}`}
-                    aria-label={`Read report: ${article.title}`}
+                    aria-label={article.title}
                     className="relative block aspect-16/10 w-full overflow-hidden bg-zinc-900 focus:outline-none"
                   >
                     <img
@@ -391,7 +399,7 @@ export function EditorialInsightsSection({
                       {article.programCode}
                     </span>
                     <span className="absolute right-2.5 bottom-2.5 rounded bg-[#FF5500] px-2 py-0.5 font-mono text-[10px] font-extrabold text-white shadow-xs">
-                      {article.gallery.length} PHOTOS
+                      {article.gallery.length} {ui.insights.photosWord}
                     </span>
                   </Link>
 
@@ -401,8 +409,8 @@ export function EditorialInsightsSection({
                       <button
                         key={g.url}
                         type="button"
-                        onClick={() => setActiveArticle(article)}
-                        aria-label={`Inspect photo gallery for ${article.title}`}
+                        onClick={() => setActiveArticleId(article.id)}
+                        aria-label={article.title}
                         className="overflow-hidden rounded-xs opacity-85 transition hover:opacity-100"
                       >
                         <img
@@ -441,23 +449,23 @@ export function EditorialInsightsSection({
                     href={`/insights/${article.id}`}
                     className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#FF5500] transition group-hover:translate-x-0.5 hover:text-zinc-950"
                   >
-                    <span>Full Article</span>
+                    <span>{ui.insights.fullArticleBtn}</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => setActiveArticle(article)}
+                      onClick={() => setActiveArticleId(article.id)}
                       className="font-mono text-[10px] font-bold text-zinc-600 hover:text-[#FF5500] hover:underline"
                     >
-                      Quick View
+                      {ui.insights.quickViewBtn}
                     </button>
                     <button
                       type="button"
                       onClick={() => onFilterDivision(article.targetCategory)}
                       className="font-mono text-[10px] font-bold text-zinc-500 hover:text-zinc-950 hover:underline"
                     >
-                      {CATEGORY_META[article.targetCategory].shortLabel}
+                      {categoryMeta[article.targetCategory].shortLabel}
                     </button>
                   </div>
                 </div>
@@ -470,20 +478,18 @@ export function EditorialInsightsSection({
             <div className="flex h-full flex-col justify-between rounded-xl border-2 border-zinc-900 bg-[#0B0D11] p-6 text-white shadow-md">
               <div className="space-y-3">
                 <span className="inline-block rounded-xs bg-[#FF5500] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
-                  VTGS PLANT · DISTRICT 12, HCMC
+                  {ui.insights.auditCardBadge}
                 </span>
                 <h3 className="text-xl font-black leading-snug text-white">
-                  Schedule a Factory Audit or Request Your 7-Day WORKX® Counter-Sample
+                  {ui.insights.auditCardHeading}
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-300">
-                  All 6 technical programs above operate under one roof at VINATEX VN CO., LTD.
-                  (1622/1A3 Do Muoi, District 12, Ho Chi Minh City)—22 km from Cat Lai Port (VNCLI).
+                  {ui.insights.auditCardBody}
                 </p>
                 <ul className="space-y-1.5 border-t border-zinc-800 pt-3 font-mono text-[11px] text-zinc-300">
-                  <li>· Unified MOQ: 300pcs / SKU (Mixed Sizes)</li>
-                  <li>· 100% Hashima Conveyor Needle Detection</li>
-                  <li>· 32 TH- Functional Fabrics &amp; 111 WORKX® SKUs</li>
-                  <li>· EUR.1 (EU) · VJEPA (JP) · Form B (US)</li>
+                  {ui.insights.auditBullets.map((b) => (
+                    <li key={b}>· {b}</li>
+                  ))}
                 </ul>
               </div>
 
@@ -493,13 +499,13 @@ export function EditorialInsightsSection({
                   onClick={onOpenRfq}
                   className="w-full rounded-lg bg-[#FF5500] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-500"
                 >
-                  Request Official B2B Quotation →
+                  {ui.insights.requestOfficialQuoteBtn}
                 </button>
                 <Link
                   href="/insights"
                   className="block w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-center font-mono text-[11px] font-bold text-zinc-200 transition hover:border-white hover:text-white"
                 >
-                  Open All 6 SEO Articles &amp; Photo Archives
+                  {ui.insights.openAllArticlesBtn}
                 </Link>
               </div>
             </div>
@@ -515,7 +521,7 @@ export function EditorialInsightsSection({
           aria-label={activeArticle.title}
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-950/80 p-3 backdrop-blur-xs sm:p-6 lg:p-10"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveArticle(null);
+            if (e.target === e.currentTarget) setActiveArticleId(null);
           }}
         >
           <div className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl">
@@ -530,7 +536,7 @@ export function EditorialInsightsSection({
               </div>
               <button
                 type="button"
-                onClick={() => setActiveArticle(null)}
+                onClick={() => setActiveArticleId(null)}
                 aria-label="Close article"
                 className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1 text-sm font-bold text-zinc-300 hover:bg-zinc-800 hover:text-white"
               >
@@ -567,7 +573,7 @@ export function EditorialInsightsSection({
 
               <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4">
                 <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">
-                  KEY B2B PROCUREMENT HIGHLIGHTS
+                  {ui.insights.modalHighlightsHeading}
                 </p>
                 <ul className="mt-2 space-y-1.5 text-xs font-semibold text-zinc-800">
                   {activeArticle.highlights.map((h) => (
@@ -594,23 +600,23 @@ export function EditorialInsightsSection({
                 <div className="flex flex-wrap items-center gap-2.5">
                   <Link
                     href={`/insights/${activeArticle.id}`}
-                    onClick={() => setActiveArticle(null)}
+                    onClick={() => setActiveArticleId(null)}
                     className="inline-flex items-center gap-2 rounded-lg bg-[#FF5500] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-orange-500"
                   >
-                    <span>Open Dedicated Article URL</span>
+                    <span>{ui.insights.openDedicatedUrlBtn}</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                   <button
                     type="button"
                     onClick={() => {
                       const cat = activeArticle.targetCategory;
-                      setActiveArticle(null);
+                      setActiveArticleId(null);
                       onFilterDivision(cat);
                     }}
                     className="inline-flex items-center gap-2 rounded-lg bg-zinc-950 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-zinc-800"
                   >
                     <span>
-                      {CATEGORY_META[activeArticle.targetCategory].shortLabel} (MOQ: 300pcs)
+                      {categoryMeta[activeArticle.targetCategory].shortLabel} (MOQ: 300pcs)
                     </span>
                   </button>
                 </div>
@@ -618,12 +624,12 @@ export function EditorialInsightsSection({
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveArticle(null);
+                    setActiveArticleId(null);
                     onOpenRfq();
                   }}
                   className="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-xs font-bold text-zinc-800 transition hover:border-zinc-950"
                 >
-                  Request Official B2B Quotation
+                  {ui.insights.requestOfficialQuoteBtn}
                 </button>
               </div>
             </div>
@@ -631,5 +637,517 @@ export function EditorialInsightsSection({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Client-localized inner view for /insights hub page so switching languages translates all 6 articles live.
+ */
+export function InsightsHubClient() {
+  const { ui, categoryMeta, localizeArticle } = useLanguage();
+  const articles = EDITORIAL_ARTICLES.map((a) => localizeArticle(a));
+  const totalPhotos = EDITORIAL_ARTICLES.reduce((acc, a) => acc + a.gallery.length, 0);
+
+  return (
+    <>
+      {/* Industrial Hero Header */}
+      <section className="border-b border-zinc-800 bg-[#0B0D11] py-12 text-white sm:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-4 font-mono text-xs text-zinc-400">
+            <ol className="flex flex-wrap items-center gap-2">
+              <li>
+                <Link href="/" className="transition hover:text-[#FF5500]">
+                  {ui.nav.homeBreadcrumb}
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-zinc-600">
+                /
+              </li>
+              <li className="font-bold text-white">{ui.insights.hubBreadcrumb}</li>
+            </ol>
+          </nav>
+
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="space-y-3 lg:col-span-8">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
+                {ui.insights.hubEyebrow}
+              </p>
+              <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">
+                {ui.insights.hubHeading}
+              </h1>
+              <p className="max-w-3xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+                {ui.insights.hubLead}
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-3 gap-3 rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 font-mono lg:col-span-4">
+              <div>
+                <dt className="text-[10px] font-bold uppercase text-zinc-400">
+                  {ui.insights.statPrograms}
+                </dt>
+                <dd className="mt-1 text-xl font-black text-white">{articles.length}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-bold uppercase text-zinc-400">
+                  {ui.insights.statPhotos}
+                </dt>
+                <dd className="mt-1 text-xl font-black text-[#FF5500]">{totalPhotos}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-bold uppercase text-zinc-400">
+                  {ui.insights.statMoq}
+                </dt>
+                <dd className="mt-1 text-sm font-black text-emerald-400 sm:text-base">300pcs</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* 6 Comprehensive Multi-Photo B2B Program Articles */}
+      <section className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
+        <div className="space-y-8">
+          {articles.map((article) => {
+            const catMeta = categoryMeta[article.targetCategory];
+            const catSlug = CATEGORY_SLUG_BY_KEY[article.targetCategory];
+            return (
+              <article
+                key={article.id}
+                className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs transition hover:border-zinc-900 hover:shadow-xl"
+              >
+                <div className="grid lg:grid-cols-12">
+                  {/* Left: Hero Studio Photo + 4-Plate Strip */}
+                  <div className="flex flex-col justify-between bg-[#0B0D11] lg:col-span-6">
+                    <Link
+                      href={`/insights/${article.id}`}
+                      className="relative block aspect-16/10 w-full overflow-hidden"
+                    >
+                      <img
+                        src={article.image}
+                        alt={article.imageAlt}
+                        width={1440}
+                        height={900}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-103"
+                      />
+                      <span className="absolute top-3 left-3 rounded-xs bg-[#FF5500] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
+                        {article.programCode}
+                      </span>
+                    </Link>
+
+                    <div className="grid grid-cols-4 gap-1.5 border-t border-zinc-800 p-2.5">
+                      {article.gallery.map((g, gIdx) => (
+                        <Link
+                          key={g.url}
+                          href={`/insights/${article.id}`}
+                          aria-label={`${article.title} — ${ui.insights.plateWord} ${gIdx + 1}`}
+                          className="overflow-hidden rounded border border-zinc-800 transition hover:border-[#FF5500]"
+                        >
+                          <img
+                            src={g.url}
+                            alt={g.alt}
+                            width={320}
+                            height={200}
+                            loading="lazy"
+                            decoding="async"
+                            className="aspect-16/10 w-full object-cover"
+                          />
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Right: Executive Summary, Telemetry Metrics & Internal SEO Links */}
+                  <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-zinc-500">
+                        <span>{article.dateLabel}</span>
+                        <span>{article.readTime}</span>
+                      </div>
+
+                      <h2 className="text-xl font-black leading-snug tracking-tight text-zinc-950 transition group-hover:text-[#FF5500] sm:text-2xl">
+                        <Link href={`/insights/${article.id}`}>{article.title}</Link>
+                      </h2>
+
+                      <p className="text-sm leading-relaxed text-zinc-600">{article.excerpt}</p>
+
+                      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {article.specMetrics.map((m) => (
+                          <div
+                            key={m.label}
+                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2"
+                          >
+                            <dt className="font-mono text-[9px] font-bold uppercase text-zinc-500">
+                              {m.label}
+                            </dt>
+                            <dd className="mt-0.5 font-mono text-[11px] font-extrabold text-zinc-950">
+                              {m.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+
+                      <ul className="space-y-1.5 border-t border-zinc-100 pt-3 text-xs text-zinc-700">
+                        {article.highlights.map((h) => (
+                          <li key={h} className="flex items-start gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#FF5500]"
+                            />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
+                      <Link
+                        href={`/insights/${article.id}`}
+                        className="inline-flex items-center gap-2 rounded-lg bg-zinc-950 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-[#FF5500]"
+                      >
+                        <span>{ui.insights.readFullReportBtn}</span>
+                        <span aria-hidden="true">→</span>
+                      </Link>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/categories/${catSlug}`}
+                          className="rounded border border-zinc-300 bg-zinc-50 px-2.5 py-1.5 font-mono text-[11px] font-bold text-zinc-700 transition hover:border-zinc-950 hover:text-zinc-950"
+                        >
+                          {catMeta.shortLabel}
+                        </Link>
+                        {article.relatedSkus.slice(0, 2).map((sku) => (
+                          <Link
+                            key={sku}
+                            href={`/products/${encodeURIComponent(sku)}`}
+                            className="rounded border border-zinc-200 px-2 py-1.5 font-mono text-[11px] font-semibold text-zinc-600 transition hover:border-[#FF5500] hover:text-[#FF5500]"
+                          >
+                            {sku}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <InsightRfqActionDock
+          categoryLabel={`140 WORKX® ${ui.filter.skus}`}
+          categorySlug="protective-clothing"
+        />
+      </section>
+    </>
+  );
+}
+
+/**
+ * Client-localized inner view for /insights/[slug] detail page so switching languages translates the full article live.
+ */
+export function InsightDetailClient({ slug }: { readonly slug: string }) {
+  const { ui, categoryMeta, localizeArticle, localizeProduct } = useLanguage();
+  const baseArticle = findEditorialArticleBySlug(slug);
+  if (!baseArticle) return null;
+
+  const article = localizeArticle(baseArticle);
+  const catMeta = categoryMeta[article.targetCategory];
+  const catSlug = CATEGORY_SLUG_BY_KEY[article.targetCategory];
+
+  const relatedProducts: PpeSku[] = article.relatedSkus
+    .map((code) => findSku(code))
+    .filter((item): item is PpeSku => item !== undefined);
+
+  const relatedStandards = article.relatedStandardSlugs
+    .map((s) => findStandardSeoBySlug(s))
+    .filter((s): s is NonNullable<typeof s> => s !== undefined);
+
+  const otherArticles = EDITORIAL_ARTICLES.filter((a) => a.id !== article.id).map((a) =>
+    localizeArticle(a),
+  );
+
+  return (
+    <>
+      {/* Article Dark Engineering Header */}
+      <header className="border-b border-zinc-800 bg-[#0B0D11] py-10 text-white sm:py-14">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-4 font-mono text-xs text-zinc-400">
+            <ol className="flex flex-wrap items-center gap-2">
+              <li>
+                <Link href="/" className="transition hover:text-[#FF5500]">
+                  {ui.nav.homeBreadcrumb}
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-zinc-600">
+                /
+              </li>
+              <li>
+                <Link href="/insights" className="transition hover:text-[#FF5500]">
+                  {ui.insights.hubBreadcrumb}
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-zinc-600">
+                /
+              </li>
+              <li className="font-bold text-zinc-200">{article.programCode}</li>
+            </ol>
+          </nav>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="rounded-xs bg-[#FF5500] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
+              {article.programCode}
+            </span>
+            <span className="rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-zinc-300">
+              {article.badge}
+            </span>
+            <span className="font-mono text-xs text-zinc-400">
+              {article.dateLabel} · {article.readTime}
+            </span>
+          </div>
+
+          <h1 className="mt-4 text-2xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+            {article.title}
+          </h1>
+
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+            {article.excerpt}
+          </p>
+
+          {/* 4-Column Engineering Telemetry Strip */}
+          <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {article.specMetrics.map((metric) => (
+              <div
+                key={metric.label}
+                className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-3.5 py-3"
+              >
+                <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                  {metric.label}
+                </dt>
+                <dd className="mt-1 font-mono text-xs font-extrabold text-white sm:text-sm">
+                  {metric.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </header>
+
+      {/* Main Article Body + Sidebar */}
+      <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
+        {/* Interactive 4-Photo Studio Factory & Exhibition Gallery */}
+        <section aria-label={article.title}>
+          <InsightArticleGallery gallery={article.gallery} title={article.title} />
+        </section>
+
+        {/* Executive B2B Procurement Summary Box */}
+        <section className="rounded-2xl border border-orange-200 bg-white p-6 shadow-2xs sm:p-8">
+          <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
+            {ui.insights.takeawaysHeading}
+          </p>
+          <ul className="mt-3 grid gap-2.5 text-sm font-semibold text-zinc-800 sm:grid-cols-2">
+            {article.highlights.map((item) => (
+              <li key={item} className="flex items-start gap-2.5">
+                <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 bg-[#FF5500]" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Editorial H2 Sections Paired with Inline Crawl-Indexed Studio Photo Plates */}
+        <article className="space-y-10 rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xs sm:p-10">
+          {article.sections.map((section, idx) => {
+            const inlinePhoto = article.gallery[idx + 1];
+            return (
+              <section key={section.heading} className="space-y-4">
+                <div className="flex items-center gap-2 font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#FF5500]">
+                  <span>
+                    {ui.insights.sectionWord} 0{idx + 1}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{ui.insights.technicalReportTag}</span>
+                </div>
+                <h2 className="text-xl font-black tracking-tight text-zinc-950 sm:text-2xl">
+                  {section.heading}
+                </h2>
+                <div className="space-y-3.5 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                  {section.paragraphs.map((para, pIdx) => (
+                    <p key={pIdx}>{para}</p>
+                  ))}
+                </div>
+
+                {inlinePhoto && (
+                  <figure className="mt-5 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950">
+                    <img
+                      src={inlinePhoto.url}
+                      alt={inlinePhoto.alt}
+                      width={1440}
+                      height={900}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-16/10 w-full object-cover"
+                    />
+                    <figcaption className="flex flex-col gap-1 border-t border-zinc-800 bg-[#0F1218] px-4 py-3 text-xs text-zinc-300 sm:flex-row sm:items-center sm:justify-between">
+                      <span>{inlinePhoto.caption}</span>
+                      <span className="shrink-0 font-mono text-[10px] font-bold text-[#FF5500]">
+                        {inlinePhoto.locationTag}
+                      </span>
+                    </figcaption>
+                  </figure>
+                )}
+              </section>
+            );
+          })}
+
+          {/* Internal SEO Links: Compliance Standards & Division Hub */}
+          <div className="border-t border-zinc-200 pt-6">
+            <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-500">
+              {ui.insights.relatedStandardsDivisions}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              <Link
+                href={`/categories/${catSlug}`}
+                className="rounded-lg bg-zinc-950 px-3.5 py-2 font-mono text-xs font-bold text-white transition hover:bg-[#FF5500]"
+              >
+                {catMeta.label}{" "}
+                {ui.insights.divisionSuffix ? `${ui.insights.divisionSuffix} ` : ""}→
+              </Link>
+              {relatedStandards.map((std) => (
+                <Link
+                  key={std.slug}
+                  href={`/standards/${std.slug}`}
+                  className="rounded-lg border border-zinc-300 bg-zinc-50 px-3.5 py-2 font-mono text-xs font-bold text-zinc-800 transition hover:border-[#FF5500] hover:text-[#FF5500]"
+                >
+                  {std.codeLabel} {ui.insights.complianceHubSuffix} →
+                </Link>
+              ))}
+            </div>
+          </div>
+        </article>
+
+        {/* Related Studio-Certified WORKX® SKUs (MOQ: 300pcs, Zero Price Exposure) */}
+        {relatedProducts.length > 0 && (
+          <section aria-labelledby="related-skus-heading" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
+                  {ui.insights.featuredModelsEyebrow}
+                </p>
+                <h2
+                  id="related-skus-heading"
+                  className="text-xl font-black uppercase tracking-tight text-zinc-950 sm:text-2xl"
+                >
+                  {ui.insights.featuredModelsHeading}
+                </h2>
+              </div>
+              <Link
+                href={`/categories/${catSlug}`}
+                className="font-mono text-xs font-bold text-zinc-700 hover:text-[#FF5500] hover:underline"
+              >
+                {ui.insights.viewAllPrefix} {catMeta.label} →
+              </Link>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              {relatedProducts.map((product) => {
+                const loc = localizeProduct(product);
+                return (
+                  <Link
+                    key={product.sku}
+                    href={`/products/${encodeURIComponent(product.sku)}`}
+                    className="group flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs transition hover:-translate-y-0.5 hover:border-zinc-950 hover:shadow-lg"
+                  >
+                    <div>
+                      <div className="aspect-square w-full overflow-hidden rounded-lg bg-zinc-50 p-2">
+                        <img
+                          src={product.images[0].url}
+                          alt={loc.name}
+                          width={600}
+                          height={600}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <p className="mt-3 font-mono text-xs font-extrabold text-[#FF5500]">
+                        {product.sku}
+                      </p>
+                      <h3 className="mt-1 line-clamp-2 text-sm font-black text-zinc-950 group-hover:text-[#FF5500]">
+                        {loc.name}
+                      </h3>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 font-mono text-[11px] font-bold text-zinc-700">
+                      <span>
+                        MOQ: {product.moq}
+                        {formatUom(product.uom, product.moq)}
+                      </span>
+                      <span className="text-[#FF5500]">{ui.insights.specPdfShort}</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Direct Factory B2B RFQ CTA */}
+        <InsightRfqActionDock
+          relatedSkus={article.relatedSkus}
+          categoryLabel={catMeta.label}
+          categorySlug={catSlug}
+        />
+
+        {/* Cross-Links to Other 5 Factory & Exhibition SEO Reports */}
+        <section aria-labelledby="more-programs-heading" className="space-y-4 pt-2">
+          <div className="flex items-center justify-between">
+            <h2
+              id="more-programs-heading"
+              className="text-lg font-black uppercase tracking-tight text-zinc-950 sm:text-xl"
+            >
+              {ui.insights.moreProgramsHeading}
+            </h2>
+            <Link
+              href="/insights"
+              className="font-mono text-xs font-bold text-[#FF5500] hover:underline"
+            >
+              {ui.insights.allProgramsLink}
+            </Link>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {otherArticles.map((other) => (
+              <Link
+                key={other.id}
+                href={`/insights/${other.id}`}
+                className="group overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xs transition hover:border-zinc-950 hover:shadow-md"
+              >
+                <div className="aspect-16/10 w-full overflow-hidden bg-zinc-900">
+                  <img
+                    src={other.image}
+                    alt={other.imageAlt}
+                    width={720}
+                    height={450}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-4">
+                  <p className="font-mono text-[10px] font-extrabold uppercase text-[#FF5500]">
+                    {other.programCode} · {other.gallery.length} {ui.insights.photosWord}
+                  </p>
+                  <h3 className="mt-1 line-clamp-2 text-sm font-black text-zinc-950 group-hover:text-[#FF5500]">
+                    {other.title}
+                  </h3>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
   );
 }

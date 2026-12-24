@@ -10,11 +10,11 @@ import {
   type WorkwearSubFilterId,
 } from "./brand-content";
 import {
-  CATEGORY_META,
   CERT_FILTER_OPTIONS,
   skuMatchesCertFilter,
   type CertFilterId,
 } from "./format";
+import { useLanguage } from "./i18n/language-context";
 
 export type CatalogueSortId =
   | "featured"
@@ -79,6 +79,8 @@ export function CertificationFilterBar({
   onToggleShowAll,
   onReset,
 }: CertificationFilterBarProps) {
+  const { ui, categoryMeta } = useLanguage();
+
   const hasActiveFilters =
     selectedCert !== "ALL" ||
     selectedCategory !== "ALL" ||
@@ -95,7 +97,7 @@ export function CertificationFilterBar({
   return (
     <section
       id="certifications"
-      aria-label="WORKX product finder, category tabs, certification filters, and search"
+      aria-label={ui.filter.consoleTitle}
       className="overflow-hidden rounded-xl border border-zinc-300/90 bg-white shadow-sm"
     >
       {/* Top Industrial Console Bar */}
@@ -103,11 +105,11 @@ export function CertificationFilterBar({
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-xs bg-[#FF5500]" />
           <span className="font-mono text-xs font-extrabold uppercase tracking-wider">
-            WORKX® Technical Product &amp; Safety Finder
+            {ui.filter.consoleTitle}
           </span>
         </div>
         <span className="font-mono text-[11px] text-zinc-400">
-          {catalogue.length} Certified Export SKUs · MOQ: 300pcs (Mix Sizes &amp; Colours)
+          {catalogue.length} {ui.filter.consoleSub}
         </span>
       </div>
 
@@ -121,7 +123,7 @@ export function CertificationFilterBar({
           >
             {CATEGORIES.map((cat) => {
               const active = selectedCategory === cat;
-              const label = cat === "ALL" ? "Show all" : CATEGORY_META[cat].label;
+              const label = cat === "ALL" ? ui.filter.showAll : categoryMeta[cat].label;
               const count =
                 cat === "ALL"
                   ? catalogue.length
@@ -161,20 +163,21 @@ export function CertificationFilterBar({
           <div className="mt-4 rounded-lg border border-orange-200/90 bg-orange-50/45 p-3.5">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-900">
-                Safety Shoe Finder — Protection Class, Dielectric &amp; Build (EN ISO 20345)
+                {ui.filter.shoeFinderTitle}
               </span>
               <span className="text-[11px] text-zinc-600">
-                {FOOTWEAR_SUB_FILTERS.find((f) => f.id === footwearSub)?.summary}
+                {ui.filter.footwearSubs[footwearSub]?.summary}
               </span>
             </div>
             <div
               role="group"
-              aria-label="Safety footwear technical sub-filters"
+              aria-label={ui.filter.shoeFinderTitle}
               className="flex flex-wrap gap-1.5"
             >
               {FOOTWEAR_SUB_FILTERS.map((sub) => {
                 const active = footwearSub === sub.id;
                 const count = catalogue.filter((p) => sub.matches(p)).length;
+                const subCopy = ui.filter.footwearSubs[sub.id];
                 return (
                   <button
                     key={sub.id}
@@ -187,7 +190,7 @@ export function CertificationFilterBar({
                         : "border-zinc-300 bg-white text-zinc-800 hover:border-zinc-900"
                     }`}
                   >
-                    <span>{sub.label}</span>
+                    <span>{subCopy?.label ?? sub.label}</span>
                     <span
                       className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
                         active ? "bg-black/25 text-white" : "bg-zinc-100 text-zinc-600"
@@ -207,20 +210,21 @@ export function CertificationFilterBar({
           <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3.5">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-900">
-                WORKX® Workwear Collection Series — Direct VTGS Factory Lines
+                {ui.filter.workwearFinderTitle}
               </span>
               <span className="text-[11px] text-zinc-600">
-                {WORKWEAR_SUB_FILTERS.find((f) => f.id === workwearSub)?.summary}
+                {ui.filter.workwearSubs[workwearSub]?.summary}
               </span>
             </div>
             <div
               role="group"
-              aria-label="Protective workwear series sub-filters"
+              aria-label={ui.filter.workwearFinderTitle}
               className="flex flex-wrap gap-1.5"
             >
               {WORKWEAR_SUB_FILTERS.map((sub) => {
                 const active = workwearSub === sub.id;
                 const count = catalogue.filter((p) => sub.matches(p)).length;
+                const subCopy = ui.filter.workwearSubs[sub.id];
                 return (
                   <button
                     key={sub.id}
@@ -233,7 +237,7 @@ export function CertificationFilterBar({
                         : "border-zinc-300 bg-white text-zinc-800 hover:border-zinc-900"
                     }`}
                   >
-                    <span>{sub.label}</span>
+                    <span>{subCopy?.label ?? sub.label}</span>
                     <span
                       className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
                         active ? "bg-black/25 text-white" : "bg-zinc-100 text-zinc-600"
@@ -253,20 +257,21 @@ export function CertificationFilterBar({
           <div className="mt-4 rounded-lg border border-sky-200/90 bg-sky-50/45 p-3.5">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-900">
-                Safety Glove Finder — Cut HPPE, Nitrile/PU, Leather Welding &amp; Chemical (EN 388)
+                {ui.filter.gloveFinderTitle}
               </span>
               <span className="text-[11px] text-zinc-600">
-                {GLOVE_SUB_FILTERS.find((f) => f.id === gloveSub)?.summary}
+                {ui.filter.gloveSubs[gloveSub]?.summary}
               </span>
             </div>
             <div
               role="group"
-              aria-label="Safety gloves technical sub-filters"
+              aria-label={ui.filter.gloveFinderTitle}
               className="flex flex-wrap gap-1.5"
             >
               {GLOVE_SUB_FILTERS.map((sub) => {
                 const active = gloveSub === sub.id;
                 const count = catalogue.filter((p) => sub.matches(p)).length;
+                const subCopy = ui.filter.gloveSubs[sub.id];
                 return (
                   <button
                     key={sub.id}
@@ -279,7 +284,7 @@ export function CertificationFilterBar({
                         : "border-zinc-300 bg-white text-zinc-800 hover:border-zinc-900"
                     }`}
                   >
-                    <span>{sub.label}</span>
+                    <span>{subCopy?.label ?? sub.label}</span>
                     <span
                       className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
                         active ? "bg-black/25 text-white" : "bg-zinc-100 text-zinc-600"
@@ -299,7 +304,7 @@ export function CertificationFilterBar({
           <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row lg:max-w-2xl">
             <div className="relative min-w-0 flex-1">
               <label htmlFor="ppe-search-input" className="sr-only">
-                Search WORKX catalogue by SKU, model code, product name, fabric or safety standard
+                {ui.filter.searchPlaceholder}
               </label>
               <svg
                 aria-hidden="true"
@@ -318,14 +323,14 @@ export function CertificationFilterBar({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search SKU (ZM732, W-C66, TH-Y-FR1), standard (EN 20345, 10kV, ESD)..."
+                placeholder={ui.filter.searchPlaceholder}
                 className="w-full rounded border border-zinc-300 bg-zinc-50 py-2.5 pr-9 pl-10 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:bg-white focus:outline-none"
               />
               {searchQuery.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onSearchChange("")}
-                  aria-label="Clear search"
+                  aria-label={ui.filter.clearFilter}
                   className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-zinc-400 hover:text-zinc-800"
                 >
                   ×
@@ -335,7 +340,7 @@ export function CertificationFilterBar({
 
             <div className="shrink-0">
               <label htmlFor="catalogue-sort-select" className="sr-only">
-                Sort PPE products
+                {ui.filter.sortFeatured}
               </label>
               <select
                 id="catalogue-sort-select"
@@ -343,21 +348,22 @@ export function CertificationFilterBar({
                 onChange={(e) => onSortChange(e.target.value as CatalogueSortId)}
                 className="w-full rounded border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-xs font-bold text-zinc-800 focus:border-zinc-950 focus:bg-white focus:outline-none sm:w-auto"
               >
-                <option value="featured">Sort: Featured B2B</option>
-                <option value="lead_asc">Fastest Lead Time</option>
-                <option value="sku_asc">SKU Code (A → Z)</option>
-                <option value="name_asc">Product Name (A → Z)</option>
+                <option value="featured">{ui.filter.sortFeatured}</option>
+                <option value="lead_asc">{ui.filter.sortFastest}</option>
+                <option value="sku_asc">{ui.filter.sortSku}</option>
+                <option value="name_asc">{ui.filter.sortName}</option>
               </select>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs text-zinc-600 lg:justify-end">
             <span>
-              Viewing{" "}
+              {ui.filter.viewing}{" "}
               <strong className="font-mono text-zinc-950">
                 {rangeStart}–{rangeEnd}
               </strong>{" "}
-              of <strong className="font-mono text-zinc-950">{filteredCount}</strong> SKUs
+              {ui.filter.of} <strong className="font-mono text-zinc-950">{filteredCount}</strong>{" "}
+              {ui.filter.skus}
             </span>
 
             {filteredCount > pageSize && (
@@ -371,7 +377,9 @@ export function CertificationFilterBar({
                     : "border-zinc-300 bg-white text-zinc-800 hover:border-zinc-900"
                 }`}
               >
-                <span>{showAllItems ? `Paginate (${pageSize}/page)` : "Show all"}</span>
+                <span>
+                  {showAllItems ? `${ui.filter.paginatePerPage} (${pageSize})` : ui.filter.showAll}
+                </span>
                 <span
                   className={`rounded-sm px-1.5 py-0.2 font-mono text-[11px] ${
                     showAllItems ? "bg-[#FF5500] text-white" : "bg-zinc-100 text-zinc-800"
@@ -388,7 +396,7 @@ export function CertificationFilterBar({
                 onClick={onReset}
                 className="font-bold text-[#FF5500] underline-offset-2 hover:text-orange-700 hover:underline"
               >
-                Reset all
+                {ui.filter.resetAll}
               </button>
             )}
           </div>
@@ -398,17 +406,18 @@ export function CertificationFilterBar({
         <div className="mt-4 border-t border-zinc-100 pt-3.5">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-              Filter by International Compliance Standard
+              {ui.filter.stdFilterHeading}
             </span>
           </div>
 
           <div
             role="group"
-            aria-label="Filter by safety certification standard"
+            aria-label={ui.filter.stdFilterHeading}
             className="flex flex-wrap gap-1.5"
           >
             {CERT_FILTER_OPTIONS.map((opt) => {
               const active = selectedCert === opt.id;
+              const optCopy = ui.filter.certOptions[opt.id];
               const matchCount = catalogue.filter(
                 (p) =>
                   (selectedCategory === "ALL" || p.category === selectedCategory) &&
@@ -420,7 +429,7 @@ export function CertificationFilterBar({
                   key={opt.id}
                   type="button"
                   aria-pressed={active}
-                  title={opt.description}
+                  title={optCopy?.description ?? opt.description}
                   onClick={() => onSelectCert(opt.id)}
                   className={`inline-flex items-center gap-1.5 rounded-xs border px-2.5 py-1.5 text-xs font-bold transition ${
                     active
@@ -428,7 +437,7 @@ export function CertificationFilterBar({
                       : "border-zinc-300 bg-white text-zinc-800 hover:border-zinc-900 hover:bg-zinc-50"
                   }`}
                 >
-                  <span className="font-mono">{opt.label}</span>
+                  <span className="font-mono">{optCopy?.label ?? opt.label}</span>
                   <span
                     className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
                       active ? "bg-black/25 text-white" : "bg-zinc-100 text-zinc-600"

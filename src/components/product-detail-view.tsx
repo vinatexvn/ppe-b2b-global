@@ -1,19 +1,56 @@
 "use client";
 
-import type { PpeSku } from "@/data/ppe-schema";
+import { findSku, type PpeSku } from "@/data/ppe-schema";
 import { validateLineQuantity, validateMoq } from "@/lib/rfq/pricing";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getSkuTechnicalBadge } from "./brand-content";
 import {
-  CATEGORY_META,
   formatStandardCode,
   formatUom,
   MAX_COMPARE_SKUS,
 } from "./format";
+import { useLanguage } from "./i18n/language-context";
 import { ProductPhotoGallery } from "./ppe-illustration";
 import { useRfq } from "./rfq-context";
 import { CATEGORY_SLUG_BY_KEY, findStandardPageForRef } from "./seo";
+
+export function ProductDetailBreadcrumbs({ product }: { readonly product: PpeSku }) {
+  const { ui, categoryMeta, localizeProduct } = useLanguage();
+  const catLabel = categoryMeta[product.category].label;
+  const catSlug = CATEGORY_SLUG_BY_KEY[product.category];
+  const loc = localizeProduct(product);
+
+  return (
+    <nav aria-label="Breadcrumb" className="mb-4">
+      <ol className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500">
+        <li className="inline-flex items-center gap-2">
+          <Link href="/" className="transition hover:text-orange-600 hover:underline">
+            {ui.nav.homeBreadcrumb}
+          </Link>
+        </li>
+        <li className="inline-flex items-center gap-2">
+          <span aria-hidden="true" className="text-slate-400">
+            /
+          </span>
+          <Link
+            href={`/categories/${catSlug}`}
+            className="transition hover:text-orange-600 hover:underline"
+          >
+            {catLabel}
+          </Link>
+        </li>
+        <li className="inline-flex items-center gap-2">
+          <span aria-hidden="true" className="text-slate-400">
+            /
+          </span>
+          <span aria-current="page" className="font-semibold text-slate-900">
+            {loc.name} ({product.sku})
+          </span>
+        </li>
+      </ol>
+    </nav>
+  );
+}
 
 interface ProductDetailContentProps {
   readonly product: PpeSku;
@@ -27,10 +64,12 @@ export function ProductDetailContent({
   onClose,
 }: ProductDetailContentProps) {
   const { skuTotals, compareSkus, toggleCompareSku, openCompare, addLine } = useRfq();
+  const { ui, categoryMeta, localizeProduct, localizeColor } = useLanguage();
+  const loc = localizeProduct(product);
+  const catMeta = categoryMeta[product.category];
+
   const isComparing = compareSkus.includes(product.sku);
   const compareFull = !isComparing && compareSkus.length >= MAX_COMPARE_SKUS;
-  const catMeta = CATEGORY_META[product.category];
-  const techBadge = getSkuTechnicalBadge(product);
   const existingSkuQty = skuTotals.get(product.sku) ?? 0;
 
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0] ?? "");
@@ -69,7 +108,7 @@ export function ProductDetailContent({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-xs bg-[#FF5500] px-2 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-white">
-              WORKX® · {techBadge.label}
+              WORKX® · {loc.techBadgeLabel}
             </span>
             <Link
               href={`/categories/${CATEGORY_SLUG_BY_KEY[product.category]}`}
@@ -85,17 +124,17 @@ export function ProductDetailContent({
                 href="/"
                 className="ml-2 text-xs font-bold text-orange-400 hover:underline"
               >
-                ← Back to All PPE
+                {ui.detail.backToAllPpe}
               </Link>
             )}
           </div>
           {isModal ? (
             <h2 className="mt-1.5 text-xl font-black tracking-tight text-white sm:text-2xl">
-              {product.name}
+              {loc.name}
             </h2>
           ) : (
             <h1 className="mt-1.5 text-xl font-black tracking-tight text-white sm:text-2xl">
-              {product.name}
+              {loc.name}
             </h1>
           )}
         </div>
@@ -116,10 +155,10 @@ export function ProductDetailContent({
           >
             <span>
               {isComparing
-                ? "✓ In Comparison"
+                ? ui.detail.inComparison
                 : compareFull
-                  ? `+ Compare Specs (Max ${MAX_COMPARE_SKUS})`
-                  : "+ Compare Specs"}
+                  ? `${ui.detail.compareSpecs} (${MAX_COMPARE_SKUS})`
+                  : ui.detail.compareSpecs}
             </span>
           </button>
 
@@ -132,7 +171,7 @@ export function ProductDetailContent({
               }}
               className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
             >
-              View Matrix ({compareSkus.length})
+              {ui.detail.viewMatrix} ({compareSkus.length})
             </button>
           )}
 
@@ -146,14 +185,14 @@ export function ProductDetailContent({
               <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
               <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
             </svg>
-            <span>PDF Datasheet</span>
+            <span>{ui.detail.pdfDatasheet}</span>
           </a>
 
           {isModal && onClose && (
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close product specification view"
+              aria-label="Close"
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             >
               ✕
@@ -172,7 +211,7 @@ export function ProductDetailContent({
           <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-700">
-                B2B Order &amp; Quotation Terms
+                {ui.detail.orderTermsHeading}
               </h2>
               <span className="rounded bg-[#FF5500] px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                 MOQ: {product.moq.toLocaleString("en-US")}
@@ -181,22 +220,28 @@ export function ProductDetailContent({
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200 bg-white p-3 text-xs">
               <div>
-                <dt className="font-mono text-[10px] uppercase text-slate-500">Minimum Order</dt>
+                <dt className="font-mono text-[10px] uppercase text-slate-500">
+                  {ui.detail.minOrderLabel}
+                </dt>
                 <dd className="mt-0.5 font-mono text-sm font-extrabold text-slate-950">
                   MOQ: {product.moq.toLocaleString("en-US")}
                   {product.uom}
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] uppercase text-slate-500">Quotation Basis</dt>
+                <dt className="font-mono text-[10px] uppercase text-slate-500">
+                  {ui.detail.quoteBasisLabel}
+                </dt>
                 <dd className="mt-0.5 font-mono text-xs font-bold text-slate-900">
-                  B2B Quote on Request
+                  {ui.detail.quoteOnRequest}
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] uppercase text-slate-500">Pack Increment</dt>
+                <dt className="font-mono text-[10px] uppercase text-slate-500">
+                  {ui.detail.packIncrementLabel}
+                </dt>
                 <dd className="mt-0.5 font-mono text-xs font-semibold text-slate-800">
-                  Multiples of ×{product.orderIncrement.toLocaleString("en-US")}{" "}
+                  {ui.detail.multiplesOf} ×{product.orderIncrement.toLocaleString("en-US")}{" "}
                   {formatUom(product.uom, product.orderIncrement)}
                 </dd>
               </div>
@@ -208,16 +253,14 @@ export function ProductDetailContent({
               </div>
             </dl>
             <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
-              Sizes and colourways may be mixed freely across {product.moq.toLocaleString("en-US")}{" "}
-              {formatUom(product.uom, product.moq)} per SKU. Official export quotation issued within
-              24h via RFQ.
+              {ui.detail.mixSizesNote}
             </p>
           </div>
 
           {/* Add to RFQ Configurator */}
           <div className="rounded-xl border border-slate-900/15 bg-slate-900 p-4 text-white">
             <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-orange-400">
-              Configure RFQ Line
+              {ui.detail.configureRfqHeading}
             </h2>
 
             <div className="mt-3 grid grid-cols-2 gap-3">
@@ -226,7 +269,7 @@ export function ProductDetailContent({
                   htmlFor={`detail-size-${product.sku}`}
                   className="block text-[11px] font-medium text-slate-300"
                 >
-                  Size
+                  {ui.detail.sizeLabel}
                 </label>
                 <select
                   id={`detail-size-${product.sku}`}
@@ -247,7 +290,7 @@ export function ProductDetailContent({
                   htmlFor={`detail-color-${product.sku}`}
                   className="block text-[11px] font-medium text-slate-300"
                 >
-                  Colour
+                  {ui.detail.colorLabel}
                 </label>
                 <select
                   id={`detail-color-${product.sku}`}
@@ -257,7 +300,7 @@ export function ProductDetailContent({
                 >
                   {product.colors.map((clr) => (
                     <option key={clr} value={clr}>
-                      {clr}
+                      {localizeColor(clr)}
                     </option>
                   ))}
                 </select>
@@ -267,11 +310,11 @@ export function ProductDetailContent({
             <div className="mt-3">
               <div className="flex items-center justify-between text-[11px] text-slate-300">
                 <label htmlFor={`detail-qty-${product.sku}`}>
-                  Line Quantity ({formatUom(product.uom, 2)}, multiples of {product.orderIncrement})
+                  {ui.detail.lineQtyLabel} (×{product.orderIncrement})
                 </label>
                 {existingSkuQty > 0 && (
                   <span className="font-mono text-emerald-400">
-                    Already in RFQ: {existingSkuQty.toLocaleString("en-US")}
+                    {ui.detail.alreadyInRfq}: {existingSkuQty.toLocaleString("en-US")}
                   </span>
                 )}
               </div>
@@ -314,10 +357,7 @@ export function ProductDetailContent({
             ))}
 
             {lineIssues.length === 0 && moqIssues.length > 0 && (
-              <p className="mt-2 text-[11px] text-amber-300">
-                Note: SKU MOQ is {product.moq.toLocaleString("en-US")} {formatUom(product.uom, product.moq)}{" "}
-                total across sizes/colours. Add additional sizes in the RFQ drawer to reach MOQ.
-              </p>
+              <p className="mt-2 text-[11px] text-amber-300">{ui.detail.moqNote}</p>
             )}
 
             <button
@@ -326,7 +366,7 @@ export function ProductDetailContent({
               onClick={handleAddConfiguredLine}
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span>Add Line to RFQ Quote</span>
+              <span>{ui.detail.addLineBtn}</span>
               {lineIssues.length === 0 && Number.isFinite(quantity) && quantity > 0 && (
                 <span className="font-mono text-xs text-orange-100">
                   ({quantity.toLocaleString("en-US")} {formatUom(product.uom, quantity)})
@@ -340,23 +380,23 @@ export function ProductDetailContent({
         <div className="min-w-0 space-y-6 lg:col-span-7">
           <div>
             <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500">
-              Engineering Overview
+              {ui.detail.engineeringOverview}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-700">{product.description}</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700">{loc.description}</p>
           </div>
 
           {/* Certifications & Standards Compliance Table */}
           <div>
             <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500">
-              Certifications &amp; Performance Ratings
+              {ui.detail.certsHeading}
             </h2>
             <div className="mt-2.5 overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 font-mono text-[11px] uppercase text-slate-500">
                   <tr>
-                    <th className="px-4 py-2.5">Standard Body</th>
-                    <th className="px-4 py-2.5">Standard &amp; Edition</th>
-                    <th className="px-4 py-2.5">Marking / Level</th>
+                    <th className="px-4 py-2.5">{ui.detail.stdBodyCol}</th>
+                    <th className="px-4 py-2.5">{ui.detail.stdEditionCol}</th>
+                    <th className="px-4 py-2.5">{ui.detail.stdRatingCol}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
@@ -383,7 +423,7 @@ export function ProductDetailContent({
                               {std.rating}
                             </span>
                           ) : (
-                            <span className="text-slate-400">Compliant</span>
+                            <span className="text-slate-400">{ui.detail.compliantLabel}</span>
                           )}
                         </td>
                       </tr>
@@ -397,19 +437,21 @@ export function ProductDetailContent({
           {/* Complete Technical Specification Table */}
           <div>
             <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500">
-              Technical Specification &amp; Packaging Table
+              {ui.detail.specTableHeading}
             </h2>
             <div className="mt-2.5 overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-left text-xs sm:text-sm">
                 <tbody className="divide-y divide-slate-200 bg-white">
                   <tr>
                     <th className="w-2/5 bg-slate-50 px-4 py-2.5 font-medium text-slate-600">
-                      SKU Reference
+                      {ui.detail.skuRefRow}
                     </th>
                     <td className="px-4 py-2.5 font-mono font-semibold text-slate-900">{product.sku}</td>
                   </tr>
                   <tr>
-                    <th className="bg-slate-50 px-4 py-2.5 font-medium text-slate-600">PPE Category</th>
+                    <th className="bg-slate-50 px-4 py-2.5 font-medium text-slate-600">
+                      {ui.detail.ppeCategoryRow}
+                    </th>
                     <td className="px-4 py-2.5 text-slate-800">{catMeta.label}</td>
                   </tr>
                   {catMeta.constructionSpecs.map((spec) => (
@@ -420,48 +462,48 @@ export function ProductDetailContent({
                   ))}
                   <tr>
                     <th className="bg-slate-50 px-4 py-2.5 font-medium text-slate-600">
-                      Minimum Order Quantity (MOQ)
+                      {ui.detail.moqRow}
                     </th>
                     <td className="px-4 py-2.5 font-mono font-semibold text-slate-900">
                       MOQ: {product.moq.toLocaleString("en-US")}
                       {product.uom}{" "}
                       <span className="font-sans text-xs font-normal text-slate-500">
-                        (combined across sizes &amp; colours)
+                        ({ui.detail.combinedSizesColors})
                       </span>
                     </td>
                   </tr>
                   <tr>
                     <th className="bg-slate-50 px-4 py-2.5 font-medium text-slate-600">
-                      Pack / Carton Increment
+                      {ui.detail.packIncrementRow}
                     </th>
                     <td className="px-4 py-2.5 font-mono text-slate-800">
-                      Multiples of {product.orderIncrement.toLocaleString("en-US")}{" "}
+                      {ui.detail.multiplesOf} ×{product.orderIncrement.toLocaleString("en-US")}{" "}
                       {formatUom(product.uom, product.orderIncrement)}
                     </td>
                   </tr>
                   <tr>
                     <th className="bg-slate-50 px-4 py-2.5 font-medium text-slate-600">
-                      Available Size Range
+                      {ui.detail.sizeRangeRow}
                     </th>
                     <td className="px-4 py-2.5 font-mono text-slate-800">{product.sizes.join(", ")}</td>
                   </tr>
                   <tr>
                     <th className="bg-slate-50 px-4 py-2.5 font-medium text-slate-600">
-                      Standard Colourways
+                      {ui.detail.colorwaysRow}
                     </th>
-                    <td className="px-4 py-2.5 text-slate-800">{product.colors.join(", ")}</td>
+                    <td className="px-4 py-2.5 text-slate-800">{loc.colorsDisplay.join(", ")}</td>
                   </tr>
                   <tr>
                     <th className="bg-slate-50 px-4 py-2.5 font-medium text-slate-600">
-                      Export Production Lead Time
+                      {ui.detail.leadTimeRow}
                     </th>
                     <td className="px-4 py-2.5 font-mono text-slate-800">
-                      {product.leadTimeDays} calendar days · FOB / CIF / DDP from Cat Lai (VNCLI)
+                      {product.leadTimeDays} {ui.detail.calendarDaysPort}
                     </td>
                   </tr>
                   <tr>
                     <th className="bg-slate-50 px-4 py-2.5 font-medium text-slate-600">
-                      Technical Datasheet (PDF)
+                      {ui.detail.datasheetRow}
                     </th>
                     <td className="px-4 py-2.5">
                       <a
@@ -470,7 +512,9 @@ export function ProductDetailContent({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-orange-600 hover:text-orange-700 hover:underline"
                       >
-                        <span>Download {product.datasheetUrl.replace("/datasheets/", "")}</span>
+                        <span>
+                          {ui.detail.downloadPrefix} {product.datasheetUrl.replace("/datasheets/", "")}
+                        </span>
                         <span>↗</span>
                       </a>
                     </td>
@@ -502,8 +546,6 @@ export function ProductDetailModal() {
   return <ProductDetailModalInner sku={detailSku} onClose={closeDetail} />;
 }
 
-import { findSku } from "@/data/ppe-schema";
-
 function ProductDetailModalInner({
   sku,
   onClose,
@@ -511,14 +553,16 @@ function ProductDetailModalInner({
   readonly sku: string;
   readonly onClose: () => void;
 }) {
+  const { localizeProduct } = useLanguage();
   const product = findSku(sku);
   if (!product) return null;
+  const loc = localizeProduct(product);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${product.name} technical specifications`}
+      aria-label={loc.name}
       className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-xs sm:p-6 lg:p-10"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

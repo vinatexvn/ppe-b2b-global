@@ -2,13 +2,15 @@ import {
   CATEGORY_META,
   formatStandardFull,
 } from "@/components/format";
-import { ProductDetailContent } from "@/components/product-detail-view";
+import {
+  ProductDetailBreadcrumbs,
+  ProductDetailContent,
+} from "@/components/product-detail-view";
 import { BreadcrumbJsonLd, ProductJsonLd } from "@/components/product-json-ld";
 import { canonicalUrl, CATEGORY_SLUG_BY_KEY } from "@/components/seo";
 import { resolveRobotsMetadata } from "@/components/seo-server";
 import { CATALOGUE, findSku } from "@/data/ppe-schema";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export const dynamicParams = false;
@@ -104,32 +106,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <ProductJsonLd product={product} />
       <BreadcrumbJsonLd items={breadcrumbs} />
-
-      <nav aria-label="Breadcrumb" className="mb-4">
-        <ol className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500">
-          {breadcrumbs.map((crumb, index) => {
-            const isLast = index === breadcrumbs.length - 1;
-            return (
-              <li key={crumb.path} className="inline-flex items-center gap-2">
-                {index > 0 && (
-                  <span aria-hidden="true" className="text-slate-400">
-                    /
-                  </span>
-                )}
-                {isLast ? (
-                  <span aria-current="page" className="font-semibold text-slate-900">
-                    {crumb.name}
-                  </span>
-                ) : (
-                  <Link href={crumb.path} className="transition hover:text-orange-600 hover:underline">
-                    {crumb.name}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+      <ProductDetailBreadcrumbs product={product} />
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <ProductDetailContent product={product} />

@@ -11,11 +11,10 @@ import { normaliseLocode, type ShippingTerms } from "@/lib/rfq/shipping";
 import { LIMITS, parseRfq, type FieldError } from "@/lib/rfq/validate";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  getCountryOptions,
   INCOTERM_OPTIONS,
-  UI_COPY,
   type IncotermCode,
 } from "./format";
+import { useLanguage } from "./i18n/language-context";
 import { useRfq } from "./rfq-context";
 
 interface RfqCreatedPayload {
@@ -51,6 +50,7 @@ export function RfqDrawer() {
     removeLine,
     clearLines,
   } = useRfq();
+  const { ui, localeInfo, countryOptions, localizeProduct, localizeColor } = useLanguage();
 
   const [companyName, setCompanyName] = useState("");
   const [contactName, setContactName] = useState("");
@@ -66,7 +66,6 @@ export function RfqDrawer() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState<RfqCreatedPayload | null>(null);
 
-  const countryOptions = useMemo(() => getCountryOptions(), []);
   const priorityCountries = useMemo(
     () => countryOptions.filter((c) => c.priority),
     [countryOptions],
@@ -80,6 +79,7 @@ export function RfqDrawer() {
     () => INCOTERM_OPTIONS.find((opt) => opt.code === incoterm) ?? INCOTERM_OPTIONS[0]!,
     [incoterm],
   );
+  const localizedIncotermCopy = ui.rfq.incotermSummaries[incoterm];
 
   useEffect(() => {
     if (!isDrawerOpen) return;
@@ -108,7 +108,6 @@ export function RfqDrawer() {
       email,
       destinationCountry,
       incoterm,
-      // send the normalised UN/LOCODE; anything else goes as typed so validation can point at it
       ...(port.length > 0 && { destinationPort: normaliseLocode(port) ?? port }),
       certificates: requestCoCq ? ["CO", "CQ"] : [],
       lines: cleanLines,
@@ -126,7 +125,7 @@ export function RfqDrawer() {
     const preflight = parseRfq(payload);
     if (!preflight.ok) {
       setFieldErrors(preflight.errors);
-      setGeneralError("Please resolve the highlighted fields before submitting your RFQ.");
+      setGeneralError(ui.rfq.resolveFieldsError);
       return;
     }
 
@@ -150,9 +149,9 @@ export function RfqDrawer() {
       if (Array.isArray(errObj.errors)) {
         setFieldErrors(errObj.errors);
       }
-      setGeneralError(errObj.error ?? `Submission failed (HTTP ${res.status}).`);
+      setGeneralError(errObj.error ?? `HTTP ${res.status}`);
     } catch {
-      setGeneralError("Network error while sending RFQ. Please check your connection and retry.");
+      setGeneralError(ui.rfq.networkError);
     } finally {
       setIsSubmitting(false);
     }
@@ -168,7 +167,7 @@ export function RfqDrawer() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Request for Quotation drawer"
+      aria-label={ui.rfq.drawerHeading}
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/65 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeDrawer();
@@ -179,9 +178,9 @@ export function RfqDrawer() {
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-4 text-white">
           <div>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-orange-400">
-              B2B EXPORT QUOTATION DESK
+              {ui.rfq.deskEyebrow}
             </p>
-            <h2 className="text-lg font-bold tracking-tight">Request for Quotation (RFQ)</h2>
+            <h2 className="text-lg font-bold tracking-tight">{ui.rfq.drawerHeading}</h2>
           </div>
           <button
             type="button"
@@ -203,45 +202,52 @@ export function RfqDrawer() {
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
                     ✓
                   </span>
-                  <h3 className="text-base font-bold">RFQ Received — Reference Issued</h3>
+                  <h3 className="text-base font-bold">{ui.rfq.receiptTitle}</h3>
                 </div>
-                <p className="mt-1.5 text-xs text-emerald-800">
-                  Your quotation request and export trade specifications have been logged for our sales desk.
-                </p>
+                <p className="mt-1.5 text-xs text-emerald-800">{ui.rfq.receiptSub}</p>
                 <dl className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-emerald-200/80 bg-white p-3 font-mono text-xs sm:grid-cols-2">
                   <div>
-                    <dt className="text-[10px] uppercase text-slate-500">RFQ ID</dt>
+                    <dt className="text-[10px] uppercase text-slate-500">{ui.rfq.receiptIdLabel}</dt>
                     <dd className="mt-0.5 break-all font-bold text-slate-900">
                       {submittedReceipt.reference}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] uppercase text-slate-500">Destination &amp; Timestamp</dt>
+                    <dt className="text-[10px] uppercase text-slate-500">
+                      {ui.rfq.receiptDestTimeLabel}
+                    </dt>
                     <dd className="mt-0.5 text-slate-800">
                       {submittedReceipt.destinationCountry} ·{" "}
-                      {new Date(submittedReceipt.receivedAt).toLocaleTimeString("en-US", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {new Date(submittedReceipt.receivedAt).toLocaleTimeString(
+                        localeInfo.intlLocale,
+                        {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        },
+                      )}
                     </dd>
                   </div>
                   {submittedReceipt.shipping && (
                     <>
                       <div>
-                        <dt className="text-[10px] uppercase text-slate-500">Incoterms® 2020 &amp; Port</dt>
+                        <dt className="text-[10px] uppercase text-slate-500">
+                          Incoterms® 2020
+                        </dt>
                         <dd className="mt-0.5 font-semibold text-slate-900">
                           {submittedReceipt.shipping.incoterm}
                           {submittedReceipt.shipping.destinationPort
                             ? ` — ${submittedReceipt.shipping.destinationPort}`
-                            : ` — loading Cat Lai, HCMC (${submittedReceipt.shipping.portOfLoading})`}
+                            : ` — Cat Lai (${submittedReceipt.shipping.portOfLoading})`}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[10px] uppercase text-slate-500">Compliance Dossier</dt>
+                        <dt className="text-[10px] uppercase text-slate-500">
+                          {ui.rfq.receiptDossierLabel}
+                        </dt>
                         <dd className="mt-0.5 text-slate-800">
                           {submittedReceipt.shipping.certificates.length > 0
-                            ? `${submittedReceipt.shipping.certificates.join(" / ")} Requested`
-                            : "Standard Commercial Docs"}
+                            ? `${submittedReceipt.shipping.certificates.join(" / ")} · ${ui.rfq.receiptRequested}`
+                            : ui.rfq.receiptStandardDocs}
                         </dd>
                       </div>
                     </>
@@ -253,9 +259,9 @@ export function RfqDrawer() {
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200 bg-slate-50 font-mono text-[11px] text-slate-600">
                     <tr>
-                      <th className="px-3.5 py-2.5">SKU / Variant</th>
-                      <th className="px-3.5 py-2.5 text-right">Standard MOQ</th>
-                      <th className="px-3.5 py-2.5 text-right">Requested Qty</th>
+                      <th className="px-3.5 py-2.5">{ui.rfq.receiptSkuCol}</th>
+                      <th className="px-3.5 py-2.5 text-right">{ui.rfq.receiptMoqCol}</th>
+                      <th className="px-3.5 py-2.5 text-right">{ui.rfq.receiptQtyCol}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono">
@@ -264,7 +270,12 @@ export function RfqDrawer() {
                         <td className="px-3.5 py-2.5">
                           <div className="font-bold text-slate-900">{line.sku}</div>
                           <div className="font-sans text-[11px] text-slate-500">
-                            {[line.size && `Size ${line.size}`, line.color].filter(Boolean).join(" · ")}
+                            {[
+                              line.size && `${ui.detail.sizeLabel} ${line.size}`,
+                              line.color && localizeColor(line.color),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </div>
                         </td>
                         <td className="px-3.5 py-2.5 text-right text-slate-600">MOQ: 300pcs</td>
@@ -277,7 +288,7 @@ export function RfqDrawer() {
                   <tfoot className="border-t border-slate-200 bg-slate-50 font-mono">
                     <tr>
                       <th colSpan={2} className="px-3.5 py-3 text-xs font-bold text-slate-700">
-                        Total Requested Volume
+                        {ui.rfq.totalVolumeLabel}
                       </th>
                       <td className="px-3.5 py-3 text-right text-sm font-bold text-slate-950">
                         {submittedReceipt.totalUnits.toLocaleString("en-US")} pcs
@@ -297,14 +308,14 @@ export function RfqDrawer() {
                   onClick={handleStartNewRfq}
                   className="flex-1 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-orange-600"
                 >
-                  Prepare Another RFQ
+                  {ui.rfq.receiptNewBtn}
                 </button>
                 <button
                   type="button"
                   onClick={closeDrawer}
                   className="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  Done
+                  {ui.rfq.receiptDoneBtn}
                 </button>
               </div>
             </div>
@@ -312,33 +323,33 @@ export function RfqDrawer() {
             /* Empty RFQ state with quick-add shortcuts */
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
               <p className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-500">
-                No SKU Lines Selected
+                {ui.rfq.emptyTitle}
               </p>
-              <p className="mt-1.5 text-sm text-slate-600">
-                Add one or more certified PPE items (MOQ: 300pcs per SKU) to configure Incoterms
-                (FOB, CIF, DDP) and submit an export RFQ.
-              </p>
+              <p className="mt-1.5 text-sm text-slate-600">{ui.rfq.emptySub}</p>
               <div className="mt-5 space-y-2 text-left">
                 <p className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                  Quick-Add Featured SKUs (MOQ: 300pcs):
+                  {ui.rfq.quickAddHeading}
                 </p>
-                {CATALOGUE.slice(0, 6).map((item) => (
-                  <button
-                    key={item.sku}
-                    type="button"
-                    onClick={() => addLine(item, { openDrawer: true })}
-                    className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left text-xs transition hover:border-orange-500 hover:bg-orange-50/30"
-                  >
-                    <div>
-                      <span className="font-mono font-bold text-slate-900">{item.sku}</span>
-                      <span className="ml-2 font-medium text-slate-700">{item.name}</span>
-                    </div>
-                    <span className="shrink-0 font-mono text-[11px] font-semibold text-orange-600">
-                      + MOQ: {item.moq.toLocaleString("en-US")}
-                      {item.uom}
-                    </span>
-                  </button>
-                ))}
+                {CATALOGUE.slice(0, 6).map((item) => {
+                  const loc = localizeProduct(item);
+                  return (
+                    <button
+                      key={item.sku}
+                      type="button"
+                      onClick={() => addLine(item, { openDrawer: true })}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left text-xs transition hover:border-orange-500 hover:bg-orange-50/30"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono font-bold text-slate-900">{item.sku}</span>
+                        <span className="ml-2 font-medium text-slate-700">{loc.name}</span>
+                      </div>
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-orange-600">
+                        + MOQ: {item.moq.toLocaleString("en-US")}
+                        {item.uom}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : (
@@ -348,20 +359,21 @@ export function RfqDrawer() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-600">
-                    1. Selected PPE Lines ({lines.length})
+                    {ui.rfq.section1Lines} ({lines.length})
                   </h3>
                   <button
                     type="button"
                     onClick={clearLines}
                     className="text-xs font-medium text-slate-500 hover:text-rose-600"
                   >
-                    Clear all
+                    {ui.rfq.clearAllBtn}
                   </button>
                 </div>
 
                 {Array.from(skuTotals.entries()).map(([skuCode, totalQty]) => {
                   const product = findSku(skuCode);
                   if (!product) return null;
+                  const loc = localizeProduct(product);
                   const moqCheck = validateMoq(product, totalQty);
 
                   const skuLineIndices = lines
@@ -379,7 +391,7 @@ export function RfqDrawer() {
                             <span className="font-mono text-xs font-bold text-slate-900">
                               {product.sku}
                             </span>
-                            <h4 className="text-xs font-semibold text-slate-800">{product.name}</h4>
+                            <h4 className="text-xs font-semibold text-slate-800">{loc.name}</h4>
                           </div>
                           <div className="text-right font-mono text-xs">
                             <span className="font-bold text-slate-900">
@@ -389,7 +401,7 @@ export function RfqDrawer() {
                             </span>
                             {moqCheck.length === 0 && (
                               <div className="text-[11px] font-semibold text-emerald-700">
-                                ✓ MOQ Met · Quote on Request
+                                {ui.rfq.moqMetLabel}
                               </div>
                             )}
                           </div>
@@ -403,7 +415,7 @@ export function RfqDrawer() {
                               onClick={() => topUpSkuToMoq(product)}
                               className="shrink-0 rounded bg-amber-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white hover:bg-amber-800"
                             >
-                              Top up to {product.moq.toLocaleString("en-US")}
+                              {ui.rfq.topUpBtn} {product.moq.toLocaleString("en-US")}
                               {product.uom}
                             </button>
                           </div>
@@ -426,7 +438,7 @@ export function RfqDrawer() {
                                     htmlFor={`rfq-size-${idx}`}
                                     className="block text-[10px] font-medium text-slate-500"
                                   >
-                                    Size
+                                    {ui.detail.sizeLabel}
                                   </label>
                                   <select
                                     id={`rfq-size-${idx}`}
@@ -447,7 +459,7 @@ export function RfqDrawer() {
                                     htmlFor={`rfq-color-${idx}`}
                                     className="block text-[10px] font-medium text-slate-500"
                                   >
-                                    Colour
+                                    {ui.detail.colorLabel}
                                   </label>
                                   <select
                                     id={`rfq-color-${idx}`}
@@ -457,7 +469,7 @@ export function RfqDrawer() {
                                   >
                                     {product.colors.map((clr) => (
                                       <option key={clr} value={clr}>
-                                        {clr}
+                                        {localizeColor(clr)}
                                       </option>
                                     ))}
                                   </select>
@@ -468,7 +480,7 @@ export function RfqDrawer() {
                                     htmlFor={`rfq-qty-${idx}`}
                                     className="block text-[10px] font-medium text-slate-500"
                                   >
-                                    Qty (×{product.orderIncrement})
+                                    {ui.rfq.qtyLabel} (×{product.orderIncrement})
                                   </label>
                                   <div className="mt-0.5 flex items-center">
                                     <button
@@ -529,7 +541,7 @@ export function RfqDrawer() {
                               onClick={() => addAnotherVariantLine(product)}
                               className="font-mono text-[11px] font-semibold text-orange-600 hover:text-orange-700 hover:underline"
                             >
-                              + Split / add another size or colour for {product.sku}
+                              {ui.rfq.splitVariantBtn} ({product.sku})
                             </button>
                           </div>
                         )}
@@ -542,7 +554,7 @@ export function RfqDrawer() {
               {/* 2. Export Incoterms, Destination Port & CO/CQ Compliance */}
               <div className="space-y-3.5 border-t border-slate-200 pt-5">
                 <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-600">
-                  2. Export Shipping Terms &amp; Certificates
+                  {ui.rfq.section2Shipping}
                 </h3>
 
                 {/* Incoterms 2020 Selector (FOB, CIF, DDP) */}
@@ -579,29 +591,25 @@ export function RfqDrawer() {
                               active ? "text-orange-100" : "text-slate-500"
                             }`}
                           >
-                            {opt.code === "FOB"
-                              ? "Vietnam Port"
-                              : opt.code === "CIF"
-                                ? "Sea + Ins."
-                                : "Door Duty Paid"}
+                            {ui.rfq.incotermShortTags[opt.code]}
                           </span>
                         </button>
                       );
                     })}
                   </div>
                   <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
-                    {activeIncotermOption.summary}
+                    {localizedIncotermCopy.summary}
                   </p>
                 </div>
 
                 {/* Destination Port / Named Place Input */}
                 <div>
                   <label htmlFor="rfq-destination-port" className="block text-xs font-semibold text-slate-800">
-                    Destination Port (UN/LOCODE){" "}
+                    {ui.rfq.destinationPortLabel}{" "}
                     {activeIncotermOption.requiresNamedPort ? (
                       <span className="text-orange-600">*</span>
                     ) : (
-                      <span className="font-normal text-slate-400">(optional for FOB)</span>
+                      <span className="font-normal text-slate-400">{ui.rfq.optionalForFob}</span>
                     )}
                   </label>
                   <input
@@ -615,7 +623,7 @@ export function RfqDrawer() {
                     onChange={(e) => {
                       setDestinationPort(e.target.value);
                     }}
-                    placeholder={activeIncotermOption.portPlaceholder}
+                    placeholder={localizedIncotermCopy.portPlaceholder}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                   />
                   {errorForPath("destinationPort") && (
@@ -637,10 +645,9 @@ export function RfqDrawer() {
                   />
                   <span className="text-xs leading-relaxed text-slate-700">
                     <strong className="block font-semibold text-slate-900">
-                      Request CO / CQ Compliance Dossier
+                      {ui.rfq.coCqTitle}
                     </strong>
-                    Include Certificate of Origin (C/O Form EUR.1 / REX / Form B) and Factory Certificate
-                    of Quality (CQ &amp; lot test report) with shipment quotation.
+                    {ui.rfq.coCqDesc}
                   </span>
                 </label>
               </div>
@@ -648,12 +655,12 @@ export function RfqDrawer() {
               {/* 3. Buyer Company & Destination Details */}
               <div className="space-y-3.5 border-t border-slate-200 pt-5">
                 <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-600">
-                  3. Buyer &amp; Company Details
+                  {ui.rfq.section3Buyer}
                 </h3>
 
                 <div>
                   <label htmlFor="rfq-company" className="block text-xs font-semibold text-slate-800">
-                    Company Name <span className="text-orange-600">*</span>
+                    {ui.rfq.companyNameLabel} <span className="text-orange-600">*</span>
                   </label>
                   <input
                     id="rfq-company"
@@ -662,7 +669,7 @@ export function RfqDrawer() {
                     maxLength={LIMITS.companyName.max}
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="e.g. NordSafety Industrial Distribution GmbH"
+                    placeholder={ui.rfq.companyPlaceholder}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                   />
                   {errorForPath("companyName") && (
@@ -673,7 +680,7 @@ export function RfqDrawer() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="rfq-contact" className="block text-xs font-semibold text-slate-800">
-                      Contact Name
+                      {ui.rfq.contactNameLabel}
                     </label>
                     <input
                       id="rfq-contact"
@@ -681,7 +688,7 @@ export function RfqDrawer() {
                       maxLength={LIMITS.contactName.max}
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      placeholder="Procurement / HSE Buyer"
+                      placeholder={ui.rfq.contactPlaceholder}
                       className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                     />
                     {errorForPath("contactName") && (
@@ -691,7 +698,7 @@ export function RfqDrawer() {
 
                   <div>
                     <label htmlFor="rfq-country" className="block text-xs font-semibold text-slate-800">
-                      Destination Country <span className="text-orange-600">*</span>
+                      {ui.rfq.destinationCountryLabel} <span className="text-orange-600">*</span>
                     </label>
                     <select
                       id="rfq-country"
@@ -700,14 +707,14 @@ export function RfqDrawer() {
                       onChange={(e) => setDestinationCountry(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                     >
-                      <optgroup label="Key Export Markets">
+                      <optgroup label={ui.rfq.keyMarketsGroup}>
                         {priorityCountries.map((c) => (
                           <option key={c.code} value={c.code}>
                             {c.name} ({c.code})
                           </option>
                         ))}
                       </optgroup>
-                      <optgroup label="All Countries (ISO 3166-1)">
+                      <optgroup label={ui.rfq.allCountriesGroup}>
                         {otherCountries.map((c) => (
                           <option key={c.code} value={c.code}>
                             {c.name} ({c.code})
@@ -725,7 +732,7 @@ export function RfqDrawer() {
 
                 <div>
                   <label htmlFor="rfq-email" className="block text-xs font-semibold text-slate-800">
-                    Business Email <span className="text-orange-600">*</span>
+                    {ui.rfq.businessEmailLabel} <span className="text-orange-600">*</span>
                   </label>
                   <input
                     id="rfq-email"
@@ -745,7 +752,7 @@ export function RfqDrawer() {
                 <div>
                   <div className="flex items-center justify-between">
                     <label htmlFor="rfq-notes" className="block text-xs font-semibold text-slate-800">
-                      Private Label / Additional Procurement Notes
+                      {ui.rfq.notesLabel}
                     </label>
                     <span className="font-mono text-[10px] text-slate-400">
                       {notes.length}/{BUYER_NOTES_MAX}
@@ -757,7 +764,7 @@ export function RfqDrawer() {
                     maxLength={BUYER_NOTES_MAX}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Optional: Custom logo embroidery/print, barcode polybagging, SGS/Intertek inspection..."
+                    placeholder={ui.rfq.notesPlaceholder}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-slate-900 focus:outline-none"
                   />
                   {errorForPath("notes") && (
@@ -783,7 +790,7 @@ export function RfqDrawer() {
           <div className="border-t border-slate-200 bg-slate-50 px-5 py-4">
             <div className="flex items-baseline justify-between">
               <span className="text-xs font-semibold text-slate-600">
-                Total Requested Volume ({incoterm} Quote)
+                {ui.rfq.totalVolumeLabel} ({incoterm})
               </span>
               {pricedOrder.ok ? (
                 <span className="font-mono text-lg font-bold text-slate-950">
@@ -792,19 +799,20 @@ export function RfqDrawer() {
                 </span>
               ) : (
                 <span className="font-mono text-xs font-semibold text-amber-700">
-                  Adjust quantities to meet MOQ: 300pcs / pack multiples
+                  {ui.rfq.adjustMoqWarning}
                 </span>
               )}
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">{UI_COPY.indicativeDisclaimer}</p>
-
+            <p className="mt-1 text-[11px] text-slate-500">{ui.home.indicativeDisclaimer}</p>
             <button
               type="submit"
               form="rfq-drawer-form"
               disabled={isSubmitting || !pricedOrder.ok}
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
             >
-              {isSubmitting ? "Submitting RFQ to Export Desk..." : `Submit ${incoterm} B2B RFQ →`}
+              {isSubmitting
+                ? ui.rfq.submittingBtn
+                : `${ui.rfq.submitBtnPrefix} ${incoterm} ${ui.rfq.submitBtnSuffix}`}
             </button>
           </div>
         )}
