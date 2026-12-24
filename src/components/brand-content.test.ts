@@ -10,6 +10,7 @@ import {
   FOOTWEAR_SUB_FILTERS,
   FUNCTIONAL_FABRICS_MATRIX,
   getSkuTechnicalBadge,
+  GLOVE_SUB_FILTERS,
   HERO_MOTION_SLIDES,
   INDUSTRY_SOLUTIONS,
   VTGS_FACTORY_PILLARS,
@@ -104,7 +105,7 @@ describe("VTGS × WORKX brand content, Profile Catalog separation & 6 multi-phot
 
   it("MASCOT workwear series sub-filters are non-empty and cover 100% of protective_clothing SKUs", () => {
     const workwearSkus = CATALOGUE.filter((p) => p.category === "protective_clothing");
-    expect(workwearSkus.length).toBe(31);
+    expect(workwearSkus.length).toBe(46);
 
     const covered = new Set<string>();
     for (const sub of WORKWEAR_SUB_FILTERS) {
@@ -115,6 +116,21 @@ describe("VTGS × WORKX brand content, Profile Catalog separation & 6 multi-phot
       }
     }
     expect(covered.size).toBe(workwearSkus.length);
+  });
+
+  it("Safety glove technical sub-filters are non-empty and cover 100% of hand_protection SKUs", () => {
+    const gloveSkus = CATALOGUE.filter((p) => p.category === "hand_protection");
+    expect(gloveSkus.length).toBe(17);
+
+    const covered = new Set<string>();
+    for (const sub of GLOVE_SUB_FILTERS) {
+      const matched = gloveSkus.filter((p) => sub.matches(p));
+      expect(matched.length).toBeGreaterThan(0);
+      if (sub.id !== "ALL") {
+        for (const m of matched) covered.add(m.sku);
+      }
+    }
+    expect(covered.size).toBe(gloveSkus.length);
   });
 
   it("validates MASCOT kinetic hero slides, footwear anatomy spotlights, and 6 industry sector references", () => {

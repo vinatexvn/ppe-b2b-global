@@ -24,7 +24,7 @@ export const UI_COPY = {
   heroEyebrow: "VINATEX VN CO., LTD. (VTGS) · OFFICIAL WORKX® GLOBAL B2B EXPORT PORTAL",
   heroTitle: "ENGINEERED TO PROTECT. TESTED TO WORK WORLDWIDE.",
   heroSubtitle:
-    "Direct factory manufacturing by VINATEX VN (VTGS) in Ho Chi Minh City powering the WORKX® range of 111 studio-certified technical workwear, flame-retardant, Hi-Vis weatherwear, and EN ISO 20345 safety footwear SKUs (MOQ: 300pcs). Cut on CNC V9E tables, hot-air seam-sealed, 100% conveyor needle-detected, and shipped FOB, CIF, or DDP via Cat Lai Port (VNCLI).",
+    "Direct factory manufacturing by VINATEX VN (VTGS) in Ho Chi Minh City powering the WORKX® range of 140 studio-certified SKUs across 6 separated PPE categories: Workwear & Uniforms, Industrial Rainwear, Reflective Safety Vests, Working & Safety Gloves, Safety Footwear, and Safety Helmets (MOQ: 300pcs). Shipped FOB, CIF, or DDP via Cat Lai Port (VNCLI).",
   indicativeDisclaimer:
     "Standard export Minimum Order Quantity is MOQ: 300pcs per SKU (sizes and colourways may be mixed freely within each SKU). Formal B2B quotations under FOB, CIF, or DDP Incoterms from Cat Lai Port (VNCLI) with C/O (EUR.1, REX, VJEPA, Form B), factory CQ lot reports, and private-label OEM options are issued within 24 business hours.",
   companyLegalName: "VINATEX VN CO., LTD. (VTGS)",
@@ -78,7 +78,7 @@ export interface CategoryMeta {
 
 export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
   protective_clothing: {
-    label: "Technical Workwear",
+    label: "Workwear & Uniforms",
     shortLabel: "Workwear",
     badgeClass: "bg-orange-50 text-orange-900 ring-orange-600/25",
     constructionSpecs: [
@@ -87,12 +87,69 @@ export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
         value: "CNC V9E automated cutting (< 1 mm tolerance) · Double-needle felled seams & bar-tacked stress points",
       },
       {
-        label: "Technical Fabric Systems",
-        value: "TH- heavy industrial khaki twill (195–280 gsm) · 600D Oxford knee reinforcement · OEKO-TEX® 100 inputs",
+        label: "Technical, FR & Winter Fabrics",
+        value: "TH- industrial twill (195–280 gsm) · Inherent Meta-Aramid & 88/12 FR · 300D PU insulated winter shells",
       },
       {
         label: "Export Quality Assurance",
-        value: "100% conveyor needle-detection screening (Japan export standard) · ISO 2859-1 (AQL 2.5) lot QC",
+        value: "100% Hashima conveyor needle-detection screening · ISO 2859-1 (AQL 2.5) lot QC",
+      },
+    ],
+  },
+  rainwear: {
+    label: "Industrial Rainwear",
+    shortLabel: "Rainwear",
+    badgeClass: "bg-sky-50 text-sky-900 ring-sky-600/25",
+    constructionSpecs: [
+      {
+        label: "100% Waterproof Shell Systems",
+        value: "Heavy PVC/Polyester · 170T vented PVC/Polyester · Flexible Stretch-PU knit · Tri-layer FR PVC laminate",
+      },
+      {
+        label: "Seam-Sealing & Welding",
+        value: "High-frequency (HF) needle-free heat-welded seams & hot-air PU tape seam-sealing (EN 343 Class 3:1)",
+      },
+      {
+        label: "Storm Protection Ergonomics",
+        value: "Double storm-flap closures · Back airflow capes · High-visibility 50 mm retroreflective offshore trims",
+      },
+    ],
+  },
+  safety_vests: {
+    label: "Reflective Safety Vests",
+    shortLabel: "Safety Vests",
+    badgeClass: "bg-emerald-50 text-emerald-900 ring-emerald-600/25",
+    constructionSpecs: [
+      {
+        label: "High-Visibility Base Fabrics",
+        value: "120 gsm breathable warp-knit polyester · Ventilated birdseye mesh · Heavy 300D Oxford inspector vests",
+      },
+      {
+        label: "Retroreflective Tape Architecture",
+        value: "50 mm EN ISO 20471 Class 2 & ANSI/ISEA 107 Type R silver glass-bead and microprismatic PVC tapes",
+      },
+      {
+        label: "Field Engineer Utility",
+        value: "Clear PVC ID badge holders · Radio mic loops · Multi-pocket zipper surveyor & quick-release tabard builds",
+      },
+    ],
+  },
+  hand_protection: {
+    label: "Safety Gloves",
+    shortLabel: "Gloves",
+    badgeClass: "bg-rose-50 text-rose-900 ring-rose-600/25",
+    constructionSpecs: [
+      {
+        label: "Leather, Welding & Cut Liners",
+        value: "Selected split cowhide rigger & 35 cm welding gauntlets · 13-gauge seamless HPPE cut-resistant & nylon liners",
+      },
+      {
+        label: "Precision & Chemical Coatings",
+        value: "Oil-grip black nitrile · Low-lint cleanroom white PU · Crinkle natural latex · Double-dipped PVC & rubber",
+      },
+      {
+        label: "Certified Hand Compliance",
+        value: "Engineered to EN 388 mechanical/cut, EN 407 thermal/welding, EN ISO 374 chemical & ANSI/ISEA 105 standards",
       },
     ],
   },
@@ -103,53 +160,34 @@ export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
     constructionSpecs: [
       {
         label: "Upper & Toe Architecture",
-        value: "Water-repellent full-grain leather or split nubuck · 200 J impact / 15 kN compression toe protection",
+        value: "Water-repellent full-grain leather, nubuck, microfiber or 3D Flyknit · 200 J impact / 15 kN toe protection",
       },
       {
         label: "Outsole & Dielectric / HRO",
-        value: "Direct-injection dual-density PU/PU, Desma tendon, EVA/rubber or HRO nitrile · SR slip, FO oil & 6–10 kV EH options",
+        value: "Direct-injection dual-density PU/PU, Desma tendon, EVA/rubber or 300 °C HRO nitrile · 6–10 kV EH options",
       },
       {
         label: "Midsole & Ergonomic Fit",
-        value: "Anti-perforation midsole · Breathable 3D mesh or natural leather lining · EU 34–47 multi-shift last",
+        value: "1,100 N anti-perforation midsole · Breathable 3D mesh or pigskin lining · EU 34–47 multi-shift last",
       },
     ],
   },
-  flame_resistant: {
-    label: "Flame-Retardant & Arc",
-    shortLabel: "FR / Arc",
-    badgeClass: "bg-rose-50 text-rose-900 ring-rose-600/25",
+  head_protection: {
+    label: "Safety Helmets",
+    shortLabel: "Helmets",
+    badgeClass: "bg-indigo-50 text-indigo-900 ring-indigo-600/25",
     constructionSpecs: [
       {
-        label: "FR & Arc-Flash Fabrics",
-        value: "210 gsm inherent meta-aramid · 250–280 gsm 88/12 cotton-nylon & inherent FR twill (ATPV 12 cal/cm² CAT-2)",
+        label: "Impact Shell Materials",
+        value: "High-density injection-moulded HDPE & ABS industrial shells · Vented airflow, non-vented & full-brim profiles",
       },
       {
-        label: "Thermal Trim & Hardware",
-        value: "Para-aramid sewing thread · Two-way spark-guarded brass zippers · 50 mm FR retroreflective bands",
+        label: "Suspension & Harness Cradle",
+        value: "4-point & 6-point shock-absorbing woven textile or LDPE suspension · Adjustable 52–62 cm headband & sweatband",
       },
       {
-        label: "Industrial Wash Stability",
-        value: "Tested for 75 °C industrial laundry durability · 100% conveyor needle-detected at VTGS Ho Chi Minh City",
-      },
-    ],
-  },
-  hi_vis_weatherwear: {
-    label: "Hi-Vis & Weatherwear",
-    shortLabel: "Hi-Vis / Weather",
-    badgeClass: "bg-emerald-50 text-emerald-900 ring-emerald-600/25",
-    constructionSpecs: [
-      {
-        label: "Waterproof & Thermal Shell",
-        value: "300D PU-coated fluorescent Oxford + thermal wadding · Stretch-PU & 170T seam-taped waterproof systems",
-      },
-      {
-        label: "Visibility & Seam Integrity",
-        value: "Hot-air PU tape seam-sealing · 50 mm EN ISO 20471 Class 2/3 silver & microprismatic retroreflective bands",
-      },
-      {
-        label: "VTGS Export Inspection",
-        value: "Automated multi-needle thermal quilting · 100% conveyor needle detection · ISO 2859-1 (AQL 2.5) QC",
+        label: "Compliance & Branding",
+        value: "Engineered to EN 397 / EN 812 & ANSI/ISEA Z89.1 · Universal 30 mm earmuff/visor slots & OEM pad-printing",
       },
     ],
   },
@@ -158,9 +196,11 @@ export const CATEGORY_META: Record<PpeCategory, CategoryMeta> = {
 export type CertFilterId =
   | "ALL"
   | "EN_ISO_20345"
+  | "EN_388"
   | "EN_ISO_11612"
   | "EN_ISO_20471"
   | "EN_343_342"
+  | "EN_397"
   | "ANSI_ISEA"
   | "NFPA_ASTM";
 
@@ -175,7 +215,7 @@ export const CERT_FILTER_OPTIONS: readonly CertFilterOption[] = [
   {
     id: "ALL",
     label: "All Standards",
-    description: "Display full 111-SKU multi-standard export PPE & workwear catalogue",
+    description: "Display full 140-SKU multi-standard export PPE & workwear catalogue",
     matches: () => true,
   },
   {
@@ -183,6 +223,14 @@ export const CERT_FILTER_OPTIONS: readonly CertFilterOption[] = [
     label: "EN ISO 20345",
     description: "EU safety footwear 200 J impact, anti-perforation & SR slip resistance",
     matches: (s) => s.body === "EN ISO" && s.code.startsWith("20345"),
+  },
+  {
+    id: "EN_388",
+    label: "EN 388",
+    description: "EU mechanical abrasion, blade cut, tear, puncture & impact working gloves",
+    matches: (s) =>
+      (s.body === "EN" && (s.code.startsWith("388") || s.code.startsWith("407") || s.code.startsWith("12477"))) ||
+      (s.body === "EN ISO" && (s.code.startsWith("21420") || s.code.startsWith("374"))),
   },
   {
     id: "EN_ISO_11612",
@@ -195,19 +243,25 @@ export const CERT_FILTER_OPTIONS: readonly CertFilterOption[] = [
   {
     id: "EN_ISO_20471",
     label: "EN ISO 20471",
-    description: "EU Class 2 & Class 3 high-visibility daytime fluorescent & retroreflective workwear",
+    description: "EU Class 2 & Class 3 high-visibility daytime fluorescent & retroreflective PPE",
     matches: (s) => s.body === "EN ISO" && s.code.startsWith("20471"),
   },
   {
     id: "EN_343_342",
     label: "EN 343 / 342",
-    description: "EU seam-sealed waterproof foul-weather rainwear & sub-zero cold-storage outerwear",
+    description: "EU waterproof foul-weather rainwear & sub-zero cold-storage outerwear",
     matches: (s) => s.body === "EN" && (s.code.startsWith("343") || s.code.startsWith("342")),
+  },
+  {
+    id: "EN_397",
+    label: "EN 397",
+    description: "EU industrial safety helmets & EN 812 assembly bump caps",
+    matches: (s) => s.body === "EN" && (s.code.startsWith("397") || s.code.startsWith("812")),
   },
   {
     id: "ANSI_ISEA",
     label: "ANSI/ISEA",
-    description: "US ANSI/ISEA 107 Type R Class 2/3 Hi-Vis outerwear & occupational apparel",
+    description: "US ANSI/ISEA 107 Hi-Vis, 105 hand protection, Z89.1 helmets & 101 apparel",
     matches: (s) => s.body === "ANSI/ISEA",
   },
   {

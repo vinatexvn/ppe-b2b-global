@@ -3,8 +3,10 @@
 import type { PpeCategory, PpeSku } from "@/data/ppe-schema";
 import {
   FOOTWEAR_SUB_FILTERS,
+  GLOVE_SUB_FILTERS,
   WORKWEAR_SUB_FILTERS,
   type FootwearSubFilterId,
+  type GloveSubFilterId,
   type WorkwearSubFilterId,
 } from "./brand-content";
 import {
@@ -26,6 +28,7 @@ interface CertificationFilterBarProps {
   readonly selectedCategory: PpeCategory | "ALL";
   readonly footwearSub: FootwearSubFilterId;
   readonly workwearSub: WorkwearSubFilterId;
+  readonly gloveSub: GloveSubFilterId;
   readonly sortBy: CatalogueSortId;
   readonly searchQuery: string;
   readonly filteredCount: number;
@@ -36,6 +39,7 @@ interface CertificationFilterBarProps {
   readonly onSelectCategory: (cat: PpeCategory | "ALL") => void;
   readonly onSelectFootwearSub: (sub: FootwearSubFilterId) => void;
   readonly onSelectWorkwearSub: (sub: WorkwearSubFilterId) => void;
+  readonly onSelectGloveSub: (sub: GloveSubFilterId) => void;
   readonly onSortChange: (sort: CatalogueSortId) => void;
   readonly onSearchChange: (q: string) => void;
   readonly onToggleShowAll: () => void;
@@ -45,9 +49,11 @@ interface CertificationFilterBarProps {
 const CATEGORIES: readonly (PpeCategory | "ALL")[] = [
   "ALL",
   "protective_clothing",
+  "rainwear",
+  "safety_vests",
+  "hand_protection",
   "safety_footwear",
-  "flame_resistant",
-  "hi_vis_weatherwear",
+  "head_protection",
 ];
 
 export function CertificationFilterBar({
@@ -56,6 +62,7 @@ export function CertificationFilterBar({
   selectedCategory,
   footwearSub,
   workwearSub,
+  gloveSub,
   sortBy,
   searchQuery,
   filteredCount,
@@ -66,6 +73,7 @@ export function CertificationFilterBar({
   onSelectCategory,
   onSelectFootwearSub,
   onSelectWorkwearSub,
+  onSelectGloveSub,
   onSortChange,
   onSearchChange,
   onToggleShowAll,
@@ -76,6 +84,7 @@ export function CertificationFilterBar({
     selectedCategory !== "ALL" ||
     footwearSub !== "ALL" ||
     workwearSub !== "ALL" ||
+    gloveSub !== "ALL" ||
     searchQuery.trim().length > 0;
 
   const rangeStart = filteredCount === 0 ? 0 : showAllItems ? 1 : (currentPage - 1) * pageSize + 1;
@@ -218,6 +227,52 @@ export function CertificationFilterBar({
                     type="button"
                     aria-pressed={active}
                     onClick={() => onSelectWorkwearSub(sub.id)}
+                    className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? "border-[#FF5500] bg-[#FF5500] text-white shadow-2xs"
+                        : "border-zinc-300 bg-white text-zinc-800 hover:border-zinc-900"
+                    }`}
+                  >
+                    <span>{sub.label}</span>
+                    <span
+                      className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
+                        active ? "bg-black/25 text-white" : "bg-zinc-100 text-zinc-600"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Context-Aware Safety Gloves Finder (when Hand Protection is selected) */}
+        {selectedCategory === "hand_protection" && (
+          <div className="mt-4 rounded-lg border border-sky-200/90 bg-sky-50/45 p-3.5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-zinc-900">
+                Safety Glove Finder — Cut HPPE, Nitrile/PU, Leather Welding &amp; Chemical (EN 388)
+              </span>
+              <span className="text-[11px] text-zinc-600">
+                {GLOVE_SUB_FILTERS.find((f) => f.id === gloveSub)?.summary}
+              </span>
+            </div>
+            <div
+              role="group"
+              aria-label="Safety gloves technical sub-filters"
+              className="flex flex-wrap gap-1.5"
+            >
+              {GLOVE_SUB_FILTERS.map((sub) => {
+                const active = gloveSub === sub.id;
+                const count = catalogue.filter((p) => sub.matches(p)).length;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSelectGloveSub(sub.id)}
                     className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${
                       active
                         ? "border-[#FF5500] bg-[#FF5500] text-white shadow-2xs"

@@ -83,12 +83,14 @@ describe("normalizeHost & shouldBlockIndexing", () => {
 });
 
 describe("SEO static route registries & dynamic sitemap", () => {
-  it("resolves all 4 category slugs with non-empty SKU lists and unique titles/descriptions", () => {
+  it("resolves all 6 separated category slugs with non-empty SKU lists and unique titles/descriptions", () => {
     const expectedSlugs = [
       "protective-clothing",
+      "rainwear",
+      "safety-vests",
+      "hand-protection",
       "safety-footwear",
-      "flame-resistant-workwear",
-      "hi-vis-weatherwear",
+      "head-protection",
     ];
     expect(CATEGORY_SEO_PAGES.map((c) => c.slug)).toEqual(expectedSlugs);
 
@@ -106,12 +108,14 @@ describe("SEO static route registries & dynamic sitemap", () => {
     expect(descriptions.size).toBe(expectedSlugs.length);
   });
 
-  it("resolves all 6 compliance standard slugs with non-empty SKU lists and unique titles/descriptions", () => {
+  it("resolves all 8 compliance standard slugs with non-empty SKU lists and unique titles/descriptions", () => {
     const expectedSlugs = [
       "en-iso-20345",
+      "en-388",
       "en-iso-11612",
       "en-iso-20471",
       "en-343-weather",
+      "en-397",
       "ansi-isea",
       "nfpa-astm",
     ];

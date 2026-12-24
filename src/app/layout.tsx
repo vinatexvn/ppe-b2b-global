@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: "%s | WORKX® × VINATEX VN (VTGS)",
     },
     description:
-      "Official global B2B portal of VINATEX VN CO., LTD. (VTGS) and flagship PPE brand WORKX®: 111 studio-certified technical workwear, flame-retardant, Hi-Vis weatherwear, and EN ISO 20345 safety footwear SKUs (MOQ: 300pcs) shipped FOB/CIF/DDP from Cat Lai Port (VNCLI), Ho Chi Minh City.",
+      "Official global B2B portal of VINATEX VN CO., LTD. (VTGS) and flagship PPE brand WORKX®: 140 studio-certified SKUs across 6 separated categories—Workwear & Uniforms, Industrial Rainwear, Reflective Safety Vests, Safety Gloves, Safety Footwear, and Safety Helmets (MOQ: 300pcs)—shipped FOB/CIF/DDP from Cat Lai Port (VNCLI), Ho Chi Minh City.",
     robots,
     alternates: {
       canonical: homeCanonical,
@@ -37,10 +37,10 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "en_US",
       url: homeCanonical,
-      siteName: "WORKX® × VINATEX VN (VTGS) – Industrial Workwear & Safety Footwear",
+      siteName: "WORKX® × VINATEX VN (VTGS) – Industrial Workwear, Rainwear, Gloves & Safety Footwear",
       title: "WORKX® Workwear & Safety Footwear | VINATEX VN (VTGS) Global B2B Export",
       description:
-        "111 factory-direct WORKX® technical workwear & safety shoe SKUs manufactured by VINATEX VN (VTGS) in Ho Chi Minh City (MOQ: 300pcs)—100% conveyor needle-detected, AQL 2.5 QC, FOB/CIF/DDP Cat Lai (VNCLI).",
+        "140 factory-direct WORKX® workwear, waterproof rainwear, reflective vests, EN 388 safety gloves, EN ISO 20345 safety shoes & EN 397 helmets manufactured by VINATEX VN (VTGS) in Ho Chi Minh City (MOQ: 300pcs).",
       images: [
         {
           url: "/og/WX-SB-S3-01.png",
@@ -54,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: "WORKX® Workwear & Safety Footwear | VINATEX VN (VTGS) Global B2B",
       description:
-        "111 studio-certified WORKX® safety shoes, FR & CAT-2 arc-flash garments, 300D seam-sealed Hi-Vis parkas, and FDI workwear (MOQ: 300pcs) for EU, US, and Japan B2B buyers.",
+        "140 studio-certified WORKX® workwear, rainwear, safety vests, safety gloves, safety shoes & helmets (MOQ: 300pcs) for EU, US, and Japan B2B buyers.",
       images: [
         {
           url: "/og/WX-SB-S3-01.png",

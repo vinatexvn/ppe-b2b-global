@@ -8,11 +8,24 @@ const PUBLIC_DIR = path.resolve(process.cwd(), "public");
 const PRODUCTS_IMG_DIR = path.join(PUBLIC_DIR, "images/products");
 
 describe("catalogue", () => {
-  it("covers all 4 WORKX studio divisions across the 111-SKU uniform 1000x1000 WebP catalogue with MOQ 300 pcs and zero prices", () => {
-    expect(CATALOGUE.length).toBe(111);
+  it("covers all 6 separated WORKX product categories across the 140-SKU uniform 1000x1000 WebP catalogue with MOQ 300 pcs and zero prices", () => {
+    expect(CATALOGUE.length).toBe(140);
     expect([...new Set(CATALOGUE.map((p) => p.category))].sort()).toEqual(
-      ["flame_resistant", "hi_vis_weatherwear", "protective_clothing", "safety_footwear"].sort(),
+      [
+        "hand_protection",
+        "head_protection",
+        "protective_clothing",
+        "rainwear",
+        "safety_footwear",
+        "safety_vests",
+      ].sort(),
     );
+    expect(CATALOGUE.filter((p) => p.category === "protective_clothing").length).toBe(46);
+    expect(CATALOGUE.filter((p) => p.category === "rainwear").length).toBe(7);
+    expect(CATALOGUE.filter((p) => p.category === "safety_vests").length).toBe(26);
+    expect(CATALOGUE.filter((p) => p.category === "hand_protection").length).toBe(17);
+    expect(CATALOGUE.filter((p) => p.category === "safety_footwear").length).toBe(36);
+    expect(CATALOGUE.filter((p) => p.category === "head_protection").length).toBe(8);
     for (const p of CATALOGUE) {
       expect(p.moq).toBe(300);
       expect(p.uom).toBe("pcs");

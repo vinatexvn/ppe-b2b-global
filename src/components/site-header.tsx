@@ -6,12 +6,12 @@ import { MAX_COMPARE_SKUS, UI_COPY } from "./format";
 import { useRfq } from "./rfq-context";
 
 const NAV_ITEMS = [
-  { label: "Workwear", badge: "31", href: "/categories/protective-clothing" },
+  { label: "Workwear", badge: "46", href: "/categories/protective-clothing" },
+  { label: "Rainwear", badge: "7", href: "/categories/rainwear" },
+  { label: "Safety Vests", badge: "26", href: "/categories/safety-vests" },
+  { label: "Safety Gloves", badge: "17", href: "/categories/hand-protection" },
   { label: "Safety Shoes", badge: "36", href: "/categories/safety-footwear" },
-  { label: "FR & Arc", badge: "9", href: "/categories/flame-resistant-workwear" },
-  { label: "Hi-Vis & Rain", badge: "35", href: "/categories/hi-vis-weatherwear" },
-  { label: "Industries", href: "/#industries" },
-  { label: "Tech & Fabrics", href: "/#technology" },
+  { label: "Helmets", badge: "8", href: "/categories/head-protection" },
   { label: "Factory & Insights", badge: "6", href: "/insights" },
 ] as const;
 
@@ -191,7 +191,7 @@ export function SiteHeader() {
             href="/#catalogue"
             className="whitespace-nowrap font-mono text-[11px] font-bold text-zinc-400 transition hover:text-[#FF5500]"
           >
-            Search 111 Studio SKUs &amp; PDF Datasheets →
+            Search 140 Studio SKUs &amp; PDF Datasheets →
           </Link>
         </div>
       </div>

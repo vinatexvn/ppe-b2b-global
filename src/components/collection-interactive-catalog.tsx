@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   FOOTWEAR_SUB_FILTERS,
+  GLOVE_SUB_FILTERS,
   WORKWEAR_SUB_FILTERS,
   type FootwearSubFilterId,
+  type GloveSubFilterId,
   type WorkwearSubFilterId,
 } from "./brand-content";
 import { PaginatedProductGrid } from "./paginated-product-grid";
@@ -22,28 +24,32 @@ export function CollectionInteractiveCatalog({
 }: CollectionInteractiveCatalogProps) {
   const [footwearSub, setFootwearSub] = useState<FootwearSubFilterId>("ALL");
   const [workwearSub, setWorkwearSub] = useState<WorkwearSubFilterId>("ALL");
+  const [gloveSub, setGloveSub] = useState<GloveSubFilterId>("ALL");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [showAll, setShowAll] = useState(false);
 
   const isFootwear = activeCategorySlug === "safety-footwear";
   const isWorkwear = activeCategorySlug === "protective-clothing";
+  const isGloves = activeCategorySlug === "hand-protection";
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const fwRule = FOOTWEAR_SUB_FILTERS.find((f) => f.id === footwearSub);
     const wwRule = WORKWEAR_SUB_FILTERS.find((f) => f.id === workwearSub);
+    const glRule = GLOVE_SUB_FILTERS.find((f) => f.id === gloveSub);
 
     return products.filter((p) => {
       if (isFootwear && footwearSub !== "ALL" && fwRule && !fwRule.matches(p)) return false;
       if (isWorkwear && workwearSub !== "ALL" && wwRule && !wwRule.matches(p)) return false;
+      if (isGloves && gloveSub !== "ALL" && glRule && !glRule.matches(p)) return false;
       if (q.length > 0) {
         const hay = `${p.sku} ${p.name} ${p.description} ${p.colors.join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [products, isFootwear, isWorkwear, footwearSub, workwearSub, query]);
+  }, [products, isFootwear, isWorkwear, isGloves, footwearSub, workwearSub, gloveSub, query]);
 
   return (
     <section id="collection-catalogue" aria-labelledby="filtered-skus-heading" className="space-y-4">
@@ -59,7 +65,7 @@ export function CollectionInteractiveCatalog({
           href="/#catalogue"
           className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#FF5500] hover:underline"
         >
-          ← Full 111-SKU Multi-Category Finder
+          ← Full 140-SKU Multi-Category Finder
         </Link>
       </div>
 
@@ -153,6 +159,51 @@ export function CollectionInteractiveCatalog({
         </div>
       )}
 
+      {/* Safety Gloves Technical Finder Bar on /categories/hand-protection */}
+      {isGloves && (
+        <div className="rounded-xl border border-zinc-300 bg-white p-4 shadow-2xs">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-zinc-950">
+              WORKX® Working &amp; Safety Gloves — Filter by Coating &amp; Hazard Class
+            </span>
+            <span className="text-xs text-zinc-500">
+              {GLOVE_SUB_FILTERS.find((f) => f.id === gloveSub)?.summary}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {GLOVE_SUB_FILTERS.map((sub) => {
+              const active = gloveSub === sub.id;
+              const count = products.filter((p) => sub.matches(p)).length;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setGloveSub(sub.id);
+                    setPage(1);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition ${
+                    active
+                      ? "border-[#FF5500] bg-[#FF5500] text-white"
+                      : "border-zinc-300 bg-zinc-50 text-zinc-800 hover:border-zinc-950 hover:bg-white"
+                  }`}
+                >
+                  <span>{sub.label}</span>
+                  <span
+                    className={`rounded-xs px-1.5 py-0.2 font-mono text-[10px] ${
+                      active ? "bg-black/25 text-white" : "bg-white text-zinc-600"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Quick model keyword search when >8 items */}
       {products.length > 8 && (
         <div className="flex flex-wrap items-center gap-3">
@@ -167,13 +218,14 @@ export function CollectionInteractiveCatalog({
             placeholder="Quick filter by model code, upper/fabric, or feature..."
             className="w-full max-w-md rounded border border-zinc-300 bg-white px-3.5 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
           />
-          {(query.length > 0 || footwearSub !== "ALL" || workwearSub !== "ALL") && (
+          {(query.length > 0 || footwearSub !== "ALL" || workwearSub !== "ALL" || gloveSub !== "ALL") && (
             <button
               type="button"
               onClick={() => {
                 setQuery("");
                 setFootwearSub("ALL");
                 setWorkwearSub("ALL");
+                setGloveSub("ALL");
                 setPage(1);
               }}
               className="text-xs font-bold text-[#FF5500] hover:underline"

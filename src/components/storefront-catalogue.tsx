@@ -8,10 +8,12 @@ import {
   FOOTWEAR_ANATOMY_LAYERS,
   FOOTWEAR_SUB_FILTERS,
   FUNCTIONAL_FABRICS_MATRIX,
+  GLOVE_SUB_FILTERS,
   INDUSTRY_SOLUTIONS,
   VTGS_FACTORY_PILLARS,
   WORKWEAR_SUB_FILTERS,
   type FootwearSubFilterId,
+  type GloveSubFilterId,
   type IndustrySolution,
   type WorkwearSubFilterId,
 } from "./brand-content";
@@ -43,6 +45,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
   const [selectedCategory, setSelectedCategory] = useState<PpeCategory | "ALL">("ALL");
   const [footwearSub, setFootwearSub] = useState<FootwearSubFilterId>("ALL");
   const [workwearSub, setWorkwearSub] = useState<WorkwearSubFilterId>("ALL");
+  const [gloveSub, setGloveSub] = useState<GloveSubFilterId>("ALL");
   const [sortBy, setSortBy] = useState<CatalogueSortId>("featured");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -52,9 +55,11 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
   const categoryCounts = useMemo(
     () => ({
       workwear: catalogue.filter((p) => p.category === "protective_clothing").length,
+      rainwear: catalogue.filter((p) => p.category === "rainwear").length,
+      vests: catalogue.filter((p) => p.category === "safety_vests").length,
+      gloves: catalogue.filter((p) => p.category === "hand_protection").length,
       footwear: catalogue.filter((p) => p.category === "safety_footwear").length,
-      fr: catalogue.filter((p) => p.category === "flame_resistant").length,
-      hivis: catalogue.filter((p) => p.category === "hi_vis_weatherwear").length,
+      helmets: catalogue.filter((p) => p.category === "head_protection").length,
     }),
     [catalogue],
   );
@@ -63,6 +68,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
     const q = searchQuery.trim().toLowerCase();
     const activeFootwearSub = FOOTWEAR_SUB_FILTERS.find((f) => f.id === footwearSub);
     const activeWorkwearSub = WORKWEAR_SUB_FILTERS.find((f) => f.id === workwearSub);
+    const activeGloveSub = GLOVE_SUB_FILTERS.find((f) => f.id === gloveSub);
 
     const base = catalogue.filter((p) => {
       if (selectedCategory !== "ALL" && p.category !== selectedCategory) return false;
@@ -79,6 +85,14 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
         workwearSub !== "ALL" &&
         activeWorkwearSub &&
         !activeWorkwearSub.matches(p)
+      ) {
+        return false;
+      }
+      if (
+        selectedCategory === "hand_protection" &&
+        gloveSub !== "ALL" &&
+        activeGloveSub &&
+        !activeGloveSub.matches(p)
       ) {
         return false;
       }
@@ -108,7 +122,16 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
       return 0;
     });
     return sorted;
-  }, [catalogue, selectedCategory, footwearSub, workwearSub, selectedCert, searchQuery, sortBy]);
+  }, [
+    catalogue,
+    selectedCategory,
+    footwearSub,
+    workwearSub,
+    gloveSub,
+    selectedCert,
+    searchQuery,
+    sortBy,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / CATALOGUE_PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -119,12 +142,14 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
       cert?: CertFilterId;
       fwSub?: FootwearSubFilterId;
       wwSub?: WorkwearSubFilterId;
+      glSub?: GloveSubFilterId;
     },
   ) => {
     setSelectedCategory(cat);
     setSelectedCert(opts?.cert ?? "ALL");
     setFootwearSub(opts?.fwSub ?? "ALL");
     setWorkwearSub(opts?.wwSub ?? "ALL");
+    setGloveSub(opts?.glSub ?? "ALL");
     setSearchQuery("");
     setCurrentPage(1);
     if (typeof window !== "undefined") {
@@ -137,6 +162,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
       cert: sector.targetCert ?? "ALL",
       fwSub: sector.targetFootwearSub ?? "ALL",
       wwSub: sector.targetWorkwearSub ?? "ALL",
+      glSub: sector.targetGloveSub ?? "ALL",
     });
   };
 
@@ -144,6 +170,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
     setSelectedCategory(cat);
     setFootwearSub("ALL");
     setWorkwearSub("ALL");
+    setGloveSub("ALL");
     setCurrentPage(1);
   };
 
@@ -157,6 +184,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
     setSelectedCategory("ALL");
     setFootwearSub("ALL");
     setWorkwearSub("ALL");
+    setGloveSub("ALL");
     setSortBy("featured");
     setSearchQuery("");
     setCurrentPage(1);
@@ -172,44 +200,66 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
       slug: "protective-clothing",
       countLabel: `${categoryCounts.workwear} STYLES`,
       badgeBg: "bg-[#FF5500]",
-      standards: "EN ISO 13688 · 20471 · 600D OXFORD",
-      title: "Technical Workwear",
-      desc: "Direct VTGS factory industrial coveralls, 2-piece FDI technician blousons, 600D-knee bib overalls & site shirts.",
+      standards: "EN ISO 13688 · EN ISO 11612 FR · EN 342",
+      title: "Workwear & Uniforms",
+      desc: "Direct VTGS factory coveralls, 2-piece FDI technician suits, inherent FR & CAT-2 arc-flash garments, 300D winter parkas & 600D-knee bibs.",
       cta: "Filter Workwear",
       imgSku: "WX-AP-WC30",
     },
     {
+      category: "rainwear" as const,
+      slug: "rainwear",
+      countLabel: `${categoryCounts.rainwear} RAIN SUITS`,
+      badgeBg: "bg-sky-600",
+      standards: "EN 343 CLASS 3:1 · HF-WELDED & PU",
+      title: "Industrial Rainwear",
+      desc: "100% waterproof HF-welded PVC, silent stretch-PU seam-taped 2-piece storm suits (Hi-Vis & dark tactical), and FR chemical rain overall.",
+      cta: "Filter Rainwear",
+      imgSku: "WX-AP-RC401R",
+    },
+    {
+      category: "safety_vests" as const,
+      slug: "safety-vests",
+      countLabel: `${categoryCounts.vests} HI-VIS VESTS`,
+      badgeBg: "bg-emerald-600",
+      standards: "EN ISO 20471 · ANSI/ISEA 107",
+      title: "Reflective Safety Vests",
+      desc: "26 dedicated high-visibility engineer, surveyor, incident-command, two-tone airport ramp, and breathable tropical mesh safety vests.",
+      cta: "Filter Safety Vests",
+      imgSku: "WX-AP-RF017",
+    },
+    {
+      category: "hand_protection" as const,
+      slug: "hand-protection",
+      countLabel: `${categoryCounts.gloves} GLOVE MODELS`,
+      badgeBg: "bg-amber-600",
+      standards: "EN 388 · EN 407 · EN ISO 374",
+      title: "Safety Gloves",
+      desc: "13G HPPE cut-resistant, black nitrile mechanic, cleanroom white PU, split cowhide rigger, 35 cm welding gauntlets, latex & PVC chemical gloves.",
+      cta: "Glove Finder",
+      imgSku: "WX-GL-LG025",
+    },
+    {
       category: "safety_footwear" as const,
       slug: "safety-footwear",
-      countLabel: `${categoryCounts.footwear} MODELS`,
+      countLabel: `${categoryCounts.footwear} SHOE MODELS`,
       badgeBg: "bg-zinc-950",
       standards: "EN ISO 20345:2022 · ASTM F2413 EH",
       title: "Safety Footwear",
-      desc: "32 industrial S3S/S1PS, ESD & 6kV–10kV dielectric boots + 04 Executive top-grain cowhide Derby & Loafer models.",
+      desc: "32 industrial S3S/S1PS, ESD semiconductor & 6kV–10kV substation dielectric boots + 04 Executive top-grain cowhide Derby & Loafer models.",
       cta: "Shoe Finder",
       imgSku: "WX-SB-S3-01",
     },
     {
-      category: "flame_resistant" as const,
-      slug: "flame-resistant-workwear",
-      countLabel: `${categoryCounts.fr} FR SERIES`,
-      badgeBg: "bg-rose-600",
-      standards: "EN ISO 11612 · NFPA 2112 · CAT-2",
-      title: "Flame-Retardant & Arc",
-      desc: "Inherent meta-aramid and 88/12 arc-rated coveralls, CAT-2 12 cal/cm² utility shirts & trousers sewn with aramid thread.",
-      cta: "Filter FR & Arc",
-      imgSku: "WX-CV-FR-01",
-    },
-    {
-      category: "hi_vis_weatherwear" as const,
-      slug: "hi-vis-weatherwear",
-      countLabel: `${categoryCounts.hivis} STYLES`,
-      badgeBg: "bg-emerald-600",
-      standards: "EN ISO 20471 · EN 343 · EN 342",
-      title: "Hi-Vis & Weatherwear",
-      desc: "Hot-air seam-sealed 300D PU insulated winter parkas, sub-zero cold-room suits, stretch-PU rainwear & 26 surveyor vests.",
-      cta: "Filter Hi-Vis",
-      imgSku: "WX-AP-P03",
+      category: "head_protection" as const,
+      slug: "head-protection",
+      countLabel: `${categoryCounts.helmets} HELMET MODELS`,
+      badgeBg: "bg-indigo-700",
+      standards: "EN 397 · ANSI Z89.1 · EN 812",
+      title: "Safety Helmets",
+      desc: "Vented & non-vented dielectric HDPE/ABS industrial hard hats, 360° full-brim sun/rain helmets, 6-point suspension & assembly bump caps.",
+      cta: "Filter Helmets",
+      imgSku: "WX-HH-SH109",
     },
   ] as const;
 
@@ -238,24 +288,24 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-[#FF5500]">
-                  01 · WORKX® Studio Product Architecture
+                  01 · WORKX® Separated Product Categories
                 </p>
                 <h2
                   id="divisions-heading"
                   className="mt-1 text-2xl font-black uppercase tracking-tight text-zinc-950 sm:text-3xl"
                 >
-                  4 Certified Industrial Protection Divisions
+                  6 Dedicated Industrial PPE &amp; Workwear Lines
                 </h2>
               </div>
               <p className="max-w-md text-xs leading-relaxed text-zinc-600">
-                Every model is studio-verified and available at{" "}
-                <strong className="font-mono text-zinc-900">MOQ: 300pcs</strong> (mix sizes &amp;
-                colourways freely)—select a division to filter immediately.
+                Browse each product category separately—Workwear, Rainwear, Safety Vests, Safety
+                Gloves, Safety Footwear &amp; Helmets—all at{" "}
+                <strong className="font-mono text-zinc-900">MOQ: 300pcs</strong>.
               </p>
             </div>
           </ScrollReveal>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {divisionCards.map((div, idx) => {
               const skuObj = findSku(div.imgSku);
               const imgUrl =
@@ -438,6 +488,7 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
           selectedCategory={selectedCategory}
           footwearSub={footwearSub}
           workwearSub={workwearSub}
+          gloveSub={gloveSub}
           sortBy={sortBy}
           searchQuery={searchQuery}
           filteredCount={filteredProducts.length}
@@ -452,6 +503,10 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
           }}
           onSelectWorkwearSub={(sub) => {
             setWorkwearSub(sub);
+            setCurrentPage(1);
+          }}
+          onSelectGloveSub={(sub) => {
+            setGloveSub(sub);
             setCurrentPage(1);
           }}
           onSortChange={(s) => {
