@@ -192,10 +192,10 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
                     </li>
                     <li>
                       <Link
-                        href="/#insights"
+                        href="/insights"
                         className="text-zinc-400 transition hover:text-white"
                       >
-                        Trade Exhibitions &amp; B2B Field Insights
+                        Factory Programs &amp; B2B SEO Insights (6 Reports)
                       </Link>
                     </li>
                   </ul>

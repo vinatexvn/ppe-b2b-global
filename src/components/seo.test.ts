@@ -1,10 +1,12 @@
 import sitemap from "@/app/sitemap";
 import { CATALOGUE } from "@/data/ppe-schema";
 import { describe, expect, it } from "vitest";
+import { EDITORIAL_ARTICLES } from "./brand-content";
 import {
   buildBreadcrumbJsonLd,
   buildOrganizationJsonLd,
   buildProductJsonLd,
+  buildTechArticleJsonLd,
 } from "./product-json-ld";
 import {
   buildRobotsMetadata,
@@ -133,11 +135,15 @@ describe("SEO static route registries & dynamic sitemap", () => {
     expect(descriptions.size).toBe(expectedSlugs.length);
   });
 
-  it("generates sitemap entries for homepage, 4 categories, 6 standards, and every SKU in CATALOGUE", () => {
+  it("generates sitemap entries for homepage, /insights hub, 6 B2B articles, 4 categories, 6 standards, and every SKU", () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
 
     expect(urls).toContain("https://vinatexvn.com");
+    expect(urls).toContain("https://vinatexvn.com/insights");
+    for (const article of EDITORIAL_ARTICLES) {
+      expect(urls).toContain(`https://vinatexvn.com/insights/${article.id}`);
+    }
     for (const cat of CATEGORY_SEO_PAGES) {
       expect(urls).toContain(`https://vinatexvn.com/categories/${cat.slug}`);
     }
@@ -147,11 +153,30 @@ describe("SEO static route registries & dynamic sitemap", () => {
     for (const sku of CATALOGUE) {
       expect(urls).toContain(`https://vinatexvn.com/products/${sku.sku}`);
     }
-    expect(urls.length).toBe(1 + CATEGORY_SEO_PAGES.length + STANDARD_SEO_PAGES.length + CATALOGUE.length);
+    expect(urls.length).toBe(
+      1 +
+        1 +
+        EDITORIAL_ARTICLES.length +
+        CATEGORY_SEO_PAGES.length +
+        STANDARD_SEO_PAGES.length +
+        CATALOGUE.length,
+    );
   });
 });
 
 describe("JSON-LD structured data builders", () => {
+  it("builds TechArticle JSON-LD with all 4 studio gallery images and zero confidential terms or prices", () => {
+    for (const article of EDITORIAL_ARTICLES) {
+      const ld = buildTechArticleJsonLd(article);
+      expect(ld["@type"]).toBe("TechArticle");
+      expect(ld.mainEntityOfPage["@id"]).toBe(`https://vinatexvn.com/insights/${article.id}`);
+      expect(ld.image).toHaveLength(4);
+      expect(ld.author.name).toBe("VINATEX VN CO., LTD. (VTGS)");
+      const dump = JSON.stringify(ld);
+      expect(dump).not.toMatch(/yaxing|rundong|somo/i);
+      expect(dump).not.toMatch(/\$|USD|EXW/i);
+    }
+  });
   it("builds factual Organization and BreadcrumbList schemas without fabricated reviews or cert numbers", () => {
     const org = buildOrganizationJsonLd(CATALOGUE);
     expect(org["@type"]).toBe("Organization");

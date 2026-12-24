@@ -1,4 +1,5 @@
 import type { PpeSku } from "@/data/ppe-schema";
+import type { EditorialArticle } from "./brand-content";
 import {
   CATEGORY_META,
   formatStandardFull,
@@ -211,6 +212,103 @@ export function CatalogueItemListJsonLd({
     <script
       type="application/ld+json"
       dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListSchema) }}
+    />
+  );
+}
+
+/**
+ * Builds factual Schema.org TechArticle structured data for B2B PPE & Factory Engineering SEO reports.
+ */
+export function buildTechArticleJsonLd(
+  article: EditorialArticle,
+  baseUrl: string = SITE_BASE_URL,
+) {
+  const articleUrl = resolveAbsoluteUrl(`/insights/${encodeURIComponent(article.id)}`, baseUrl);
+  const homeUrl = resolveAbsoluteUrl("/", baseUrl);
+  const galleryUrls = article.gallery.map((g) => resolveAbsoluteUrl(g.url, baseUrl));
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "@id": `${articleUrl}#article`,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": articleUrl,
+    },
+    headline: article.title,
+    description: article.metaDescription,
+    image: galleryUrls,
+    datePublished: article.publishedIso,
+    dateModified: article.publishedIso,
+    inLanguage: "en-US",
+    articleSection: CATEGORY_META[article.targetCategory].label,
+    keywords: article.seoKeywords.join(", "),
+    author: {
+      "@type": "Organization",
+      name: "VINATEX VN CO., LTD. (VTGS)",
+      url: homeUrl,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "VINATEX VN CO., LTD. (VTGS)",
+      url: homeUrl,
+      logo: {
+        "@type": "ImageObject",
+        url: resolveAbsoluteUrl("/images/brand/vtgs-logo.png", baseUrl),
+      },
+    },
+    about: article.relatedSkus.map((sku) => ({
+      "@type": "Product",
+      sku,
+      url: resolveAbsoluteUrl(`/products/${encodeURIComponent(sku)}`, baseUrl),
+    })),
+  };
+}
+
+export function TechArticleJsonLd({ article }: { readonly article: EditorialArticle }) {
+  const schema = buildTechArticleJsonLd(article);
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+}
+
+export function InsightsHubJsonLd({
+  articles,
+}: {
+  readonly articles: readonly EditorialArticle[];
+}) {
+  const hubUrl = resolveAbsoluteUrl("/insights", SITE_BASE_URL);
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    "@id": `${hubUrl}#blog`,
+    name: "VTGS × WORKX® Factory Engineering, Trade Exhibitions & B2B PPE Insights",
+    description:
+      "Technical B2B PPE procurement guides, VTGS District 12 automated garment factory tours, 100% Hashima needle-detection QC reports, and international trade exhibition dispatches.",
+    url: hubUrl,
+    inLanguage: "en-US",
+    publisher: {
+      "@type": "Organization",
+      name: "VINATEX VN CO., LTD. (VTGS)",
+      url: resolveAbsoluteUrl("/", SITE_BASE_URL),
+    },
+    blogPost: articles.map((article) => ({
+      "@type": "BlogPosting",
+      headline: article.title,
+      description: article.metaDescription,
+      url: resolveAbsoluteUrl(`/insights/${encodeURIComponent(article.id)}`, SITE_BASE_URL),
+      datePublished: article.publishedIso,
+      image: article.gallery.map((g) => resolveAbsoluteUrl(g.url, SITE_BASE_URL)),
+    })),
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
     />
   );
 }

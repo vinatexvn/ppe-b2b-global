@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { label: "Hi-Vis & Rain", badge: "35", href: "/categories/hi-vis-weatherwear" },
   { label: "Industries", href: "/#industries" },
   { label: "Tech & Fabrics", href: "/#technology" },
-  { label: "News & Events", href: "/#insights" },
+  { label: "Factory & Insights", badge: "6", href: "/insights" },
 ] as const;
 
 export function SiteHeader() {

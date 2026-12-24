@@ -540,122 +540,665 @@ export const B2B_EXPORT_STEPS = [
 ] as const;
 
 /**
- * Editorial Content Articles & Trade Exhibition Stories.
- * Exclusively uses real trade-show & buyer photography from /images/editorial/ (sourced from Triển Lãm),
- * kept 100% separate from WORKX® Profile Catalog product SKU imagery.
+ * Editorial Content Articles, Factory Engineering Programs & Trade Exhibition Reports.
+ * Combines studio-retouched VTGS District 12 factory photography and ASIAFAS 2026 / WORKX SAFETY
+ * exhibition photography under /images/editorial/, kept 100% separate from WORKX® Profile Catalog SKU cards.
  */
+export interface EditorialGalleryItem {
+  readonly url: `/images/editorial/${string}.webp`;
+  readonly alt: string;
+  readonly caption: string;
+  readonly locationTag: string;
+}
+
+export interface EditorialSectionBlock {
+  readonly heading: string;
+  readonly paragraphs: readonly string[];
+}
+
+export interface EditorialSpecMetric {
+  readonly label: string;
+  readonly value: string;
+}
+
 export interface EditorialArticle {
   readonly id: string;
+  readonly programCode: string;
   readonly badge: string;
   readonly dateLabel: string;
+  readonly publishedIso: string;
   readonly readTime: string;
+  readonly seoTitle: string;
+  readonly metaDescription: string;
+  readonly seoKeywords: readonly string[];
   readonly title: string;
   readonly excerpt: string;
   readonly image: `/images/editorial/${string}.webp`;
   readonly imageAlt: string;
+  readonly imageCaption: string;
+  readonly gallery: readonly EditorialGalleryItem[];
   readonly targetCategory: PpeCategory;
+  readonly relatedStandardSlugs: readonly (
+    | "en-iso-20345"
+    | "en-iso-11612"
+    | "en-iso-20471"
+    | "en-343-weather"
+    | "ansi-isea"
+    | "nfpa-astm"
+  )[];
+  readonly relatedSkus: readonly string[];
   readonly highlights: readonly string[];
+  readonly specMetrics: readonly EditorialSpecMetric[];
+  readonly sections: readonly EditorialSectionBlock[];
   readonly paragraphs: readonly string[];
 }
 
 export const EDITORIAL_ARTICLES: readonly EditorialArticle[] = [
   {
-    id: "asiafas-2026-european-fr-inspection",
-    badge: "TRADE EXHIBITION · ASIAFAS 2026",
-    dateLabel: "December 2026 · Ho Chi Minh City",
-    readTime: "4 min read",
+    id: "japanese-hashima-needle-detection-aql-quality-control",
+    programCode: "PROGRAM 01 · ZERO-CONTAMINATION QC",
+    badge: "FACTORY QC · 100% HASHIMA NEEDLE-FREE",
+    dateLabel: "December 2026 · VTGS Plant, District 12 HCMC",
+    publishedIso: "2026-12-24",
+    readTime: "6 min read",
+    seoTitle: "100% Hashima Needle Detection & AQL 2.5 PPE Quality Control | VINATEX VN",
+    metaDescription:
+      "Inside VINATEX VN (VTGS) Japanese-standard PPE quality control in Ho Chi Minh City: 100% Hashima conveyor needle detection, one-way isolated cleanroom packing, and ISO 2859-1 AQL 2.5 export inspection (MOQ: 300pcs).",
+    seoKeywords: [
+      "100% needle detection garment factory Vietnam",
+      "Hashima conveyor needle detector workwear export",
+      "Japanese standard PPE manufacturer Vietnam",
+      "ISO 2859-1 AQL 2.5 workwear quality control",
+      "contamination free industrial uniform supplier",
+    ],
     title:
-      "European Procurement Buyers Inspect WORKX® Offshore FR & Arc-Flash Systems at ASIAFAS 2026",
+      "Zero-Contamination PPE Manufacturing: Inside VTGS 100% Hashima Conveyor Needle Detection & Isolated Cleanroom Packing",
     excerpt:
-      "International HSE and workwear buyers evaluated para-aramid seam construction, concealed spark-guarded brass plackets, and 50 mm FR retroreflective bands live at our Ho Chi Minh City exhibition stand.",
+      "How VINATEX VN (VTGS) enforces Japanese-grade broken-needle elimination, enclosed cleanroom polybag sealing, and one-way glass pass-through cartonization across every export workwear lot.",
+    image: "/images/editorial/vtgs-hashima-conveyor-needle-detector-qc.webp",
+    imageAlt:
+      "Polybagged reflective workwear garments passing through a Japanese Hashima conveyor needle detector tunnel into an isolated glass-partitioned packing room at VINATEX VN (VTGS)",
+    imageCaption:
+      "Every sealed WORKX® and OEM export garment passes individually through our calibrated Japanese Hashima conveyor metal-and-needle detection tunnel prior to carton entry.",
+    gallery: [
+      {
+        url: "/images/editorial/vtgs-hashima-conveyor-needle-detector-qc.webp",
+        alt: "Japanese Hashima conveyor needle detector inspecting sealed dark-navy reflective workwear at VTGS Ho Chi Minh City plant",
+        caption:
+          "Stage 03 — Calibrated Japanese Hashima conveyor magnetic-induction tunnel scanning 100% of finished polybagged garments for ferrous fragments down to Fe 0.8–1.0 mm.",
+        locationTag: "VTGS QC CLEANROOM · TUNNEL GATE",
+      },
+      {
+        url: "/images/editorial/vtgs-needle-free-cleanroom-japan-export-packing.webp",
+        alt: "VTGS needle-free isolation room operator receiving passed garments through a one-way glass hatch and packing moisture-lined export cartons stamped Made in Viet Nam",
+        caption:
+          "Stage 04 — One-way glass pass-through isolation room: garments that clear the Hashima sensor discharge directly into a sealed packing zone with moisture-barrier carton liners.",
+        locationTag: "VTGS ISOLATION ROOM · JAPAN EXPORT LINE",
+      },
+      {
+        url: "/images/editorial/vtgs-cleanroom-workwear-folding-finishing-line.webp",
+        alt: "Two uniformed VTGS finishing technicians folding and sorting dark-navy reflective technical trousers inside an enclosed cleanroom",
+        caption:
+          "Stage 01 — Partitioned finishing room where uniformed VTGS technicians inspect thread trimming, reflective tape adhesion, and measurement tolerances before folding.",
+        locationTag: "VTGS FINISHING HALL · DISTRICT 12",
+      },
+      {
+        url: "/images/editorial/vtgs-individual-polybag-moisture-seal-inspection.webp",
+        alt: "VTGS quality control technician in grey corporate polo shirt sealing a barcode-labelled moisture-barrier polybag around technical workwear",
+        caption:
+          "Stage 02 — Individual size-coded polybag sealing on white inspection tables, isolating finished garments from ambient dust and humidity before conveyor metal scanning.",
+        locationTag: "VTGS POLYBAG QC · LOT TRACEABILITY",
+      },
+    ],
+    targetCategory: "protective_clothing",
+    relatedStandardSlugs: ["ansi-isea", "en-iso-20471"],
+    relatedSkus: ["WX-AP-WB11", "WX-AP-WC30", "WX-FW-ZM080"],
+    highlights: [
+      "100% individual garment scan on Japanese Hashima conveyor needle detector",
+      "Physical one-way glass partition separating sewing/finishing from export cartonization",
+      "9-point daily Fe test-card calibration log archived per export PO & lot number",
+      "ISO 2859-1 (AQL 2.5 Major / 4.0 Minor) pre-shipment dossier issued before stuffing",
+    ],
+    specMetrics: [
+      { label: "METAL DETECTION", value: "100% Hashima Conveyor" },
+      { label: "ISOLATION ARCHITECTURE", value: "One-Way Glass Hatch" },
+      { label: "SAMPLING STANDARD", value: "ISO 2859-1 AQL 2.5" },
+      { label: "EXPORT MOQ", value: "MOQ: 300pcs / SKU" },
+    ],
+    sections: [
+      {
+        heading: "Why Foreign-Object & Broken-Needle Control Matters in Industrial B2B PPE",
+        paragraphs: [
+          "For Japanese trading houses, European semiconductor fabs, pharmaceutical cleanrooms, and petrochemical turnaround contractors, a single fractured sewing-needle tip embedded inside a felled seam represents an unacceptable occupational and product-liability hazard. Traditional spot-check metal wands cannot guarantee zero metal contamination across multi-thousand-piece uniform rollouts.",
+          "At the VINATEX VN (VTGS) manufacturing facility in District 12, Ho Chi Minh City, broken-needle prevention begins on the sewing floor with strict needle-exchange ledger control—requiring operators to account for every fragment of a damaged needle before a replacement is issued—and culminates in mandatory 100% automated conveyor detection.",
+        ],
+      },
+      {
+        heading: "Inside Our Partitioned Finishing & One-Way Hashima Pass-Through Architecture",
+        paragraphs: [
+          "As documented in our factory quality workflow, finished garments first enter an enclosed, brightly lit finishing room separated from the main sewing lines. Uniformed VTGS inspectors verify seam symmetry, bar-tack density, and garment dimensions before folding and sealing each unit inside a size-barcoded moisture-barrier polybag.",
+          "Each sealed polybag is then placed onto our Japanese Hashima conveyor needle detector. Crucially, the discharge end of the Hashima conveyor passes directly through a physical glass wall into a locked, needle-free cartonization room. Scissors, staples, metal cutters, and personal metallic items are strictly prohibited inside this isolation zone—ensuring zero cross-contamination between uninspected and passed stock.",
+        ],
+      },
+      {
+        heading: "Moisture-Lined Export Cartonization & Lot Traceability for EU, US & Japan Buyers",
+        paragraphs: [
+          "Inside the isolated packing room, dedicated logistics technicians receive passed garments from the conveyor chute and pack heavy-duty double-wall export cartons lined with internal polyethylene moisture barriers—preventing tropical humidity condensation during ocean transit from Cat Lai Port (VNCLI) to Tokyo, Rotterdam, Hamburg, or Los Angeles.",
+          "Every B2B order starting from MOQ: 300pcs receives a complete quality dossier containing Hashima daily 9-point calibration records, non-magnetic hardware verification (brass/resin zippers and snaps), and an ISO 2859-1 (AQL 2.5) pre-shipment inspection report.",
+        ],
+      },
+    ],
+    paragraphs: [
+      "At the VINATEX VN (VTGS) facility in District 12, Ho Chi Minh City, every finished WORKX® and OEM garment undergoes mandatory 100% automated scanning through a Japanese Hashima conveyor needle detector.",
+      "The discharge belt of the Hashima tunnel feeds directly through a physical one-way glass partition into an isolated, metal-free cartonization cleanroom—eliminating any possibility of mixing uninspected garments with export-ready stock.",
+      "Inside the isolation zone, passed garments are packed into polyethylene-lined export cartons with full ISO 2859-1 (AQL 2.5) lot traceability for Japanese, European, and North American B2B buyers (MOQ: 300pcs).",
+    ],
+  },
+  {
+    id: "automated-technical-workwear-manufacturing-plant-vietnam",
+    programCode: "PROGRAM 02 · AUTOMATED GARMENT PLANT",
+    badge: "VTGS FACTORY · CNC & DIRECT-DRIVE LINES",
+    dateLabel: "December 2026 · District 12 Plant, HCMC",
+    publishedIso: "2026-12-24",
+    readTime: "7 min read",
+    seoTitle: "Automated Technical Workwear & PPE Factory in Vietnam | VTGS Plant Tour",
+    metaDescription:
+      "Tour the VINATEX VN (VTGS) automated PPE and technical workwear factory in Ho Chi Minh City: vacuum spreading & CNC cutting tables, Bruce double-needle lockstitch, Hikari direct-drive overlock, and seam-sealing (MOQ: 300pcs).",
+    seoKeywords: [
+      "technical workwear manufacturer Vietnam",
+      "automated PPE garment factory Ho Chi Minh City",
+      "industrial coverall OEM factory MOQ 300pcs",
+      "FDI factory uniform manufacturer Vietnam",
+      "double needle workwear sewing plant",
+    ],
+    title:
+      "Inside the VINATEX VN (VTGS) Automated Garment Plant: How Precision Cutting, Bruce & Hikari Lines Engineer Heavy-Duty Workwear",
+    excerpt:
+      "Step onto our District 12 production floor in Ho Chi Minh City to see how long-bed vacuum spreading, CNC cutting, computerized Bruce lockstitching, and Hikari overlock lines deliver consistent industrial durability at MOQ: 300pcs.",
+    image: "/images/editorial/vtgs-district12-automated-garment-plant-panorama.webp",
+    imageAlt:
+      "Elevated wide-angle panorama of the VINATEX VN (VTGS) garment plant in District 12 Ho Chi Minh City showing automated sewing lines, long vacuum spreading and cutting table, and HVLS climate control",
+    imageCaption:
+      "Elevated view of the VTGS District 12 production hall: multi-line computerized sewing stations in the foreground, parallel to our full-length vacuum spreading and automated CNC cutting bed.",
+    gallery: [
+      {
+        url: "/images/editorial/vtgs-district12-automated-garment-plant-panorama.webp",
+        alt: "Main production hall of VINATEX VN (VTGS) in Ho Chi Minh City featuring synchronized sewing lines and long automated cutting table",
+        caption:
+          "Integrated single-floor material flow: raw fabric racks at the rear feed directly onto the long spreading & CNC cutting table, transferring bundled panels straight to adjacent sewing lines.",
+        locationTag: "VTGS PLANT · MAIN PRODUCTION BAY",
+      },
+      {
+        url: "/images/editorial/vtgs-bruce-computerized-lockstitch-workwear-line.webp",
+        alt: "Uniformed VTGS operators stitching dark-navy technical workwear on computerized Bruce and Brother industrial sewing machines",
+        caption:
+          "Computerized Bruce and Brother direct-drive lockstitch & twin-needle stations executing uniform stitch tension across 240–400 gsm heavy industrial twills and FR fabrics.",
+        locationTag: "LINE 01 & 02 · LOCKSTITCH ASSEMBLY",
+      },
+      {
+        url: "/images/editorial/vtgs-hikari-direct-drive-overlock-sewing-line.webp",
+        alt: "Hikari computerized direct-drive overlock sewing line under continuous LED task lighting at VINATEX VN plant",
+        caption:
+          "Dedicated Hikari computerized direct-drive overlock and safety-stitch line under high-CRI linear LED task lighting for fray-free internal seam encapsulation.",
+        locationTag: "LINE 03 · HIKARI OVERLOCK & REINFORCEMENT",
+      },
+      {
+        url: "/images/editorial/vtgs-vinatex-vn-synchronized-production-lines.webp",
+        alt: "Full-capacity shift across three synchronized sewing lines and cutting department beneath the VINATEX VN corporate banner",
+        caption:
+          "Three synchronized production lines engineered for rapid modular changeover—supporting both 300-piece B2B corporate rollouts and multi-container international distributor contracts.",
+        locationTag: "VINATEX VN · MULTI-LINE SHIFT",
+      },
+    ],
+    targetCategory: "protective_clothing",
+    relatedStandardSlugs: ["ansi-isea", "en-343-weather"],
+    relatedSkus: ["WX-AP-T13", "WX-AP-WC55", "WX-AP-WB18"],
+    highlights: [
+      "Single-floor lean flow from raw-roll racking to vacuum spreading & CNC V9E cutting (< 1.0 mm tolerance)",
+      "Computerized Bruce, Brother & Hikari direct-drive sewing machines with automated thread-tension control",
+      "Programmable template sewing, hot-air PU tape seam-sealing & multi-needle thermal quilting in-house",
+      "Modular line balancing supporting MOQ: 300pcs per SKU without compromising heavy-duty seam specs",
+    ],
+    specMetrics: [
+      { label: "CUTTING PRECISION", value: "CNC Vacuum (< 1.0 mm)" },
+      { label: "SEWING ARCHITECTURE", value: "Bruce · Brother · Hikari" },
+      { label: "WEATHERPROOFING", value: "Hot-Air Seam-Sealing" },
+      { label: "PRODUCTION LEAD TIME", value: "25–50 Calendar Days" },
+    ],
+    sections: [
+      {
+        heading: "Engineered Specifically for Technical Workwear—Not Fast-Fashion Subcontracting",
+        paragraphs: [
+          "Standard fashion apparel factories often struggle with industrial PPE construction: 265–400 gsm high-tenacity twills, 600D Oxford knee pockets, para-aramid flame-retardant threads, and 50 mm retroreflective tapes quickly overwhelm light-duty machinery, causing skipped stitches, seam puckering, and inconsistent sizing across large chest/waist grades.",
+          "VINATEX VN (VTGS) engineered its District 12, Ho Chi Minh City plant specifically around technical workwear and weatherproof outerwear. Our floor layout connects raw textile storage directly to a full-length spreading and CNC V9E vacuum cutting table—holding pattern tolerances under 1.0 mm across European (S–4XL), North American, and Japanese industrial grading blocks.",
+        ],
+      },
+      {
+        heading: "Inside Our Computerized Bruce, Brother & Hikari Sewing Cells",
+        paragraphs: [
+          "Across our main assembly lines, uniformed operators run computerized Bruce and Brother lockstitch stations alongside dedicated Hikari direct-drive safety-stitch and 5-thread overlock lines. Continuous suspended linear LED arrays deliver shadow-free needle-point illumination, while overhead HVLS fans and evaporative HVAC ducting maintain stable humidity and operator focus throughout the shift.",
+          "High-stress garment zones—including crotch gussets, cargo bellows pockets, tool loops, two-way brass zipper storm plackets, and 600D knee-pad pouches—are reinforced using programmable CNC template stitching and dense multi-point bar-tacking engineered to survive 60–75 °C industrial tunnel laundering.",
+        ],
+      },
+      {
+        heading: "Agile MOQ: 300pcs Capacity for Regional Distributors & Corporate Uniform Programs",
+        paragraphs: [
+          "By combining automated pattern cutting with modular cell balancing, VTGS eliminates the 3,000-piece minimums imposed by legacy mega-factories. International PPE distributors and multi-site FDI plants can order any of our 75 WORKX® garment styles—or commission custom colourblocked OEM uniforms—at a unified MOQ: 300pcs per SKU with mixed sizing.",
+          "For foul-weather and cold-chain programs (EN 343 Class 3:1 rainwear and EN 342 sub-zero parkas), panels transition directly to our in-house hot-air PU tape seam-sealing and automated thermal wadding quilting stations before entering the 100% Hashima needle-detection cleanroom.",
+        ],
+      },
+    ],
+    paragraphs: [
+      "The VINATEX VN (VTGS) District 12 facility integrates raw textile racking, full-length spreading and CNC V9E vacuum cutting (< 1.0 mm tolerance), and three computerized sewing lines on a single climate-controlled production floor.",
+      "Uniformed operators utilize computerized Bruce, Brother, and Hikari direct-drive industrial machines paired with programmable template stitching, double-needle felled seams, and hot-air PU seam-sealing to handle 195–400 gsm technical fabrics.",
+      "Modular line architecture allows B2B distributors and corporate buyers to launch certified WORKX® or private-label workwear programs starting at MOQ: 300pcs per SKU with 25–50 calendar day lead times.",
+    ],
+  },
+  {
+    id: "4-point-fabric-inspection-32-functional-textile-archive",
+    programCode: "PROGRAM 03 · FUNCTIONAL TEXTILE ARCHIVE",
+    badge: "TEXTILE LAB · 4-POINT ROLL QC & 32 FABRICS",
+    dateLabel: "December 2026 · VTGS Warehouse & Booth M-01",
+    publishedIso: "2026-12-24",
+    readTime: "6 min read",
+    seoTitle: "4-Point PPE Fabric Inspection & 32 Stocked Workwear Textiles | VTGS",
+    metaDescription:
+      "See how VINATEX VN (VTGS) eliminates dye-lot drift using 4-point backlit roll inspection machines, high-bay climate-protected roll storage, and 32 standardized TH- functional workwear fabrics (OEKO-TEX 100, EN 1149-5, EN ISO 11612).",
+    seoKeywords: [
+      "4 point fabric inspection workwear manufacturer",
+      "EN 1149-5 ESD cleanroom fabric garment Vietnam",
+      "EN ISO 11612 flame retardant textile workwear",
+      "OEKO-TEX 100 industrial twill uniform supplier",
+      "workwear shade continuity multi year rollout",
+    ],
+    title:
+      "Eliminating Dye-Lot Drift in Multi-Year Uniform Rollouts: Inside Our 32-Fabric TH- Archive & 4-Point Backlit Roll Inspection",
+    excerpt:
+      "Explore our high-bay stocked textile warehouse, QR-coded VTGS physical swatch hangers, and illuminated 4-point roll inspection tables guaranteeing shade and tensile consistency across repeat B2B orders.",
+    image: "/images/editorial/vtgs-qr-fabric-swatch-hangers-roll-warehouse.webp",
+    imageAlt:
+      "Three official VTGS CÔNG TY TNHH VINATEX VN QR-coded physical fabric swatch hangers held inside a high-bay textile warehouse stocked ceiling-high with colour-sorted fabric rolls",
+    imageCaption:
+      "Official QR-coded VTGS physical fabric swatch hangers inside our multi-tier textile roll warehouse—giving B2B buyers instant access to 32 standardized TH- functional weaves and 70+ stocked colourways.",
+    gallery: [
+      {
+        url: "/images/editorial/vtgs-qr-fabric-swatch-hangers-roll-warehouse.webp",
+        alt: "VTGS QR-coded fabric swatch hangers in front of multi-tier racks of stocked industrial twill, ESD, and medical workwear fabric rolls",
+        caption:
+          "32 standardized TH- textile codes stocked across ceiling-high racks: heavy 3/1 industrial twills, mechanical stretch weaves, 5 mm carbon-grid ESD fabrics, and healthcare twills.",
+        locationTag: "VTGS TEXTILE ARCHIVE · 70+ COLOURWAYS",
+      },
+      {
+        url: "/images/editorial/vtgs-4point-backlit-fabric-inspection-machine.webp",
+        alt: "VTGS quality technician operating an illuminated 4-point backlit fabric roll inspection machine on sky-blue functional workwear fabric",
+        caption:
+          "ASTM D5430 4-Point System roll inspection: incoming textile rolls run across our angled LED lightbox to detect slubs, broken picks, width variance, and center-to-selvedge shading before cutting.",
+        locationTag: "VTGS QC DESK · 4-POINT LIGHTBOX",
+      },
+      {
+        url: "/images/editorial/vtgs-high-bay-functional-textile-roll-storage.webp",
+        alt: "Heavy-duty blue and orange high-bay steel pallet racking storing poly-wrapped functional textile rolls with electric reach forklift in warehouse aisle",
+        caption:
+          "Polyethylene-wrapped roll storage on heavy-duty multi-tier steel racking with electric reach-truck handling—protecting greige and dyed lots from moisture, UV fade, and abrasion.",
+        locationTag: "VTGS ROLL WAREHOUSE · LOT SEGREGATION",
+      },
+      {
+        url: "/images/editorial/asiafas-2026-booth-m01-international-buyer.webp",
+        alt: "International B2B buyer at ASIAFAS 2026 Booth M-01 standing beside the functional fabric swatch wall, medical coat, and blue ESD cleanroom garment",
+        caption:
+          "From warehouse rack to international trade floor: European buyer reviewing physical TH- ESD and industrial swatch hangers live at Booth M-01 during ASIAFAS 2026.",
+        locationTag: "ASIAFAS 2026 · BOOTH M-01 TEXTILE WALL",
+      },
+    ],
+    targetCategory: "protective_clothing",
+    relatedStandardSlugs: ["en-iso-11612", "ansi-isea"],
+    relatedSkus: ["WX-AP-WB12", "WX-AP-S03", "WX-AP-CH02"],
+    highlights: [
+      "32 standardized TH- functional fabrics backed by OEKO-TEX® Standard 100 & mill test dossiers",
+      "Mandatory ASTM D5430 4-point backlit lightbox roll inspection prior to vacuum spreading",
+      "High-bay dye-lot segregated roll racking across 70+ stocked industrial & healthcare shades",
+      "QR-coded physical VTGS swatch hangers couriered via DHL/FedEx within 24–48 hours",
+    ],
+    specMetrics: [
+      { label: "STOCKED ARCHIVE", value: "32 TH- Codes · 70+ Shades" },
+      { label: "ROLL QC PROTOCOL", value: "4-Point LED Lightbox" },
+      { label: "CERTIFIED INPUTS", value: "OEKO-TEX 100 · EN 1149 · FR" },
+      { label: "SWATCH DISPATCH", value: "24–48h DHL / FedEx" },
+    ],
+    sections: [
+      {
+        heading: "Solving the #1 Headache in Corporate Workwear Procurement: Replenishment Shade Drift",
+        paragraphs: [
+          "Every B2B uniform distributor and multi-plant HSE buyer knows the risk of ad-hoc open-market fabric sourcing: a replenishment batch ordered 12 months after initial rollout arrives noticeably warmer, cooler, or lighter in gsm than year-one garments—forcing costly rejections or mismatched site crews.",
+          "VINATEX VN (VTGS) solves replenishment drift through an internal, standardized 32-code functional textile archive (TH- series) housed in high-bay, lot-indexed steel pallet racking. Spanning 195–280 gsm heavy industrial twills across 70+ active colourways, 248 gsm elastane mechanical-stretch twills, 11.5–12.5 oz welding denims, 5 mm conductive carbon-grid ESD cleanroom weaves (EN 1149-5), and 270–400 gsm flame-retardant fabrics (EN ISO 11612), every specification is locked to master ΔE spectrophotometric shade standards.",
+        ],
+      },
+      {
+        heading: "Inside Pre-Production 4-Point Backlit Lightbox Inspection",
+        paragraphs: [
+          "Before a single roll is cleared for the spreading table, VTGS quality technicians mount sample rolls onto our angled, backlit LED fabric inspection machine under the ASTM D5430 4-Point System. Back-illumination immediately exposes subtle yarn slubs, reed marks, pinhole coating voids on 300D waterproof shells, or selvedge-to-center shade variations invisible on flat tables.",
+          "Simultaneously, roll width, actual gsm weight, and shrinkage allowances are logged per dye-lot so our CAD pattern room calibrates cutting markers precisely—preventing post-laundry dimensional distortion after 60–75 °C industrial washing.",
+        ],
+      },
+      {
+        heading: "Request Physical QR-Coded VTGS Swatch Hangers Before Committing Your PO",
+        paragraphs: [
+          "As showcased at Booth M-01 during the 2026 Asia Fashion (Vietnam) Show, every TH- fabric code is available on QR-coded physical VTGS swatch hangers displaying fiber composition, weave structure, gsm weight, and certified compliance scope.",
+          "Procurement teams can request physical swatch hangers couriered directly to their European, US, Japanese, or Middle Eastern office within 24–48 hours—then pair any approved TH- fabric with our 111 WORKX® models starting at MOQ: 300pcs.",
+        ],
+      },
+    ],
+    paragraphs: [
+      "VINATEX VN (VTGS) maintains an internal 32-code TH- functional textile archive across high-bay steel roll storage—covering 70+ stocked industrial twill colourways, EN 1149-5 carbon-grid ESD weaves, OEKO-TEX® 100 medical twills, and EN ISO 11612 flame-retardant fabrics.",
+      "Incoming textile rolls undergo backlit LED 4-point inspection (ASTM D5430) to verify weave integrity, gsm uniformity, and center-to-selvedge shade continuity before entering the CNC cutting department.",
+      "QR-coded physical VTGS swatch hangers are dispatched globally via DHL/FedEx within 24–48 hours to lock master shade approval prior to bulk production (MOQ: 300pcs).",
+    ],
+  },
+  {
+    id: "asiafas-2026-european-fr-arc-flash-workwear-inspection",
+    programCode: "PROGRAM 04 · ASIAFAS 2026 FR & ARC PROGRAM",
+    badge: "TRADE EXHIBITION · OFFSHORE FR & ARC-FLASH",
+    dateLabel: "December 2026 · ASIAFAS Show & VTGS Plant",
+    publishedIso: "2026-12-24",
+    readTime: "6 min read",
+    seoTitle: "ASIAFAS 2026: European Buyers Inspect WORKX® EN ISO 11612 FR & Arc PPE",
+    metaDescription:
+      "Dispatch from ASIAFAS 2026 in Ho Chi Minh City: European HSE buyers conduct live seam tear-downs on WORKX® EN ISO 11612, NFPA 2112 & CAT-2 12 cal/cm² flame-resistant workwear manufactured at VTGS (MOQ: 300pcs).",
+    seoKeywords: [
+      "EN ISO 11612 flame retardant workwear Vietnam",
+      "NFPA 2112 flash fire coverall manufacturer",
+      "CAT-2 12 cal arc flash utility uniform OEM",
+      "ASIAFAS 2026 Vietnam PPE workwear exhibition",
+      "inherent meta-aramid FR coveralls export",
+    ],
+    title:
+      "ASIAFAS 2026 Field Report: European Procurement Tear-Down of WORKX® Offshore FR & CAT-2 Arc-Flash Garments—From Booth to Factory Line",
+    excerpt:
+      "Why international offshore, petrochemical, and power-utility buyers moved straight from hands-on FR seam inspections at our ASIAFAS 2026 booth to technical line audits at our District 12 plant.",
     image: "/images/editorial/european-buyer-fr-turnout-inspection.webp",
     imageAlt:
-      "European B2B procurement buyer inspecting the storm placket and reflective trim of a WORKX fluorescent orange flame-resistant turnout suit",
+      "European B2B procurement buyer inspecting the double storm placket and 50 mm FR retroreflective trim on a WORKX fluorescent orange flame-resistant turnout suit at ASIAFAS 2026",
+    imageCaption:
+      "Hands-on garment tear-down at ASIAFAS 2026: a European procurement specialist examines concealed brass-zipper thermal isolation plackets and FR reflective trim on a WORKX® offshore turnout suit.",
+    gallery: [
+      {
+        url: "/images/editorial/european-buyer-fr-turnout-inspection.webp",
+        alt: "European buyer checking storm placket stitching and 50 mm FR reflective tape on WORKX fluorescent orange flame-retardant jacket",
+        caption:
+          "Close-range inspection of double storm-flap closure geometry, high-collar throat protection, and industrial-wash-rated 50 mm FR retroreflective bands.",
+        locationTag: "ASIAFAS 2026 · LIVE GARMENT TEAR-DOWN",
+      },
+      {
+        url: "/images/editorial/vtgs-workx-team-european-buyer-consultation.webp",
+        alt: "VINATEX VN (VTGS) executive and merchandising specialists consulting with a European buyer beside WORKX flame-resistant and high-visibility outerwear",
+        caption:
+          "Direct engineering dialogue: VTGS leadership and export merchandisers reviewing EN ISO 11612 / NFPA 2112 bill-of-materials specs and European sizing blocks with visiting buyers.",
+        locationTag: "ASIAFAS 2026 · VTGS MERCHANDISING DESK",
+      },
+      {
+        url: "/images/editorial/vtgs-pre-cutting-textile-roll-quality-check.webp",
+        alt: "VTGS factory technician checking incoming functional fabric roll across illuminated lightbox machine prior to CNC pattern cutting",
+        caption:
+          "25 minutes from the convention center: every FR and antistatic textile lot is verified on backlit inspection rollers at our District 12 plant before automated spreading.",
+        locationTag: "VTGS PLANT · PRE-CUTTING LIGHTBOX QC",
+      },
+      {
+        url: "/images/editorial/vtgs-bruce-computerized-lockstitch-workwear-line.webp",
+        alt: "Computerized double-needle industrial sewing stations at VTGS plant assembling heavy-duty protective workwear",
+        caption:
+          "Production execution: computerized lockstitch and double-needle felled-seam assembly preventing seam burst during flash-fire thermal shrinkage.",
+        locationTag: "VTGS PLANT · FR & HEAVY SEAM LINE",
+      },
+    ],
     targetCategory: "flame_resistant",
+    relatedStandardSlugs: ["en-iso-11612", "nfpa-astm"],
+    relatedSkus: ["WX-AP-F12", "WX-CV-FR-01", "WX-AP-S18"],
     highlights: [
-      "EN ISO 11612 & NFPA 2112 flame-retardant construction with para-aramid thread",
-      "Two-way spark-guarded brass zippers beneath double storm plackets",
-      "MOQ: 300pcs per SKU with mixed EU / US / Asian sizing blocks",
+      "Inherent Meta-Aramid, C98/ESD2 antistatic FR (270 gsm) & 88/12 CAT-2 (12 cal/cm²) arc-rated weaves",
+      "100% para-aramid sewing thread on structural seams so stitching never melts under flash-fire exposure",
+      "Two-way heavy brass zippers isolated behind double storm plackets to prevent skin heat conduction",
+      "Factory floor located 25 minutes from central Ho Chi Minh City for same-day buyer technical audits",
+    ],
+    specMetrics: [
+      { label: "THERMAL STANDARDS", value: "EN ISO 11612 · NFPA 2112" },
+      { label: "ARC-FLASH RATING", value: "CAT-2 · ATPV 12 cal/cm²" },
+      { label: "SEAM CONSTRUCTION", value: "Para-Aramid Felled Seams" },
+      { label: "MINIMUM ORDER", value: "MOQ: 300pcs / Style" },
+    ],
+    sections: [
+      {
+        heading: "What Experienced European HSE Buyers Look For First on an FR Garment",
+        paragraphs: [
+          "Certified flame-retardant fabric alone does not make a compliant offshore or substation garment. During live inspections at the 2026 Asia Fashion (Vietnam) Show in Ho Chi Minh City, visiting European workwear importers immediately turned WORKX® turnout suits and coveralls inside out—checking whether trim components matched the thermal rating of the outer shell.",
+          "In flash-fire (NFPA 2112) and convective/radiant heat (EN ISO 11612 A1 B1 C1 E1 F1) incidents, standard polyester sewing thread liquefies at roughly 255 °C, causing seams to split open and expose the wearer. Every WORKX® FR coverall, jacket, shirt, and trouser is assembled with heat-resistant aramid sewing thread, FR-certified 50 mm retroreflective bands, and two-way brass zippers isolated from skin contact by overlapping storm plackets.",
+        ],
+      },
+      {
+        heading: "Bridging Exhibition Consultation Directly to Our District 12 Manufacturing Line",
+        paragraphs: [
+          "Because VINATEX VN (VTGS) operates its own automated garment plant in District 12—just 25 minutes from Ho Chi Minh City's main exhibition hub—international buyers move seamlessly from booth sample review to live factory verification on the same business trip.",
+          "On the plant floor, buyers audit how incoming antistatic FR rolls (such as TH-Y-FR1 270 gsm C98/ESD2 and TH-Y-FR2 400 gsm heavy foundry twill) clear backlit 4-point roll inspection before precision cutting, twin-needle felled leg/arm seam stitching, dense bar-tack reinforcement, and 100% Hashima needle detection.",
+        ],
+      },
+      {
+        heading: "9 Studio-Engineered WORKX® FR & Arc-Flash Models Ready at MOQ: 300pcs",
+        paragraphs: [
+          "Our dedicated Flame-Retardant & Arc division spans inherent meta-aramid offshore coveralls (WX-AP-F13, WX-AP-F15), 88/12 CAT-2 12 cal/cm² utility shirts and cargo trousers (WX-AP-S18, WX-AP-T39, WX-AP-F12), heavy welding coveralls (WX-CV-FR-01), and EN ISO 14116 FR foul-weather rainwear (WX-AP-RC501).",
+          "All 9 models are available for factory-direct B2B export or private-label OEM customization starting at MOQ: 300pcs per SKU under FOB, CIF, or DDP Incoterms.",
+        ],
+      },
     ],
     paragraphs: [
-      "During the 2026 Asia Fashion (Vietnam) Show in Ho Chi Minh City, European industrial distributors and HSE procurement specialists conducted hands-on garment tear-down inspections of the WORKX® offshore flame-retardant and CAT-2 arc-flash range.",
-      "Buyers focused specifically on high-stress seam integrity—examining double-needle felled leg seams sewn with heat-resistant para-aramid thread, concealed brass zipper plackets that prevent metal-to-skin thermal conduction, and 50 mm industrial-laundry-rated FR retroreflective trim.",
-      "Every WORKX® flame-retardant style is cut directly on CNC V9E automated tables at the VINATEX VN (VTGS) District 12 plant and passes 100% conveyor needle detection prior to export under FOB, CIF, or DDP Incoterms (MOQ: 300pcs).",
+      "At ASIAFAS 2026 in Ho Chi Minh City, European PPE distributors conducted hands-on construction audits of WORKX® offshore flame-retardant and CAT-2 (12 cal/cm²) arc-flash garments.",
+      "Inspectors verified critical life-safety details including non-melting para-aramid seam thread, thermally isolated two-way brass zipper storm plackets, and industrial-laundry-rated 50 mm FR retroreflective bands.",
+      "Backed by backlit pre-cutting roll QC and computerized twin-needle assembly at our nearby District 12 plant, all 9 WORKX® FR models ship factory-direct starting at MOQ: 300pcs.",
     ],
   },
   {
-    id: "booth-m01-th-functional-textiles",
-    badge: "TEXTILE LAB · BOOTH M-01",
-    dateLabel: "December 2026 · Material Science",
-    readTime: "5 min read",
+    id: "workx-safety-head-to-toe-ppe-footwear-workwear-program",
+    programCode: "PROGRAM 05 · WORKX® HEAD-TO-TOE PPE",
+    badge: "WORKX SAFETY · FOOTWEAR + WORKWEAR B2B",
+    dateLabel: "December 2026 · Booth M-02 & VTGS Dispatch",
+    publishedIso: "2026-12-24",
+    readTime: "6 min read",
+    seoTitle: "WORKX® Head-to-Toe B2B PPE Program: Safety Shoes & Workwear at MOQ 300pcs",
+    metaDescription:
+      "Consolidate 36 EN ISO 20345 / 10kV dielectric WORKX® safety footwear models and 75 VTGS factory-manufactured technical workwear styles on a single export container at MOQ: 300pcs per SKU.",
+    seoKeywords: [
+      "head to toe PPE distributor program Vietnam",
+      "EN ISO 20345 safety shoes OEM MOQ 300pcs",
+      "10kV dielectric safety boots supplier",
+      "consolidate workwear and safety footwear FOB Vietnam",
+      "WORKX safety footwear and FDI uniforms",
+    ],
     title:
-      "Inside Booth M-01: How 32 Proprietary TH- Functional Fabrics Guarantee Multi-Year Shade Continuity",
+      "The WORKX® Head-to-Toe B2B Consolidation Program: Pairing 36 EN ISO 20345 Safety Shoe Models with 75 Factory Workwear Styles",
     excerpt:
-      "Explore how our in-house TH- textile archive eliminates dye-lot drift across flame-retardant, conductive carbon-grid ESD, medical twill, and 70+ stocked industrial khaki colourways.",
-    image: "/images/editorial/asiafas-2026-booth-m01-international-buyer.webp",
+      "How regional PPE distributors and FDI plant directors streamline vendor management by consolidating certified safety footwear, technical workwear, FR suits, and 300D Hi-Vis outerwear on one Bill of Lading.",
+    image: "/images/editorial/workx-safety-booth-m02-head-to-toe-ppe-display.webp",
     imageAlt:
-      "International B2B partner standing inside Booth M-01 at the 2026 Asia Fashion Vietnam Show alongside functional textile swatches and ESD cleanroom garments",
-    targetCategory: "protective_clothing",
-    highlights: [
-      "32 standardized TH- textile specifications with OEKO-TEX® Standard 100 dossiers",
-      "5 mm permanent carbon-grid ESD (EN 1149-5) & C98/ESD2 antistatic FR weaves",
-      "Physical DHL/FedEx swatch hangers dispatched within 24–48 hours",
+      "WORKX SAFETY exhibition stand at Booth M-02 showcasing coordinated grey two-piece FDI technician uniform, safety helmets, Hi-Vis surveyor vest, fall-arrest harness, and industrial buyer",
+    imageCaption:
+      "The dedicated WORKX SAFETY stand (Booth M-02): demonstrating head-to-toe corporate PPE coordination across FDI two-piece technician uniforms, Hi-Vis outerwear, and EN ISO 20345 safety footwear.",
+    gallery: [
+      {
+        url: "/images/editorial/workx-safety-booth-m02-head-to-toe-ppe-display.webp",
+        alt: "WORKX SAFETY fascia sign above head-to-toe industrial PPE exhibition stand with FDI workwear mannequin and helmet wall",
+        caption:
+          "Coordinated corporate identity: WORKX® two-piece FDI technician blousons paired with matching site headwear, high-visibility vests, and multi-terrain safety footwear.",
+        locationTag: "WORKX SAFETY · BOOTH M-02 SHOWCASE",
+      },
+      {
+        url: "/images/editorial/workx-safety-buyer-inspecting-fdi-uniform-ppe.webp",
+        alt: "Industrial procurement buyer evaluating WORKX two-piece grey engineering uniform and PPE equipment rack at trade show",
+        caption:
+          "FDI facility and industrial M&E buyers evaluating pocket ergonomics, scratch-free concealed plackets, and multi-category PPE bundling options.",
+        locationTag: "BOOTH M-02 · FDI & M&E BUYER REVIEW",
+      },
+      {
+        url: "/images/editorial/vtgs-district12-automated-garment-plant-panorama.webp",
+        alt: "VINATEX VN (VTGS) automated garment factory floor in Ho Chi Minh City manufacturing WORKX technical workwear",
+        caption:
+          "Direct garment manufacturing anchor: all 75 WORKX® workwear, FR, and 300D weatherwear styles are cut and sewn in-house at our District 12 plant.",
+        locationTag: "VTGS PLANT · 75 GARMENT SKUS IN-HOUSE",
+      },
+      {
+        url: "/images/editorial/vtgs-cleanroom-workwear-folding-finishing-line.webp",
+        alt: "VTGS finishing cleanroom technicians folding and barcode-sorting workwear lots for consolidated multi-SKU export dispatch",
+        caption:
+          "Department-level carton sorting: workwear and footwear lots are barcode-indexed by site division and EU/US size breakdown prior to consolidated container stuffing.",
+        locationTag: "VTGS FINISHING · CONSOLIDATED PACKING",
+      },
     ],
-    paragraphs: [
-      "For multi-site corporate uniform and PPE programmes, fabric shade consistency between year-one deployment and year-three replenishment orders is critical. At Booth M-01, VTGS presented its physical 32-code TH- functional fabric library.",
-      "Spanning 195–280 gsm heavy industrial twills across 70+ stocked colourways, 5 mm conductive carbon-filament ESD cleanroom fabrics, and 270–400 gsm flame-retardant weaves, each fabric code is locked to strict ISO 13934-1 tensile and ISO 105-C06 60–75 °C wash-fastness benchmarks.",
-      "B2B buyers can pair any TH- functional fabric directly with our 111 WORKX® garment and safety footwear models or commission custom corporate colourblocking starting at MOQ: 300pcs.",
-    ],
-  },
-  {
-    id: "vtgs-merchandising-oem-consultation",
-    badge: "OEM & MERCHANDISING DESK",
-    dateLabel: "December 2026 · Supply Chain",
-    readTime: "4 min read",
-    title:
-      "From Swatch Hanger to Cat Lai Port (VNCLI): Inside the VTGS Direct Factory B2B Workflow",
-    excerpt:
-      "Meet the VTGS executive and merchandising team coordinating 5–7 day CAD counter-samples, automated seam-sealing, and EUR.1 / VJEPA export compliance dossiers.",
-    image: "/images/editorial/vtgs-workx-team-european-buyer-consultation.webp",
-    imageAlt:
-      "VINATEX VN (VTGS) leadership and merchandising specialists consulting with a European buyer beside WORKX offshore FR and high-visibility garments",
-    targetCategory: "hi_vis_weatherwear",
-    highlights: [
-      "5–7 calendar day CAD maquette & physical pre-production counter-sample",
-      "In-house hot-air PU tape seam-sealing & automated thermal wadding quilting",
-      "ISO 2859-1 (AQL 2.5) pre-shipment inspection & full C/O + CQ export pack",
-    ],
-    paragraphs: [
-      "Working directly with an automated garment manufacturer removes trading-company communication delays and hidden margin layers. At our exhibition consultation desk and District 12 showroom, buyers review stitch density, reflective tape grades, and sizing blocks directly with VTGS merchandisers.",
-      "Once a buyer selects a WORKX® base model or submits a private-label tech pack, our pattern room grades EU, US, or Japanese fit blocks and produces a physical counter-sample in 5 to 7 calendar days.",
-      "Bulk production runs through CNC V9E cutting, programmable template sewing, hot-air seam-sealing for EN 343 foul-weather parkas, and 100% conveyor needle detection before container stuffing at Cat Lai Port (VNCLI).",
-    ],
-  },
-  {
-    id: "global-b2b-export-partnerships-2027",
-    badge: "GLOBAL B2B PARTNERSHIPS",
-    dateLabel: "December 2026 · Export Strategy",
-    readTime: "3 min read",
-    title:
-      "Expanding Direct Vietnam PPE & Workwear Supply Across European, US & Japanese Industrial Buyers",
-    excerpt:
-      "VINATEX VN (VTGS) strengthens long-term distributor alliances with unified MOQ: 300pcs ordering, EVFTA EUR.1 / VJEPA tariff documentation, and coordinated head-to-toe WORKX® collections.",
-    image: "/images/editorial/vtgs-global-b2b-export-delegation.webp",
-    imageAlt:
-      "VTGS export leadership and international B2B buyer delegation on the main convention floor of the 2026 Asia Fashion Vietnam Show",
     targetCategory: "safety_footwear",
+    relatedStandardSlugs: ["en-iso-20345", "nfpa-astm"],
+    relatedSkus: ["WX-FW-ZM732", "WX-FW-ZMXF2002", "WX-SB-S3-01"],
     highlights: [
-      "Unified MOQ: 300pcs per SKU across all 111 WORKX® footwear & garment models",
-      "EVFTA (EUR.1 / REX), Japan VJEPA, and US Form B origin documentation",
-      "Flexible LCL & FCL consolidation under FOB, CIF, or DDP Incoterms® 2020",
+      "111 studio-certified SKUs under one brand architecture: 36 Safety Shoes + 75 Workwear/FR/Hi-Vis garments",
+      "4 specialized outsole technologies: Desma PU/tendon, DIP dual-density PU/PU, EVA/rubber & 300 °C HRO",
+      "Dedicated semiconductor ESD Flyknit sneakers, 6kV–10kV dielectric substation boots & Executive cowhide Derbys",
+      "Single MOQ: 300pcs per SKU with free size mixing across EU 34–47 footwear and S–4XL garments",
+    ],
+    specMetrics: [
+      { label: "CATALOGUE BREADTH", value: "36 Shoes + 75 Garments" },
+      { label: "FOOTWEAR COMPLIANCE", value: "EN ISO 20345 · ASTM EH" },
+      { label: "SIZE GRADING", value: "EU 34–47 & Garment S–4XL" },
+      { label: "UNIFIED MOQ", value: "MOQ: 300pcs (Mixed Sizes)" },
+    ],
+    sections: [
+      {
+        heading: "Why B2B Importers Are Consolidating Garments & Safety Footwear onto One Export Manifest",
+        paragraphs: [
+          "Managing separate garment factories for coveralls, rainwear suppliers for winter parkas, and footwear vendors for safety shoes multiplies freight forwarder fees, customs brokerage clearances, AQL inspection trips, and working-capital lockups—especially for regional distributors serving 500- to 5,000-worker industrial accounts.",
+          "As demonstrated at our dedicated WORKX SAFETY pavilion (Booth M-02), VINATEX VN (VTGS) structures its 111-SKU export catalogue as an integrated head-to-toe B2B system: pairing 75 VTGS-manufactured technical garment models directly with 36 studio-engineered EN ISO 20345:2022 and ASTM F2413-18 safety footwear models.",
+        ],
+      },
+      {
+        heading: "36 Safety Footwear Models Across 6 Specialized Industrial Applications",
+        paragraphs: [
+          "Rather than offering generic commodity boots, the WORKX® footwear matrix covers every specialized plant role: 8-inch high-cut full-grain rigging boots (WX-FW-ZMXF2002), 6 kV and 10 kV dielectric insulated substation shoes (WX-FW-ZM761, WX-FW-ZM732, WX-FW-ZM786), ultralight 3D Flyknit and microfiber ESD sneakers for semiconductor SMT lines (WX-FW-ZM080, WX-FW-ZM707), Desma tendon-sole workshop shoes, and top-grain cowhide Executive Derby/Loafer safety shoes (WX-FW-ZM8022, WX-FW-ZM8023) allowing plant directors to transition from boardroom to shop floor with 200 J toe protection.",
+          "Every footwear SKU is graded across EU sizes 34–47 on ergonomic wide industrial lasts with 200 J composite or steel toe caps and 1,100 N anti-perforation midsoles.",
+        ],
+      },
+      {
+        heading: "Unified MOQ: 300pcs with Mixed Sizes & Consolidated LCL/FCL Loading",
+        paragraphs: [
+          "Distributors and corporate procurement teams can mix sizes freely within the 300-piece minimum per SKU—for example, combining 300 pairs of S1PS ESD sneakers across EU 36–45 with 300 two-piece FDI technician suits (WX-AP-WB11) and 300 EN ISO 20471 surveyor vests (WX-AP-RF017) in a single consolidated shipment.",
+          "All garment lots clear our District 12 finishing and Hashima needle-detection cleanroom before co-loading with footwear pallets for unified FOB, CIF, or DDP dispatch from Cat Lai Port (VNCLI).",
+        ],
+      },
     ],
     paragraphs: [
-      "International PPE distributors increasingly seek agile Vietnam manufacturing partners capable of consolidating technical workwear, flame-retardant outerwear, high-visibility vests, and EN ISO 20345 safety footwear on a single export bill of lading.",
-      "By standardizing our export minimum order quantity at MOQ: 300pcs per SKU—with free size and colourway mixing within each model—VTGS enables regional distributors and corporate buyers to launch multi-category WORKX® programmes without excess inventory risk.",
-      "Submit your SKU list via our online B2B RFQ desk to receive a tailored FOB, CIF, or DDP quotation and compliance dossier within 24 business hours.",
+      "The WORKX® Head-to-Toe B2B PPE program enables international distributors and FDI plant buyers to consolidate 36 EN ISO 20345 safety footwear models with 75 VTGS factory-manufactured workwear, FR, and Hi-Vis styles on a single export shipment.",
+      "Footwear engineering spans 200 J wide-last composite/steel toes, 4 outsole platforms (Desma PU/tendon, DIP PU/PU, EVA/rubber, 300 °C HRO), semiconductor ESD dissipation, 6 kV–10 kV dielectric boots, and Executive cowhide Derby models.",
+      "Every SKU operates on a unified MOQ: 300pcs with free size mixing across EU 34–47 and S–4XL, cutting LCL/FCL freight and customs overhead.",
+    ],
+  },
+  {
+    id: "direct-fob-cif-ddp-cat-lai-port-ppe-export-evfta-vjepa",
+    programCode: "PROGRAM 06 · CAT LAI (VNCLI) EXPORT DESK",
+    badge: "GLOBAL LOGISTICS · FOB / CIF / DDP & EUR.1",
+    dateLabel: "December 2026 · VTGS Logistics & Export Desk",
+    publishedIso: "2026-12-24",
+    readTime: "5 min read",
+    seoTitle: "Direct FOB, CIF & DDP Workwear Export from Cat Lai Port (VNCLI) | VTGS",
+    metaDescription:
+      "How VINATEX VN (VTGS) executes direct factory PPE export from Cat Lai Port (VNCLI), Ho Chi Minh City: 5–7 day CAD counter-samples, electric forklift pallet staging, EVFTA EUR.1, Japan VJEPA & DDP delivery (MOQ: 300pcs).",
+    seoKeywords: [
+      "FOB Cat Lai Port workwear manufacturer Vietnam",
+      "EVFTA EUR.1 PPE garment exporter Vietnam",
+      "VJEPA Japan uniform supplier Ho Chi Minh City",
+      "CIF DDP industrial workwear shipping Vietnam",
+      "7 day OEM workwear counter sample Vietnam",
+    ],
+    title:
+      "From 7-Day CAD Counter-Sample to Cat Lai Port (VNCLI): How VTGS Executes Direct FOB, CIF & DDP Global PPE Export",
+    excerpt:
+      "Eliminate trading-company markups and customs delays with direct factory merchandising, 5–7 day physical counter-samples, moisture-sealed export pallet staging, and preferential EVFTA EUR.1 / Japan VJEPA origin dossiers.",
+    image: "/images/editorial/vtgs-export-warehouse-forklift-cat-lai-dispatch.webp",
+    imageAlt:
+      "VTGS warehouse operator driving a Platter 10 electric reach-truck forklift stacking sealed export cartons stamped Made in Viet Nam for Cat Lai Port container loading",
+    imageCaption:
+      "VTGS finished-goods warehouse in District 12, Ho Chi Minh City: electric reach-truck staging sealed, lot-indexed export cartons ('MADE IN VIET NAM') for direct container dispatch via Cat Lai Port (VNCLI).",
+    gallery: [
+      {
+        url: "/images/editorial/vtgs-export-warehouse-forklift-cat-lai-dispatch.webp",
+        alt: "Electric reach-truck forklift handling stacked blue-taped export cartons marked Tokyo Japan Made in Viet Nam inside VTGS warehouse",
+        caption:
+          "Step 04 — Direct factory container staging: lot-numbered double-wall export cartons palletized and handled by electric reach-truck 22 km from Cat Lai International Container Terminal (VNCLI).",
+        locationTag: "VTGS DISPATCH BAY · CAT LAI CORRIDOR",
+      },
+      {
+        url: "/images/editorial/asiafas-2026-b2b-rfq-swatch-signing-desk.webp",
+        alt: "International B2B buyer signing swatch sample and RFQ counter-sample brief with VTGS merchandising specialist at exhibition counter",
+        caption:
+          "Step 01 & 02 — Structured RFQ onboarding: locking fabric codes, corporate colourblocking, embroidery/heat-transfer logo specs, and 5–7 calendar day counter-sample schedules.",
+        locationTag: "B2B RFQ DESK · 5–7 DAY COUNTER-SAMPLE",
+      },
+      {
+        url: "/images/editorial/vtgs-needle-free-cleanroom-japan-export-packing.webp",
+        alt: "Isolated needle-free packing station loading polyethylene-lined export cartons with 100% Hashima scanned garments",
+        caption:
+          "Step 03 — Zero-defect export packing: inner polyethylene moisture liners and contract-indexed carton marks prepared directly at the Hashima isolation hatch.",
+        locationTag: "VTGS ISOLATION PACKING · LOT DOSSIER",
+      },
+      {
+        url: "/images/editorial/vtgs-global-b2b-export-delegation.webp",
+        alt: "VINATEX VN (VTGS) export leadership and European B2B buyer partner at the 2026 Asia Fashion Vietnam Show convention hall",
+        caption:
+          "Long-term global B2B partnerships across Europe, Japan, North America, and the Middle East built on transparent direct-shipper accountability.",
+        locationTag: "GLOBAL EXPORT · EU · US · JAPAN · GCC",
+      },
+    ],
+    targetCategory: "hi_vis_weatherwear",
+    relatedStandardSlugs: ["en-343-weather", "en-iso-20471"],
+    relatedSkus: ["WX-AP-P03", "WX-AP-P11", "WX-AP-RF017"],
+    highlights: [
+      "Direct Export Shipper (VINATEX VN CO., LTD. · MST 0318920721)—zero trading middleman markup",
+      "5–7 calendar day CAD maquette & physical pre-production counter-sample turnaround",
+      "Preferential tariff origin dossiers: EUR.1 / REX (EU EVFTA), VJEPA / Form AJ (Japan), Form B (US)",
+      "Flexible FOB Cat Lai (VNCLI), CIF destination port, or door-to-door DDP Incoterms® 2020",
+    ],
+    specMetrics: [
+      { label: "COUNTER-SAMPLE", value: "5–7 Calendar Days" },
+      { label: "PORT OF LOADING", value: "Cat Lai HCMC (VNCLI)" },
+      { label: "INCOTERMS® 2020", value: "FOB · CIF · DDP" },
+      { label: "ORIGIN DOSSIERS", value: "EUR.1 · VJEPA · Form B" },
+    ],
+    sections: [
+      {
+        heading: "Why Buying Direct from a Licensed Vietnam Export Manufacturer Protects Margin & Lead Time",
+        paragraphs: [
+          "Many overseas PPE portals operating out of Southeast Asia act purely as sourcing brokers—relaying tech packs across multiple unverified workshops without direct control over fabric dye lots, needle detection, or export customs filings. When a shipment faces customs origin verification or mid-production spec changes, delays compound rapidly.",
+          "VINATEX VN CO., LTD. (VTGS) operates as a licensed Direct Export Shipper from its District 12 plant in Ho Chi Minh City, situated along the direct logistics corridor to Cat Lai International Port (VNCLI)—Vietnam's largest deep-sea container gateway with weekly direct sailings to Rotterdam, Antwerp, Hamburg, Le Havre, Tokyo, Osaka, Los Angeles, and Jebel Ali.",
+        ],
+      },
+      {
+        heading: "4-Milestone Execution: From 48-Hour Swatch Dispatch to 7-Day Physical Counter-Sample",
+        paragraphs: [
+          "Every international B2B inquiry follows a disciplined 4-gate merchandising timeline. Within 24–48 hours of receiving your RFQ SKU selection or private-label tech pack, our sourcing and merchandising desk dispatches physical TH- swatch hangers and confirms Incoterms® 2020 routing.",
+          "Once fabric and corporate branding placements (high-density embroidery, FR reflective heat-transfer, or woven badges) are approved, our in-house CAD pattern room grades your regional sizing block and delivers a physical pre-production counter-sample in 5 to 7 calendar days—locking an immutable golden sample before bulk CNC cutting commences.",
+        ],
+      },
+      {
+        heading: "Unlocking Preferential Import Duties with EVFTA (EUR.1), Japan VJEPA & Full CQ Dossiers",
+        paragraphs: [
+          "For European Union and Japanese workwear importers, origin compliance directly impacts landed gross margin. Our export documentation team prepares complete preferential Certificate of Origin packages—including EUR.1 and REX declarations under the EU–Vietnam Free Trade Agreement (EVFTA), Form VJ / AJ under VJEPA for Japan, and Form B for North America—alongside Commercial Invoice, department-sorted Packing List, OEKO-TEX® 100 input records, and ISO 2859-1 (AQL 2.5) Lot CQ certificates.",
+          "Add any combination of our 111 WORKX® models (MOQ: 300pcs per SKU) to the online B2B RFQ drawer, select FOB, CIF, or DDP with your destination port, and check the CO/CQ compliance box to receive an official factory quotation within 24 business hours.",
+        ],
+      },
+    ],
+    paragraphs: [
+      "Operating as a licensed Direct Export Shipper just 22 km from Cat Lai Port (VNCLI) in Ho Chi Minh City, VINATEX VN (VTGS) removes trading-company middlemen from international PPE procurement.",
+      "Our in-house CAD pattern room and sample cell deliver physical pre-production counter-samples in 5–7 calendar days, followed by 25–50 day automated bulk manufacturing and isolated moisture-lined export palletization.",
+      "Every FOB, CIF, or DDP shipment (MOQ: 300pcs per SKU) is supported by preferential EVFTA EUR.1/REX, Japan VJEPA, or US Form B origin certificates and ISO 2859-1 (AQL 2.5) pre-shipment inspection dossiers.",
     ],
   },
 ];
+
+export function findEditorialArticleBySlug(slug: string): EditorialArticle | undefined {
+  return EDITORIAL_ARTICLES.find((article) => article.id === slug);
+}
 
 export const EU_SHOE_SIZE_CHART = [
   { eu: "34", mm: "220" },

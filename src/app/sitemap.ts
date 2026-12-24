@@ -1,3 +1,4 @@
+import { EDITORIAL_ARTICLES } from "@/components/brand-content";
 import {
   canonicalUrl,
   CATEGORY_SEO_PAGES,
@@ -6,7 +7,7 @@ import {
 import { CATALOGUE } from "@/data/ppe-schema";
 import type { MetadataRoute } from "next";
 
-const CATALOGUE_LAST_MODIFIED = new Date("2026-12-23T00:00:00.000Z");
+const CATALOGUE_LAST_MODIFIED = new Date("2026-12-24T00:00:00.000Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const homeEntry: MetadataRoute.Sitemap[number] = {
@@ -15,6 +16,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "weekly",
     priority: 1.0,
   };
+
+  const insightsHubEntry: MetadataRoute.Sitemap[number] = {
+    url: canonicalUrl("/insights"),
+    lastModified: CATALOGUE_LAST_MODIFIED,
+    changeFrequency: "weekly",
+    priority: 0.9,
+  };
+
+  const insightArticleEntries: MetadataRoute.Sitemap = EDITORIAL_ARTICLES.map((article) => ({
+    url: canonicalUrl(`/insights/${article.id}`),
+    lastModified: new Date(`${article.publishedIso}T00:00:00.000Z`),
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
 
   const categoryEntries: MetadataRoute.Sitemap = CATEGORY_SEO_PAGES.map((category) => ({
     url: canonicalUrl(`/categories/${category.slug}`),
@@ -37,5 +52,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  return [homeEntry, ...categoryEntries, ...standardEntries, ...productEntries];
+  return [
+    homeEntry,
+    insightsHubEntry,
+    ...insightArticleEntries,
+    ...categoryEntries,
+    ...standardEntries,
+    ...productEntries,
+  ];
 }

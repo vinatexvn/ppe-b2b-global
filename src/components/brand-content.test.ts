@@ -1,10 +1,11 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { CATALOGUE, findSku } from "@/data/ppe-schema";
 import { describe, expect, it } from "vitest";
 import {
   B2B_EXPORT_STEPS,
   EDITORIAL_ARTICLES,
+  findEditorialArticleBySlug,
   FOOTWEAR_ANATOMY_LAYERS,
   FOOTWEAR_SUB_FILTERS,
   FUNCTIONAL_FABRICS_MATRIX,
@@ -15,11 +16,12 @@ import {
   WORKWEAR_SUB_FILTERS,
 } from "./brand-content";
 import { UI_COPY } from "./format";
+import { findStandardSeoBySlug } from "./seo";
 
 const PUBLIC_DIR = path.resolve(process.cwd(), "public");
 
-describe("VTGS × WORKX brand content, Profile Catalog separation & Triển Lãm editorial articles", () => {
-  it("verifies logos exist, 100% of product SKUs use WORKX Profile images, and Triển Lãm images are strictly editorial", () => {
+describe("VTGS × WORKX brand content, Profile Catalog separation & 6 multi-photo Factory/Exhibition SEO articles", () => {
+  it("verifies logos exist, 100% of product SKUs use WORKX Profile images, and 6 SEO articles use 20 studio-mastered editorial WebPs", () => {
     const brandAssets = [
       UI_COPY.brandLogoUrl,
       UI_COPY.workxLogoUrl,
@@ -37,12 +39,51 @@ describe("VTGS × WORKX brand content, Profile Catalog separation & Triển Lãm
       }
     }
 
-    // Editorial content articles exclusively use /images/editorial/*.webp from Triển Lãm
-    expect(EDITORIAL_ARTICLES).toHaveLength(4);
+    // 6 comprehensive SEO articles using /images/editorial/*.webp with 4 studio photos each
+    expect(EDITORIAL_ARTICLES).toHaveLength(6);
+    const usedEditorialImages = new Set<string>();
+    const uniqueTitles = new Set<string>();
+    const uniqueSlugs = new Set<string>();
+
     for (const article of EDITORIAL_ARTICLES) {
+      expect(findEditorialArticleBySlug(article.id)).toBe(article);
+      uniqueSlugs.add(article.id);
+      uniqueTitles.add(article.seoTitle);
+
       expect(article.image.startsWith("/images/editorial/")).toBe(true);
       expect(existsSync(path.join(PUBLIC_DIR, article.image))).toBe(true);
+      expect(article.gallery.length).toBe(4);
+      expect(article.sections.length).toBeGreaterThanOrEqual(3);
       expect(article.paragraphs.length).toBeGreaterThanOrEqual(3);
+      expect(article.specMetrics.length).toBe(4);
+      expect(article.seoKeywords.length).toBeGreaterThanOrEqual(4);
+
+      for (const g of article.gallery) {
+        expect(g.url.startsWith("/images/editorial/")).toBe(true);
+        expect(existsSync(path.join(PUBLIC_DIR, g.url))).toBe(true);
+        expect(g.alt.length).toBeGreaterThan(20);
+        expect(g.caption.length).toBeGreaterThan(20);
+        usedEditorialImages.add(path.basename(g.url));
+      }
+
+      for (const skuCode of article.relatedSkus) {
+        expect(findSku(skuCode)).toBeDefined();
+      }
+      for (const stdSlug of article.relatedStandardSlugs) {
+        expect(findStandardSeoBySlug(stdSlug)).toBeDefined();
+      }
+    }
+
+    expect(uniqueSlugs.size).toBe(6);
+    expect(uniqueTitles.size).toBe(6);
+
+    // Every studio-mastered WebP in public/images/editorial is actively used
+    const diskEditorial = readdirSync(path.join(PUBLIC_DIR, "images/editorial")).filter((f) =>
+      f.endsWith(".webp"),
+    );
+    expect(diskEditorial.length).toBe(20);
+    for (const f of diskEditorial) {
+      expect(usedEditorialImages.has(f)).toBe(true);
     }
   });
 
