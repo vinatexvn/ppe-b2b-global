@@ -32,7 +32,8 @@ function extractJsonLdBlocks(html: string): Record<string, unknown>[] {
   return matches.map((m) => JSON.parse(m[1] ?? "{}") as Record<string, unknown>);
 }
 
-const FORBIDDEN_RBAC_RE = /yaxing|rundong|shulisi|somo|cogs|1\.709|\bsam\b/i;
+const FORBIDDEN_RBAC_RE =
+  /yaxing|rundong|shulisi|somo|model\s*nguồn|\b328\b|\b538\b|\bpl03\b|\bpu01\b|±5%|cogs|1\.709|\bsam\b/i;
 const FORBIDDEN_PRICE_RE = /\b\d[\d.,]*\s*(vnđ|vnd|usd|đ\/m|đ\/bộ)\b|\$\s*\d/i;
 const FORBIDDEN_UNVERIFIED_STD_RE =
   /iec\s*61340|iso\s*11611|iec\s*61482|iso\s*20471|iso\s*14644|gb\s*12014/i;

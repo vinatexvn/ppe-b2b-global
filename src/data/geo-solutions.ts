@@ -163,28 +163,28 @@ export const B2B_DIVISION_PAGES: readonly DivisionGeoPage[] = [
       {
         itemAndCode: "Kaki bảo hộ chủ lực (TH-Y-266 · TH-Y-265 · TH-Y-350)",
         compositionOrMaterial: "T/C 80/20 · T/C 65/35 · CVC 60/40 dệt chéo 3/1",
-        weightAndDimension: "235 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 235 g/m² · Khổ 1,5 m",
         constructionAndQc: "Sợi xoắn cao không phủ hồ Silicon ảo; cắt lẻ theo mét hoặc nguyên cây",
         dossierStatus: "Sẵn kho theo bảng màu đang sản xuất; xuất hóa đơn GTGT",
       },
       {
         itemAndCode: "Kaki 100% Cotton dày (TH-Y-161)",
         compositionOrMaterial: "100% Cotton dệt chéo",
-        weightAndDimension: "270 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 270 g/m² · Khổ 1,5 m",
         constructionAndQc: "Sợi bông không chảy nhỏ giọt khi bắt tia lửa cơ khí; thấm mồ hôi tốt",
         dossierStatus: "Định lượng danh nghĩa hệ thống; gửi mẫu cắt thực tế để xưởng test độ co",
       },
       {
         itemAndCode: "Vải ESD tĩnh điện (TH-ESD-01 · TH-Y-129)",
         compositionOrMaterial: "Sọc lưới ESD (130 g/m²) · Kaki ESD (240 g/m²)",
-        weightAndDimension: "130 g/m² & 240 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "130 g/m² & Định lượng danh nghĩa 240 g/m² · Khổ 1,5 m",
         constructionAndQc: "Dệt đan sợi dẫn điện phục vụ áo Smock và bộ quần áo khu lắp ráp điện tử",
         dossierStatus: "Phiếu đo theo mã đang cập nhật từ nguồn (bản che tên nhà cung cấp gốc)",
       },
       {
-        itemAndCode: "Vải chống cháy (TH-Y-FR3) & Vải y tế (TH-Y-MA1/MA3/MA6)",
+        itemAndCode: "Vải chống cháy (TH-Y-FR3) & Vải thực phẩm – y tế (TH-Y-MA1 · TH-Y-764)",
         compositionOrMaterial: "Cotton xử lý FR (330 g/m²) · Kaki/Kate T/C y tế (155–230 g/m²)",
-        weightAndDimension: "155 – 330 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "TH-Y-FR3 định lượng danh nghĩa 330 g/m² · Khổ danh nghĩa 1,5 m (định lượng phiếu thử y tế xác nhận theo mã)",
         constructionAndQc: "Cung cấp theo bậc mét T1/T2/T3 cho xưởng may dự án và đơn vị trúng thầu",
         dossierStatus: "Chỉ gửi phiếu thử của đúng mã khi đã có bản kiểm duyệt từ Thu mua",
       },
@@ -338,28 +338,28 @@ export const B2B_DIVISION_PAGES: readonly DivisionGeoPage[] = [
     title: "Thiết Bị An Toàn Lao Động WORKX® — Giày Bảo Hộ Cổ Thấp, Nón Bảo Hộ & Ghi-lê Phản Quang",
     h1: "Thiết Bị An Toàn Lao Động WORKX® — Gộp Một Báo Giá & Một Bộ Chứng Từ Nghiệm Thu",
     metaDescription:
-      "Cung ứng đồng bộ giày bảo hộ cổ thấp chống đinh, nón bảo hộ có phiếu thử theo model (328 ABS, 500/538 HDPE), ghi-lê lưới phản quang và quần áo bảo hộ WORKX® trên một đầu mối báo giá và hóa đơn GTGT tại TP.HCM.",
+      "Cung ứng đồng bộ giày bảo hộ cổ thấp chống đinh, nón bảo hộ có phiếu thử quốc tế theo đúng mã (WX-PPE-HH01 vỏ ABS, WX-PPE-HH02 vỏ HDPE), ghi-lê lưới phản quang và quần áo bảo hộ WORKX® trên một đầu mối báo giá và hóa đơn GTGT tại TP.HCM.",
     targetBuyerRoles: [
       "Kỹ sư An toàn (HSE / EHS)",
       "Trưởng phòng Mua hàng nhà máy & tổng thầu",
       "Ban quản lý công trình / Chỉ huy trưởng",
     ],
     directAnswer:
-      "WORKX® giúp phòng Mua hàng và ban HSE gộp quần áo bảo hộ, giày bảo hộ cổ thấp chống đinh, nón bảo hộ và ghi-lê lưới phản quang vào một báo giá duy nhất và một bộ chứng từ hóa đơn GTGT 8% tại TP.HCM. Mỗi thiết bị đều được công bố đúng hồ sơ thật theo từng model: nón model 328 (vỏ ABS) có phiếu thử ANSI/ISEA Z89.1-2014, nón model 500 (vỏ HDPE) và 538 có phiếu thử SGS theo EN 397:2012+A1:2012, còn giày bảo hộ cổ thấp đang trong quá trình hoàn tất chứng nhận hợp quy QCVN 36:2019/BLĐTBXH. Các mặt hàng chưa có sẵn trong danh mục thương mại hiện tại như giày cao cổ, giày cách điện, kính, nút tai và dây an toàn trên cao được thông báo rõ ngay từ đầu để khách chủ động phương án.",
+      "WORKX® giúp phòng Mua hàng và ban HSE gộp quần áo bảo hộ, giày bảo hộ cổ thấp chống đinh, nón bảo hộ và ghi-lê lưới phản quang vào một báo giá duy nhất và một bộ chứng từ hóa đơn GTGT 8% tại TP.HCM. Mỗi thiết bị đều được công bố đúng hồ sơ thật theo từng mã nội bộ: nón mã WX-PPE-HH01 (vỏ ABS) có phiếu thử ANSI/ISEA Z89.1-2014, nón mã WX-PPE-HH02 (vỏ HDPE) có phiếu thử SGS theo EN 397:2012+A1:2012, còn giày bảo hộ cổ thấp đang trong quá trình hoàn tất chứng nhận hợp quy QCVN 36:2019/BLĐTBXH. Các mặt hàng chưa có sẵn trong danh mục thương mại hiện tại như giày cao cổ, giày cách điện, kính, nút tai và dây an toàn trên cao được thông báo rõ ngay từ đầu để khách chủ động phương án.",
     specRows: [
       {
-        itemAndCode: "Nón bảo hộ công nghiệp (Model nguồn 328 · Vỏ ABS)",
+        itemAndCode: "Nón bảo hộ công nghiệp vỏ ABS (WX-PPE-HH01)",
         compositionOrMaterial: "Nhựa ABS chịu va đập cơ học",
         weightAndDimension: "Đai nón điều chỉnh vòng đầu công nghiệp",
         constructionAndQc: "Type I, Class G; hỗ trợ in logo nhận diện doanh nghiệp/nhà thầu",
         dossierStatus: "Có phiếu thử ANSI/ISEA Z89.1-2014 số 2025(F)-053 ngày 29/05/2025 (không nêu hợp quy VN)",
       },
       {
-        itemAndCode: "Nón bảo hộ công nghiệp (Model 500 vỏ HDPE & Model 538)",
-        compositionOrMaterial: "Nhựa HDPE (model 500) / Nhựa kỹ thuật theo model",
+        itemAndCode: "Nón bảo hộ công nghiệp vỏ HDPE (WX-PPE-HH02)",
+        compositionOrMaterial: "Vỏ nhựa HDPE đúc chịu va đập kèm đai treo giảm chấn",
         weightAndDimension: "Đai treo giảm chấn đỉnh đầu",
         constructionAndQc: "Phù hợp cấp phát công trường xây dựng, nhà máy sản xuất và khách tham quan",
-        dossierStatus: "02 phiếu SGS EN 397:2012+A1:2012 (24/10/2025); EU Type model 500 hiệu lực đến 13/01/2031",
+        dossierStatus: "Phiếu thử SGS EN 397:2012+A1:2012 (24/10/2025) & chứng nhận EU kiểu loại hiệu lực đến 13/01/2031",
       },
       {
         itemAndCode: "Giày bảo hộ công nghiệp (Dòng cổ thấp WORKX®)",
@@ -392,7 +392,7 @@ export const B2B_DIVISION_PAGES: readonly DivisionGeoPage[] = [
         question:
           "Nhà máy và công trường nên phân bổ giày bảo hộ cổ thấp, nón bảo hộ và ghi-lê phản quang theo vị trí rủi ro như thế nào?",
         answer:
-          "Khu vực có vật rơi và xe nâng/cơ giới hoạt động bắt buộc trang bị đồng thời nón bảo hộ (như model 328 vỏ ABS hoặc model 500 vỏ HDPE), giày bảo hộ cổ thấp chống đinh và ghi-lê lưới phản quang. Với khu kho khô và lắp ráp nhẹ không có nguy cơ vật rơi từ trên cao, có thể ưu tiên giày bảo hộ cổ thấp dáng thể thao chống trượt kết hợp đồng phục có may dải phản quang.",
+          "Khu vực có vật rơi và xe nâng/cơ giới hoạt động bắt buộc trang bị đồng thời nón bảo hộ (mã WX-PPE-HH01 vỏ ABS hoặc WX-PPE-HH02 vỏ HDPE), giày bảo hộ cổ thấp chống đinh và ghi-lê lưới phản quang. Với khu kho khô và lắp ráp nhẹ không có nguy cơ vật rơi từ trên cao, có thể ưu tiên giày bảo hộ cổ thấp dáng thể thao chống trượt kết hợp đồng phục có may dải phản quang.",
         targetDivision: "safety_equipment",
       },
       {
@@ -419,12 +419,12 @@ export const B2B_DIVISION_PAGES: readonly DivisionGeoPage[] = [
         question:
           "Cần yêu cầu giấy tờ thử nghiệm nào khi nghiệm thu lô giày bảo hộ cổ thấp và nón bảo hộ đưa vào nhà máy?",
         answer:
-          "Bộ phận HSE cần kiểm tra sự trùng khớp giữa mã model trên thân sản phẩm và giấy tờ: với nón WORKX® là phiếu thử ANSI/ISEA Z89.1-2014 (model 328 vỏ ABS) hoặc phiếu thử SGS EN 397:2012+A1:2012 kèm chứng nhận EU kiểu loại (model 500 vỏ HDPE). Với giày bảo hộ cổ thấp, hồ sơ cần có bảng thông số theo mã, hóa đơn GTGT và giấy chứng nhận hợp quy QCVN 36:2019/BLĐTBXH của đúng mã giày (hiện lô giày WORKX® đang trong quá trình hoàn tất thủ tục hợp quy này).",
+          "Bộ phận HSE cần kiểm tra sự trùng khớp giữa mã model trên thân sản phẩm và giấy tờ: với nón WORKX® là phiếu thử ANSI/ISEA Z89.1-2014 (mã WX-PPE-HH01 vỏ ABS) hoặc phiếu thử SGS EN 397:2012+A1:2012 kèm chứng nhận EU kiểu loại (mã WX-PPE-HH02 vỏ HDPE). Với giày bảo hộ cổ thấp, hồ sơ cần có bảng thông số theo mã, hóa đơn GTGT và giấy chứng nhận hợp quy QCVN 36:2019/BLĐTBXH của đúng mã giày (hiện lô giày WORKX® đang trong quá trình hoàn tất thủ tục hợp quy này).",
         targetDivision: "safety_equipment",
       },
     ],
     swatchAndDossierOffer:
-      "Đăng ký nhận Bộ hồ sơ thông số kỹ thuật & bản sao phiếu thử nghiệm theo model hiện có của WORKX® để trình bộ phận HSE đánh giá nhà cung cấp trước khi yêu cầu báo giá.",
+      "Đăng ký nhận Bộ hồ sơ thông số kỹ thuật & bản sao phiếu thử nghiệm theo mã nội bộ hiện có của WORKX® để trình bộ phận HSE đánh giá nhà cung cấp trước khi yêu cầu báo giá.",
     relatedSkus: ["WX-FW-ZM005", "WX-FW-ZM235", "WX-HH-SH109", "WX-GL-LG028"],
   },
 ];
@@ -448,21 +448,21 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       {
         itemAndCode: "Quần áo khu mài & hàn nhẹ (Vải TH-Y-161)",
         compositionOrMaterial: "100% Cotton dệt chéo dày",
-        weightAndDimension: "270 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 270 g/m² · Khổ 1,5 m",
         constructionAndQc: "Đường may chắc, túi có nắp đậy kín tránh mạt sắt nóng; kiểm 100%, dò kim Fe 1,2 mm",
         dossierStatus: "Thông số danh nghĩa hệ thống; cấp mẫu vải thật để khách đốt và giặt thử",
       },
       {
         itemAndCode: "Quần áo khu có ngọn lửa (Vải TH-Y-FR3)",
         compositionOrMaterial: "100% Cotton xử lý chống cháy",
-        weightAndDimension: "330 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 330 g/m² · Khổ 1,5 m",
         constructionAndQc: "May đồng bộ bằng chỉ chống cháy, nẹp vải che kín khóa kim loại",
         dossierStatus: "Phiếu thử vải theo mã đang xin từ nguồn; thử quần áo hoàn thiện theo đơn",
       },
       {
         itemAndCode: "Đồng phục gia công nguội / Lắp máy (TH-Y-265)",
         compositionOrMaterial: "Kaki T/C 65/35 (65% Poly / 35% Cotton)",
-        weightAndDimension: "235 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 235 g/m² · Khổ 1,5 m",
         constructionAndQc: "Bền màu, ít co rút; may trọn gói hoặc bán vải lẻ theo mét tại TH Textile",
         dossierStatus: "Sẵn kho theo bảng màu; bảo hành 06 tháng lỗi đường may & phụ liệu",
       },
@@ -548,14 +548,14 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       {
         itemAndCode: "Áo choàng Smock khu lắp ráp (Vải TH-ESD-01)",
         compositionOrMaterial: "Vải dệt đan sợi dẫn điện sọc/lưới",
-        weightAndDimension: "130 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 130 g/m² · Khổ 1,5 m",
         constructionAndQc: "Mỏng nhẹ mặc ngoài đồ cá nhân; dùng khóa/nút nhựa hạn chế trầy bo mạch",
         dossierStatus: "Vải có trong danh mục kho; phiếu đo theo mã cung cấp khi hoàn tất từ nguồn",
       },
       {
         itemAndCode: "Bộ quần áo kỹ sư & bảo trì ESD (Vải TH-Y-129)",
         compositionOrMaterial: "Kaki pha cotton kèm sợi dẫn điện",
-        weightAndDimension: "240 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 240 g/m² · Khổ 1,5 m",
         constructionAndQc: "Đứng phom áo dài tay + quần dài; kiểm 100% thông số, dò kim Fe 1,2 mm",
         dossierStatus: "Nhận đo điện trở trên mẫu áo hoàn thiện theo phương pháp khách chỉ định",
       },
@@ -639,18 +639,18 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
     title: "Hồ Sơ Kỹ Thuật Gói Bảo Hộ Vào Cổng Công Trường & Đồng Phục Xây Dựng | WORKX®",
     h1: "Đồ Bảo Hộ Công Trường Xây Dựng: Gói Vào Cổng (Nón, Giày Chống Đinh, Ghi-lê) & Đồng Phục Kỹ Sư",
     metaDescription:
-      "Gói đồ bảo hộ vào cổng công trường xây dựng tại TP.HCM: nón bảo hộ có phiếu thử theo model (328 ABS, 500/538 HDPE), giày cổ thấp chống đinh, ghi-lê lưới phản quang và đồng phục kỹ sư kaki CVC/T/C 235 g/m².",
+      "Gói đồ bảo hộ vào cổng công trường xây dựng tại TP.HCM: nón bảo hộ có phiếu thử quốc tế theo đúng mã (WX-PPE-HH01 vỏ ABS, WX-PPE-HH02 vỏ HDPE), giày cổ thấp chống đinh, ghi-lê lưới phản quang và đồng phục kỹ sư kaki CVC/T/C 235 g/m².",
     seoKeywords: ["đồ bảo hộ công trường", "đồng phục kỹ sư xây dựng", "nón giày áo phản quang công trình"],
     targetBuyerRoles: ["Ban quản lý công trình / Chỉ huy trưởng", "Cán bộ HSE tổng thầu", "Phòng Mua hàng xây lắp"],
     directAnswer:
-      "Để công nhân và kỹ sư đủ điều kiện an toàn vào cổng công trường mà không bị đình chỉ thi công, gói trang bị cơ bản tại WORKX® gồm nón bảo hộ có phiếu thử theo model, giày bảo hộ cổ thấp lót chống đinh và ghi-lê lưới phản quang, kết hợp quần áo bảo hộ kaki may tại Quận 12, TP.HCM. Các hạng mục có sẵn trong danh mục được gộp chung vào một báo giá và một bộ chứng từ nghiệm thu, hỗ trợ giao chia đợt theo tiến độ huy động quân số. Hiện WORKX® chưa cung cấp giày cao cổ, dây an toàn làm việc trên cao, lưới công trình; riêng giày cổ thấp đang trong quá trình làm hợp quy QCVN 36:2019/BLĐTBXH.",
+      "Để công nhân và kỹ sư đủ điều kiện an toàn vào cổng công trường mà không bị đình chỉ thi công, gói trang bị cơ bản tại WORKX® gồm nón bảo hộ có phiếu thử theo mã nội bộ, giày bảo hộ cổ thấp lót chống đinh và ghi-lê lưới phản quang, kết hợp quần áo bảo hộ kaki may tại Quận 12, TP.HCM. Các hạng mục có sẵn trong danh mục được gộp chung vào một báo giá và một bộ chứng từ nghiệm thu, hỗ trợ giao chia đợt theo tiến độ huy động quân số. Hiện WORKX® chưa cung cấp giày cao cổ, dây an toàn làm việc trên cao, lưới công trình; riêng giày cổ thấp đang trong quá trình làm hợp quy QCVN 36:2019/BLĐTBXH.",
     specRows: [
       {
-        itemAndCode: "Nón bảo hộ công trường (Model 328 · 500 · 538)",
-        compositionOrMaterial: "Model 328: nhựa ABS · Model 500: nhựa HDPE",
+        itemAndCode: "Nón bảo hộ công trường (WX-PPE-HH01 · WX-PPE-HH02)",
+        compositionOrMaterial: "WX-PPE-HH01: vỏ nhựa ABS · WX-PPE-HH02: vỏ nhựa HDPE",
         weightAndDimension: "Đai nón điều chỉnh vừa vòng đầu nam/nữ",
         constructionAndQc: "Phân màu trắng/vàng/xanh/cam cho Ban chỉ huy, HSE, MEP và tổ đội",
-        dossierStatus: "328: ANSI/ISEA Z89.1-2014 (2025(F)-053) · 500, 538: SGS EN 397:2012+A1; EU Type 500 đến 13/01/2031",
+        dossierStatus: "WX-PPE-HH01: ANSI/ISEA Z89.1-2014 (2025(F)-053) · WX-PPE-HH02: SGS EN 397:2012+A1 & EU Type đến 13/01/2031",
       },
       {
         itemAndCode: "Giày bảo hộ chống đinh (WORKX® cổ thấp)",
@@ -669,7 +669,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       {
         itemAndCode: "Đồng phục Kỹ sư (TH-Y-350) & Tổ đội (TH-Y-266)",
         compositionOrMaterial: "Kỹ sư: CVC 60/40 · Tổ đội: T/C 80/20",
-        weightAndDimension: "235 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 235 g/m² · Khổ 1,5 m",
         constructionAndQc: "Quần túi hộp, thêu logo tổng thầu; kiểm 100%, dò kim Fe 1,2 mm tại Q.12",
         dossierStatus: "Vải sẵn kho, bán lẻ thêm theo mét cho thầu phụ tự may đồng màu",
       },
@@ -679,7 +679,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       "Đồng bộ màu sắc toàn công trường bằng cách may áo kỹ sư tại xưởng Quận 12 và cấp lẻ vải kaki cùng mã TH- theo mét cho các thầu phụ.",
     ],
     technicalBoundaries: [
-      "Chỉ công bố phiếu thử nước ngoài hiện có của từng model nón (ANSI/ISEA Z89.1-2014 cho model 328; EN 397:2012+A1:2012 cho model 500, 538); không tự nhận hợp quy Việt Nam QCVN 06:2020/BLĐTBXH.",
+      "Chỉ công bố phiếu thử nước ngoài hiện có của từng mã nón (ANSI/ISEA Z89.1-2014 cho mã WX-PPE-HH01; EN 397:2012+A1:2012 cho mã WX-PPE-HH02); không tự nhận hợp quy Việt Nam QCVN 06:2020/BLĐTBXH.",
       "Chưa cung cấp giày bảo hộ cao cổ, dây đai an toàn trên cao, kính và nút tai.",
       "Không cam kết giao ngay trong ngày cho đơn phát sinh đột xuất khi bộ phận Kho chưa kiểm tra lượng tồn thực tế theo từng cỡ.",
     ],
@@ -717,7 +717,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
         question:
           "Ban an toàn HSE tổng thầu kiểm tra giấy tờ gì đối với nón bảo hộ và giày bảo hộ trước khi cho phép đưa vào công trình?",
         answer:
-          "HSE kiểm tra mã model dập trên sản phẩm phải khớp chính xác với phiếu thử: nón model 328 (vỏ ABS) đi kèm phiếu thử ANSI/ISEA Z89.1-2014 số 2025(F)-053; nón model 500 (vỏ HDPE) và 538 đi kèm phiếu SGS EN 397:2012+A1:2012 cùng chứng nhận EU kiểu loại model 500. Với giày cổ thấp chống đinh, WORKX® thông báo minh bạch trạng thái đang hoàn tất hợp quy QCVN 36:2019/BLĐTBXH theo đúng mã nhập.",
+          "HSE kiểm tra mã model dập trên sản phẩm phải khớp chính xác với phiếu thử: nón mã WX-PPE-HH01 (vỏ ABS) đi kèm phiếu thử ANSI/ISEA Z89.1-2014 số 2025(F)-053; nón mã WX-PPE-HH02 (vỏ HDPE) đi kèm phiếu SGS EN 397:2012+A1:2012 cùng chứng nhận EU kiểu loại. Với giày cổ thấp chống đinh, WORKX® thông báo minh bạch trạng thái đang hoàn tất hợp quy QCVN 36:2019/BLĐTBXH theo đúng mã nhập.",
         targetDivision: "safety_equipment",
       },
     ],
@@ -725,7 +725,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       heading: "Gộp Gói Vào Cổng Công Trường + Áo Kỹ Sư Thêu Logo + Vải Kaki Thầu Phụ",
       summary:
         "Ban quản lý dự án có thể gộp gói nón bảo hộ, giày cổ thấp chống đinh, ghi-lê phản quang cho công nhân cùng lô áo kỹ sư thêu logo và vải kaki bán lẻ theo mét cho thầu phụ vào chung một báo giá và một bộ chứng từ nghiệm thu.",
-      suggestedBundleItems: "Nón (328/500) + Giày cổ thấp chống đinh + Ghi-lê lưới phản quang + Đồng phục kỹ sư TH-Y-350",
+      suggestedBundleItems: "Nón bảo hộ (WX-PPE-HH01 / WX-PPE-HH02) + Giày cổ thấp chống đinh + Ghi-lê lưới phản quang + Đồng phục kỹ sư TH-Y-350",
     },
     recommendedSwatchCodes: "TH-Y-350 (Kaki CVC 60/40 Kỹ sư 235 g/m²), TH-Y-266 (Kaki T/C 80/20 Công trình 235 g/m²)",
     relatedSkus: ["WX-HH-SH109", "WX-HH-SH105", "WX-FW-ZM235", "WX-AP-WC05"],
@@ -748,14 +748,14 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       {
         itemAndCode: "Bộ đồng phục KTV hiện trường (TH-Y-265 · TH-Y-350)",
         compositionOrMaterial: "Kaki T/C 65/35 hoặc CVC 60/40 dệt chéo",
-        weightAndDimension: "235 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 235 g/m² · Khổ 1,5 m",
         constructionAndQc: "Túi đùi có nắp đựng kìm/đồng hồ đo, khe bút tay trái, phản quang khi làm tối",
         dossierStatus: "Giữ mã màu vải tại kho để may bổ sung thợ mới; kiểm 100%, dò kim Fe 1,2 mm",
       },
       {
         itemAndCode: "Đồng phục tổ chuyên hàn khò đồng (TH-Y-161)",
         compositionOrMaterial: "100% Cotton dệt chéo dày",
-        weightAndDimension: "270 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 270 g/m² · Khổ 1,5 m",
         constructionAndQc: "Hạn chế sém chảy nhựa khi thao tác gần mỏ hàn khò ống đồng",
         dossierStatus: "Thông số danh nghĩa hệ thống; bảo hành 06 tháng lỗi đường may & phụ liệu",
       },
@@ -764,7 +764,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
         compositionOrMaterial: "Giày mũi thép chống đinh + Nón ABS/HDPE",
         weightAndDimension: "Đủ cỡ phổ thông kỹ thuật viên",
         constructionAndQc: "Đủ điều kiện vào thi công lắp máy lạnh trung tâm tại nhà máy FDI & cao ốc",
-        dossierStatus: "Nón có phiếu thử model (328/500/538); giày đang làm hợp quy QCVN 36:2019",
+        dossierStatus: "Nón WX-PPE-HH01 / WX-PPE-HH02 có phiếu thử quốc tế theo mã; giày đang làm hợp quy QCVN 36:2019",
       },
     ],
     applicationConditions: [
@@ -817,7 +817,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       heading: "Gộp Đồng phục Kỹ thuật viên + Giày Mũi thép + Nón Bảo hộ đi công trình",
       summary:
         "Khi kỹ thuật viên vào lắp đặt tại các nhà máy hoặc tòa nhà thương mại, ban quản lý thường yêu cầu đủ cả đồng phục có logo, giày mũi thép và nón bảo hộ. Gửi danh sách gộp tại WORKX® để nhận trọn bộ trên một báo giá và một bộ chứng từ.",
-      suggestedBundleItems: "Bộ đồng phục KTV nhiều túi TH-Y-265/350 + Giày bảo hộ cổ thấp + Nón ABS model 328",
+      suggestedBundleItems: "Bộ đồng phục KTV nhiều túi TH-Y-265/350 + Giày bảo hộ cổ thấp + Nón ABS WX-PPE-HH01",
     },
     recommendedSwatchCodes: "TH-Y-265 (Kaki T/C 65/35 235 g/m²), TH-Y-350 (Kaki CVC 60/40 235 g/m²), TH-Y-107 (Kaki nhẹ 195 g/m²)",
     relatedSkus: ["WX-AP-WB10", "WX-AP-T12", "WX-FW-ZM211", "WX-HH-SH158"],
@@ -840,14 +840,14 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       {
         itemAndCode: "Đồng phục công nhân tối ưu ngân sách (TH-Y-266)",
         compositionOrMaterial: "Kaki T/C 80/20 (80% Poly / 20% Cotton)",
-        weightAndDimension: "235 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 235 g/m² · Khổ 1,5 m",
         constructionAndQc: "Bền màu giặt máy, nhanh khô mùa mưa; phối màu cổ/vai phân biệt tổ chuyền",
         dossierStatus: "Sẵn dải màu phong phú tại kho TH Textile; khóa mã màu cho đợt may thêm",
       },
       {
         itemAndCode: "Đồng phục công nhân phân xưởng nóng (TH-Y-265)",
         compositionOrMaterial: "Kaki T/C 65/35 (65% Poly / 35% Cotton)",
-        weightAndDimension: "235 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 235 g/m² · Khổ 1,5 m",
         constructionAndQc: "Mềm và thấm mồ hôi tốt hơn; hỗ trợ thiết kế ngắn tay/rãnh thoáng lưng",
         dossierStatus: "Kiểm 100% theo thông số duyệt, dò kim Fe 1,2 mm, bảo hành may 06 tháng",
       },
@@ -939,7 +939,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       {
         itemAndCode: "Áo đồng phục điều vận kho (TH-Y-107 · TH-Y-108)",
         compositionOrMaterial: "Kaki nhẹ T/C 65/35 hoặc T/C 80/20",
-        weightAndDimension: "195 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 195 g/m² · Khổ 1,5 m",
         constructionAndQc: "Nhẹ hơn kaki công trường ~40 g/m²; may băng phản quang theo vị trí khách chọn",
         dossierStatus: "Kiểm 100%, dò kim Fe 1,2 mm, bảo hành 06 tháng lỗi đường may & bung phản quang",
       },
@@ -1023,7 +1023,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       {
         itemAndCode: "Bộ đồng phục kỹ thuật ngành điện (Vải TH-Y-161)",
         compositionOrMaterial: "100% Cotton dệt chéo dày",
-        weightAndDimension: "270 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Định lượng danh nghĩa 270 g/m² · Khổ 1,5 m",
         constructionAndQc: "Lót đệm khuỷu 2 bên, túi cài bút, gắn phản quang theo HSMT; kiểm 100%, dò kim Fe 1,2 mm",
         dossierStatus: "Dùng cho công việc không có rủi ro hồ quang; bảo hành may 06 tháng",
       },
@@ -1035,11 +1035,11 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
         dossierStatus: "Cấp cho đơn vị may trúng thầu; rà soát C/O & hồ sơ lô theo yêu cầu thầu",
       },
       {
-        itemAndCode: "Nón bảo hộ hiện trường xây lắp (Model 328 / 500)",
-        compositionOrMaterial: "Vỏ nhựa ABS (model 328) / HDPE (model 500)",
+        itemAndCode: "Nón bảo hộ hiện trường điện & xây lắp (WX-PPE-HH01 / WX-PPE-HH02)",
+        compositionOrMaterial: "Vỏ nhựa ABS (WX-PPE-HH01) / HDPE (WX-PPE-HH02)",
         weightAndDimension: "Đai điều chỉnh vòng đầu",
         constructionAndQc: "Bảo vệ va đập cơ học khi thi công lắp dựng cột/trạm không mang điện cao thế",
-        dossierStatus: "Model 328: phiếu thử ANSI/ISEA Z89.1-2014 Type I Class G; Model 500: SGS EN 397",
+        dossierStatus: "WX-PPE-HH01: phiếu thử ANSI/ISEA Z89.1-2014 Type I Class G; WX-PPE-HH02: SGS EN 397:2012+A1:2012",
       },
     ],
     applicationConditions: [
@@ -1085,15 +1085,15 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
         question:
           "Khi nghiệm thu nón và giày bảo hộ cho công nhân xây lắp điện cần phân biệt rõ giấy tờ thử cơ học và giấy tờ cách điện thế nào?",
         answer:
-          "Giày mũi thép thông thường và nón bảo hộ công trường chủ yếu được thử va đập cơ học; nếu dùng cho thao tác cách điện cao áp phải có phiếu thử điện áp đánh thủng của đúng mã sản phẩm đó. Tại WORKX®, nón model 328 chỉ công bố đúng phạm vi phiếu thử ANSI/ISEA Z89.1-2014 (Type I, Class G) và công ty không chào giày cách điện khi chưa có phiếu thử hợp lệ của đúng mã giày.",
+          "Giày mũi thép thông thường và nón bảo hộ công trường chủ yếu được thử va đập cơ học; nếu dùng cho thao tác cách điện cao áp phải có phiếu thử điện áp đánh thủng của đúng mã sản phẩm đó. Tại WORKX®, nón mã WX-PPE-HH01 chỉ công bố đúng phạm vi phiếu thử ANSI/ISEA Z89.1-2014 (Type I, Class G) và công ty không chào giày cách điện khi chưa có phiếu thử hợp lệ của đúng mã giày.",
         targetDivision: "safety_equipment",
       },
     ],
     crossSellBridge: {
       heading: "Gộp Đồng phục Xây lắp Điện Cotton 270 g/m² + Nón & Giày Bảo hộ Cơ học",
       summary:
-        "Nhà thầu xây lắp điện (hạng mục không có hồ quang) có thể gộp quần áo kỹ thuật 100% cotton 270 g/m², giày bảo hộ cổ thấp chống đinh và nón bảo hộ có phiếu thử theo model vào một báo giá; hoặc đặt mua riêng vải TH-Y-161 theo mét.",
-      suggestedBundleItems: "Bộ đồng phục kỹ thuật điện TH-Y-161 (270 g/m²) + Nón ABS model 328 + Giày cổ thấp chống đinh",
+        "Nhà thầu xây lắp điện (hạng mục không có hồ quang) có thể gộp quần áo kỹ thuật 100% cotton 270 g/m², giày bảo hộ cổ thấp chống đinh và nón bảo hộ có phiếu thử theo mã nội bộ vào một báo giá; hoặc đặt mua riêng vải TH-Y-161 theo mét.",
+      suggestedBundleItems: "Bộ đồng phục kỹ thuật điện TH-Y-161 (270 g/m²) + Nón ABS WX-PPE-HH01 + Giày cổ thấp chống đinh",
     },
     recommendedSwatchCodes: "TH-Y-161 (100% Cotton 270 g/m², khổ 1,5 m)",
     relatedSkus: ["WX-AP-WC65", "WX-AP-S18", "WX-HH-SH188", "WX-FW-ZM082"],
@@ -1114,16 +1114,16 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       "Đồng phục khu sản xuất thực phẩm, thủy sản và dược phẩm theo yêu cầu vệ sinh HACCP / GMP được WORKX® may theo quy cách không nút rời, không mở túi ngoài phía trên thắt lưng, dùng vải màu sáng dễ phát hiện vết bẩn và chịu giặt nước nóng hằng ngày. Xưởng Quận 12, TP.HCM thực hiện mẫu thật để bộ phận QA của nhà máy ký duyệt trước, sau đó kiểm 100% thành phẩm và chạy qua máy dò kim từ trường chuẩn Fe 1,2 mm nhằm ngăn ngừa mảnh kim gãy lẫn vào thực phẩm. Hiện WORKX® chưa cung cấp ủng đi nước, nón lưới trùm tóc và không công bố tỷ lệ % kháng khuẩn sau giặt khi chưa có phiếu thử của đúng mã vải.",
     specRows: [
       {
-        itemAndCode: "Đồng phục khu chế biến sạch (TH-Y-MA1 · MA3 · MA6)",
+        itemAndCode: "Đồng phục khu chế biến sạch HACCP/GMP (WX-APP-TP01 · Vải TH-Y-MA1)",
         compositionOrMaterial: "Kaki / Kate T/C 65/35 màu trắng, xanh sáng",
-        weightAndDimension: "155 – 230 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Khổ danh nghĩa 1,5 m (định lượng phiếu thử xác nhận theo mã)",
         constructionAndQc: "Không cúc nhựa đính chỉ, không túi trên thắt lưng, bo cổ tay kín; dò kim Fe 1,2 mm",
         dossierStatus: "May mẫu thật để QA nhà máy duyệt trước khi sản xuất hàng loạt",
       },
       {
-        itemAndCode: "Áo Blouse QC & Phòng kiểm nghiệm (TH-Y-MA1)",
+        itemAndCode: "Trang phục QC & Phòng kiểm nghiệm (TH-Y-MA1 · TH-Y-764)",
         compositionOrMaterial: "JT65/C35 sợi xe đôi 45/2×21 dệt chéo 2/2",
-        weightAndDimension: "230 g/m² (±5%) · Khổ 1,5 m",
+        weightAndDimension: "Khổ danh nghĩa 1,5 m (định lượng phiếu thử xác nhận theo mã)",
         constructionAndQc: "Mặt vải đanh mịn hạn chế xơ sợi, nẹp che khóa/nút bấm âm chịu giặt nóng",
         dossierStatus: "Kiểm 100% thành phẩm + Báo cáo kiểm lô & xác nhận dò kim Fe 1,2 mm",
       },
@@ -1150,7 +1150,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
         question:
           "Đồng phục công nhân nhà máy thủy sản theo HACCP cần thiết kế thế nào: không túi trên, không nút, màu gì để dễ thấy bẩn?",
         answer:
-          "Theo nguyên tắc kiểm soát dị vật của HACCP, áo khu chế biến thực phẩm hở phải bỏ toàn bộ túi ngoài phía trên thắt lưng để vật dụng cá nhân không rơi vào bồn trộn khi cúi người, đồng thời thay cúc nhựa đính chỉ bằng khóa ẩn hoặc nút bấm âm. Vải nên chọn màu trắng hoặc xanh sáng đanh mịn (như TH-Y-MA1 230 g/m² hoặc TH-Y-MA6 155 g/m², khổ 1,5 m) để giám sát thấy ngay vết bẩn và giặt nóng cuối mỗi ca.",
+          "Theo nguyên tắc kiểm soát dị vật của HACCP, áo khu chế biến thực phẩm hở phải bỏ toàn bộ túi ngoài phía trên thắt lưng để vật dụng cá nhân không rơi vào bồn trộn khi cúi người, đồng thời thay cúc nhựa đính chỉ bằng khóa ẩn hoặc nút bấm âm. Vải nên chọn màu trắng hoặc xanh sáng đanh mịn (như mã vải sợi xe đôi TH-Y-MA1 hoặc twill TH-Y-764, khổ danh nghĩa 1,5 m) để giám sát thấy ngay vết bẩn và giặt nóng cuối mỗi ca.",
         targetDivision: "garment_manufacturing",
       },
       {
@@ -1159,7 +1159,7 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
         question:
           "Vì sao đồng phục thực phẩm và y tế giặt tẩy nhiệt cao hằng ngày nên dùng vải dệt sợi xe đôi đanh chắc thay vì vải kate mỏng mềm ngoài chợ?",
         answer:
-          "Giặt tẩy công nghiệp hằng ngày với chất tẩy mạnh và sấy nóng làm các loại vải kate sợi đơn mỏng nhanh tưa lông, nhả bụi xơ sợi vào thực phẩm và rũ nhão chỉ sau vài tuần. Vải dệt chéo từ sợi xe đôi (45/2×21 trên mã TH-Y-MA1, 230 g/m²) tuy sờ lần đầu đanh chắc hơn nhưng giữ mặt vải sạch ít xơ và đứng phom bền bỉ qua nhiều chu kỳ giặt.",
+          "Giặt tẩy công nghiệp hằng ngày với chất tẩy mạnh và sấy nóng làm các loại vải kate sợi đơn mỏng nhanh tưa lông, nhả bụi xơ sợi vào thực phẩm và rũ nhão chỉ sau vài tuần. Vải dệt chéo từ sợi xe đôi (sợi xe đôi trên mã TH-Y-MA1, khổ danh nghĩa 1,5 m) tuy sờ lần đầu đanh chắc hơn nhưng giữ mặt vải sạch ít xơ và đứng phom bền bỉ qua nhiều chu kỳ giặt.",
         targetDivision: "protective_fabrics",
       },
       {
@@ -1185,9 +1185,9 @@ export const INDUSTRY_GEO_PAGES: readonly IndustryGeoPage[] = [
       heading: "Gộp Đồng phục Khu chế biến HACCP + Giày Bảo hộ Khu kho khô + Vải Y tế theo mét",
       summary:
         "Phòng Mua hàng và QA nhà máy thực phẩm – dược phẩm có thể gộp đơn may đồng phục khu sạch (dò kim Fe 1,2 mm), giày bảo hộ thể thao nhẹ cho bộ phận kho khô/bảo trì và vải mã TH- bán theo mét vào chung một báo giá và một bộ chứng từ GTGT 8%.",
-      suggestedBundleItems: "Đồng phục HACCP không túi trên/không nút (TH-Y-MA1/MA6) + Giày thể thao bảo hộ kho khô",
+      suggestedBundleItems: "Đồng phục HACCP không túi trên/không nút (WX-APP-TP01 · TH-Y-MA1) + Giày bảo hộ cổ thấp kho khô (WX-PPE-FW02)",
     },
-    recommendedSwatchCodes: "TH-Y-MA1 (Sợi xe đôi 230 g/m²), TH-Y-MA3 (226 g/m²), TH-Y-MA6 (Kate thoáng 155 g/m²)",
+    recommendedSwatchCodes: "TH-Y-MA1 (Kaki sợi xe đôi T65/C35), TH-Y-764 (Twill co giãn T76/R20/SP4)",
     relatedSkus: ["WX-AP-CH02", "WX-AP-J06", "WX-FW-ZM707", "WX-FW-ZM211"],
   },
 ];

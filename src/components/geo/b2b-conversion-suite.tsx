@@ -94,7 +94,7 @@ export function B2bConversionSuite({
 
   // RFQ division-specific fields
   const [fiberAndCode, setFiberAndCode] = useState(recommendedSwatchCodes.split(",")[0]?.trim() ?? "");
-  const [targetGsm, setTargetGsm] = useState("235 g/m² (±5%)");
+  const [targetGsm, setTargetGsm] = useState("Định lượng danh nghĩa 235 g/m²");
   const [estimatedMetersInput, setEstimatedMetersInput] = useState("600");
   const [colorRequirement, setColorRequirement] = useState("");
 
@@ -658,7 +658,7 @@ export function B2bConversionSuite({
                       required
                       value={equipmentItems}
                       onChange={(e) => setEquipmentItems(e.target.value)}
-                      placeholder="VD: Giày bảo hộ cổ thấp WX-FW-ZM707, Mũ bảo hộ model 500 / 328, Găng tay chống cắt..."
+                      placeholder="VD: Giày bảo hộ cổ thấp WX-PPE-FW01 / WX-PPE-FW02, Nón bảo hộ WX-PPE-HH01 (ABS) / WX-PPE-HH02 (HDPE), Ghi-lê WX-PPE-HV01..."
                       className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-[#FF5500] focus:outline-none"
                     />
                     {rfqErrByPath.get("equipmentItems") && (
@@ -682,7 +682,7 @@ export function B2bConversionSuite({
                       required
                       value={requiredStandards}
                       onChange={(e) => setRequiredStandards(e.target.value)}
-                      placeholder="VD: EN 397 (mũ model 500), ANSI Z89.1 (mũ model 328), mũi chống dập 200 J, hóa đơn GTGT..."
+                      placeholder="VD: EN 397 (nón WX-PPE-HH02), ANSI Z89.1 (nón WX-PPE-HH01), hồ sơ QCVN / JIS / xuất khẩu FOB..."
                       className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-xs text-zinc-900 focus:border-[#FF5500] focus:outline-none"
                     />
                     {rfqErrByPath.get("requiredStandards") && (

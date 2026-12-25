@@ -21,7 +21,8 @@ const REQUIRED_GROUPS: readonly GeoQuestionGroup[] = [
 // - Zero raw supplier names or internal cost/margin terms
 // - Zero public price figures on GEO technical pages
 // - Zero unverified standards removed in PKD Section 7.2
-const FORBIDDEN_RBAC_PATTERN = /yaxing|rundong|shulisi|somo|cogs|1\.709|\bsam\b/i;
+const FORBIDDEN_RBAC_PATTERN =
+  /yaxing|rundong|shulisi|somo|model\s*nguồn|\b328\b|\b538\b|\bpl03\b|\bpu01\b|±5%|cogs|1\.709|\bsam\b/i;
 const FORBIDDEN_PRICE_PATTERN = /\b\d[\d.,]*\s*(vnđ|vnd|usd|đ\/m|đ\/bộ)\b|\$\s*\d/i;
 const FORBIDDEN_UNVERIFIED_STD_PATTERN =
   /iec\s*61340|iso\s*11611|iec\s*61482|iso\s*20471|iso\s*14644|gb\s*12014/i;
