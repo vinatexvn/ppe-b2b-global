@@ -27,6 +27,8 @@ export function SiteHeader() {
     { key: "gloves", label: ui.nav.safetyGloves, badge: "17", href: "/categories/hand-protection" },
     { key: "footwear", label: ui.nav.safetyShoes, badge: "36", href: "/categories/safety-footwear" },
     { key: "helmets", label: ui.nav.helmets, badge: "8", href: "/categories/head-protection" },
+    { key: "industries", label: ui.nav.industriesGeo, badge: "8", href: "/industries" },
+    { key: "divisions", label: ui.nav.divisionsHub, badge: "3", href: "/divisions" },
     { key: "insights", label: ui.nav.insights, badge: "6", href: "/insights" },
   ] as const;
 

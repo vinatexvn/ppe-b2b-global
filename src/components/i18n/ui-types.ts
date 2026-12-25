@@ -42,6 +42,8 @@ export interface UiDictionary {
     readonly safetyGloves: string;
     readonly safetyShoes: string;
     readonly helmets: string;
+    readonly industriesGeo: string;
+    readonly divisionsHub: string;
     readonly insights: string;
     readonly searchCatalogueLink: string;
     readonly compare: string;
@@ -59,6 +61,7 @@ export interface UiDictionary {
     readonly plantHqLabel: string;
     readonly exportPortLabel: string;
     readonly divisionsHeading: string;
+    readonly b2bDivisionsLink: string;
     readonly industryMatrixLink: string;
     readonly techAnatomyLink: string;
     readonly plantOemLink: string;

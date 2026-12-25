@@ -383,9 +383,24 @@ export function StorefrontCatalogue({ catalogue }: StorefrontCatalogueProps) {
                   {ui.home.industriesHeading}
                 </h2>
               </div>
-              <p className="max-w-md text-xs leading-relaxed text-zinc-600">
-                {ui.home.industriesLead}
-              </p>
+              <div className="max-w-md space-y-2">
+                <p className="text-xs leading-relaxed text-zinc-600">{ui.home.industriesLead}</p>
+                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] font-extrabold">
+                  <Link
+                    href="/industries"
+                    className="text-[#FF5500] underline-offset-2 hover:underline"
+                  >
+                    {ui.footer.industryMatrixLink} →
+                  </Link>
+                  <span className="text-zinc-400">·</span>
+                  <Link
+                    href="/divisions"
+                    className="text-zinc-900 underline-offset-2 hover:text-[#FF5500] hover:underline"
+                  >
+                    {ui.nav.divisionsHub} →
+                  </Link>
+                </div>
+              </div>
             </div>
           </ScrollReveal>
 

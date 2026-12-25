@@ -10,6 +10,19 @@ const nextConfig: NextConfig = {
           turbopackPluginRuntimeStrategy: "forceWorkerThreads",
         },
       }),
+  async headers() {
+    return [
+      {
+        source: "/(api|draft|preview|staging)/:path*",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow, noarchive",
+          },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       {

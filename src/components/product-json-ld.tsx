@@ -1,3 +1,7 @@
+import {
+  VERIFIED_COMPANY_NAP,
+  type GeoFaqEntry,
+} from "@/data/geo-solutions";
 import type { PpeSku } from "@/data/ppe-schema";
 import type { EditorialArticle } from "./brand-content";
 import {
@@ -305,6 +309,87 @@ export function InsightsHubJsonLd({
     })),
   };
 
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+}
+
+/**
+ * Builds Schema.org FAQPage structured data directly from the exact `faqs` array
+ * rendered visibly in the page's HTML so every Question & Answer matches 100% character-for-character.
+ */
+export function buildFaqPageJsonLd(
+  faqs: readonly Pick<GeoFaqEntry, "question" | "answer">[],
+  pagePath: string,
+  baseUrl: string = SITE_BASE_URL,
+) {
+  const pageUrl = resolveAbsoluteUrl(pagePath, baseUrl);
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${pageUrl}#faq`,
+    url: pageUrl,
+    mainEntity: faqs.map((entry) => ({
+      "@type": "Question",
+      name: entry.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: entry.answer,
+      },
+    })),
+  };
+}
+
+export function FaqPageJsonLd({
+  faqs,
+  pagePath,
+}: {
+  readonly faqs: readonly Pick<GeoFaqEntry, "question" | "answer">[];
+  readonly pagePath: string;
+}) {
+  const schema = buildFaqPageJsonLd(faqs, pagePath);
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+}
+
+/**
+ * Builds Schema.org Organization structured data matching 100% of the visible verified NAP block
+ * rendered on GEO industry and division technical pages.
+ */
+export function buildVerifiedNapOrganizationJsonLd(baseUrl: string = SITE_BASE_URL) {
+  const homeUrl = resolveAbsoluteUrl("/", baseUrl);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${homeUrl}/#organization`,
+    name: VERIFIED_COMPANY_NAP.legalName,
+    alternateName: [
+      VERIFIED_COMPANY_NAP.englishLegalName,
+      ...VERIFIED_COMPANY_NAP.brands,
+    ],
+    taxID: VERIFIED_COMPANY_NAP.taxId,
+    url: homeUrl,
+    logo: resolveAbsoluteUrl("/images/brand/vtgs-logo.png", baseUrl),
+    telephone: VERIFIED_COMPANY_NAP.phoneE164,
+    email: VERIFIED_COMPANY_NAP.email,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: VERIFIED_COMPANY_NAP.address,
+      addressLocality: "Quận 12, TP.HCM",
+      addressCountry: "VN",
+    },
+  };
+}
+
+export function VerifiedNapOrganizationJsonLd() {
+  const schema = buildVerifiedNapOrganizationJsonLd();
   return (
     <script
       type="application/ld+json"

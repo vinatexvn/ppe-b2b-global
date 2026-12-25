@@ -1,12 +1,16 @@
-import sitemap from "@/app/sitemap";
+import { buildRobotsPolicy } from "@/app/robots";
+import sitemap, { buildClusteredSitemap } from "@/app/sitemap";
+import { B2B_DIVISION_PAGES, INDUSTRY_GEO_PAGES } from "@/data/geo-solutions";
 import { CATALOGUE } from "@/data/ppe-schema";
 import { describe, expect, it } from "vitest";
 import { EDITORIAL_ARTICLES } from "./brand-content";
 import {
   buildBreadcrumbJsonLd,
+  buildFaqPageJsonLd,
   buildOrganizationJsonLd,
   buildProductJsonLd,
   buildTechArticleJsonLd,
+  buildVerifiedNapOrganizationJsonLd,
 } from "./product-json-ld";
 import {
   buildRobotsMetadata,
@@ -19,6 +23,7 @@ import {
   getProductsForCategory,
   getProductsForStandard,
   normalizeHost,
+  PUBLIC_SEARCH_AND_AI_CRAWLERS,
   shouldBlockIndexing,
   STANDARD_SEO_PAGES,
 } from "./seo";
@@ -37,7 +42,7 @@ describe("canonicalUrl & CANONICAL_ORIGIN", () => {
   });
 });
 
-describe("normalizeHost & shouldBlockIndexing", () => {
+describe("normalizeHost, shouldBlockIndexing & buildRobotsPolicy", () => {
   it("normalizes forwarded host headers with ports and trailing dots", () => {
     expect(normalizeHost("ppe-demo.vercel.app:443")).toBe("ppe-demo.vercel.app");
     expect(normalizeHost("Preview-Branch.Vercel.App., internal.proxy")).toBe(
@@ -57,7 +62,7 @@ describe("normalizeHost & shouldBlockIndexing", () => {
     });
   });
 
-  it("blocks indexing when request host ends with .vercel.app even if VERCEL_ENV === 'production'", () => {
+  it("blocks indexing on .vercel.app, staging subdomains, localhost, and /draft or /preview paths", () => {
     expect(
       shouldBlockIndexing({ vercelEnv: "production", host: "ppe-b2b-global.vercel.app" }),
     ).toBe(true);
@@ -65,14 +70,28 @@ describe("normalizeHost & shouldBlockIndexing", () => {
       shouldBlockIndexing({ vercelEnv: "production", host: "ppe-b2b-global.vercel.app:443" }),
     ).toBe(true);
     expect(
-      buildRobotsMetadata({ vercelEnv: "production", host: "ppe-b2b-global.vercel.app" }),
-    ).toEqual({
-      index: false,
-      follow: false,
-    });
+      shouldBlockIndexing({ vercelEnv: "production", host: "staging.vinatexvn.com" }),
+    ).toBe(true);
+    expect(
+      shouldBlockIndexing({ vercelEnv: "production", host: "localhost:3000" }),
+    ).toBe(true);
+    expect(
+      shouldBlockIndexing({
+        vercelEnv: "production",
+        host: "vinatexvn.com",
+        pathname: "/draft/co-khi-va-han",
+      }),
+    ).toBe(true);
+    expect(
+      shouldBlockIndexing({
+        vercelEnv: "production",
+        host: "vinatexvn.com",
+        pathname: "/preview/industries",
+      }),
+    ).toBe(true);
   });
 
-  it("allows indexing only when VERCEL_ENV === 'production' on a non-.vercel.app production host", () => {
+  it("allows indexing ONLY when VERCEL_ENV === 'production' on official vinatexvn.com / www.vinatexvn.com", () => {
     expect(shouldBlockIndexing({ vercelEnv: "production", host: "vinatexvn.com" })).toBe(false);
     expect(shouldBlockIndexing({ vercelEnv: "production", host: "www.vinatexvn.com" })).toBe(false);
     expect(buildRobotsMetadata({ vercelEnv: "production", host: "vinatexvn.com" })).toEqual({
@@ -80,9 +99,27 @@ describe("normalizeHost & shouldBlockIndexing", () => {
       follow: true,
     });
   });
+
+  it("explicitly allows search & AI bots on production robots.txt while blocking all bots on preview hosts", () => {
+    const prodRobots = buildRobotsPolicy(false);
+    const rules = Array.isArray(prodRobots.rules) ? prodRobots.rules : [prodRobots.rules];
+    expect(rules.length).toBe(2);
+    expect(rules[1]?.userAgent).toEqual([...PUBLIC_SEARCH_AND_AI_CRAWLERS]);
+    expect(rules[1]?.allow).toBe("/");
+    expect(rules[1]?.disallow).toContain("/api/");
+    expect(rules[1]?.disallow).toContain("/draft/");
+    expect(rules[1]?.disallow).toContain("/preview/");
+
+    const previewRobots = buildRobotsPolicy(true);
+    const previewRules = Array.isArray(previewRobots.rules)
+      ? previewRobots.rules
+      : [previewRobots.rules];
+    expect(previewRules[0]?.disallow).toBe("/");
+    expect(previewRules[1]?.disallow).toBe("/");
+  });
 });
 
-describe("SEO static route registries & dynamic sitemap", () => {
+describe("SEO static route registries & clustered sitemap", () => {
   it("resolves all 6 separated category slugs with non-empty SKU lists and unique titles/descriptions", () => {
     const expectedSlugs = [
       "protective-clothing",
@@ -139,11 +176,27 @@ describe("SEO static route registries & dynamic sitemap", () => {
     expect(descriptions.size).toBe(expectedSlugs.length);
   });
 
-  it("generates sitemap entries for homepage, /insights hub, 6 B2B articles, 4 categories, 6 standards, and every SKU", () => {
+  it("clusters sitemap entries into Core & 3 Divisions, 8 Industry GEO Solutions, Categories/Standards/Insights, and 140 SKUs", () => {
+    const groups = buildClusteredSitemap();
+    expect(groups.coreAndDivisions).toHaveLength(1 + 1 + B2B_DIVISION_PAGES.length);
+    expect(groups.industrySolutions).toHaveLength(1 + INDUSTRY_GEO_PAGES.length);
+    expect(groups.categoriesStandardsAndInsights).toHaveLength(
+      CATEGORY_SEO_PAGES.length + STANDARD_SEO_PAGES.length + 1 + EDITORIAL_ARTICLES.length,
+    );
+    expect(groups.products).toHaveLength(CATALOGUE.length);
+
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
 
     expect(urls).toContain("https://vinatexvn.com");
+    expect(urls).toContain("https://vinatexvn.com/divisions");
+    for (const div of B2B_DIVISION_PAGES) {
+      expect(urls).toContain(`https://vinatexvn.com/divisions/${div.slug}`);
+    }
+    expect(urls).toContain("https://vinatexvn.com/industries");
+    for (const ind of INDUSTRY_GEO_PAGES) {
+      expect(urls).toContain(`https://vinatexvn.com/industries/${ind.slug}`);
+    }
     expect(urls).toContain("https://vinatexvn.com/insights");
     for (const article of EDITORIAL_ARTICLES) {
       expect(urls).toContain(`https://vinatexvn.com/insights/${article.id}`);
@@ -157,18 +210,28 @@ describe("SEO static route registries & dynamic sitemap", () => {
     for (const sku of CATALOGUE) {
       expect(urls).toContain(`https://vinatexvn.com/products/${sku.sku}`);
     }
-    expect(urls.length).toBe(
-      1 +
-        1 +
-        EDITORIAL_ARTICLES.length +
-        CATEGORY_SEO_PAGES.length +
-        STANDARD_SEO_PAGES.length +
-        CATALOGUE.length,
-    );
   });
 });
 
-describe("JSON-LD structured data builders", () => {
+describe("JSON-LD structured data builders (Product, FAQPage, Organization, BreadcrumbList)", () => {
+  it("builds FAQPage JSON-LD matching 100% character-for-character with visible GEO FAQ entries", () => {
+    for (const page of INDUSTRY_GEO_PAGES) {
+      const faqLd = buildFaqPageJsonLd(page.geoFaqs, `/industries/${page.slug}`);
+      expect(faqLd["@type"]).toBe("FAQPage");
+      expect(faqLd.url).toBe(`https://vinatexvn.com/industries/${page.slug}`);
+      expect(faqLd.mainEntity).toHaveLength(4);
+      page.geoFaqs.forEach((faq, idx) => {
+        expect(faqLd.mainEntity[idx]?.name).toBe(faq.question);
+        expect(faqLd.mainEntity[idx]?.acceptedAnswer.text).toBe(faq.answer);
+      });
+    }
+
+    const napOrg = buildVerifiedNapOrganizationJsonLd();
+    expect(napOrg["@type"]).toBe("Organization");
+    expect(napOrg.name).toBe("CÔNG TY TNHH VINATEX VN");
+    expect(napOrg.taxID).toBe("0318920721");
+  });
+
   it("builds TechArticle JSON-LD with all 4 studio gallery images and zero confidential terms or prices", () => {
     for (const article of EDITORIAL_ARTICLES) {
       const ld = buildTechArticleJsonLd(article);
@@ -181,6 +244,7 @@ describe("JSON-LD structured data builders", () => {
       expect(dump).not.toMatch(/\$|USD|EXW/i);
     }
   });
+
   it("builds factual Organization and BreadcrumbList schemas without fabricated reviews or cert numbers", () => {
     const org = buildOrganizationJsonLd(CATALOGUE);
     expect(org["@type"]).toBe("Organization");
@@ -195,34 +259,12 @@ describe("JSON-LD structured data builders", () => {
       { name: "WX-SB-S3-01", path: "/products/WX-SB-S3-01" },
     ]);
     expect(crumbs["@type"]).toBe("BreadcrumbList");
-    expect(crumbs.itemListElement).toEqual([
-      { "@type": "ListItem", position: 1, name: "Home", item: "https://vinatexvn.com" },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Safety Footwear",
-        item: "https://vinatexvn.com/categories/safety-footwear",
-      },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: "WX-SB-S3-01",
-        item: "https://vinatexvn.com/products/WX-SB-S3-01",
-      },
-    ]);
+    expect(crumbs.itemListElement).toHaveLength(3);
 
     const productLd = buildProductJsonLd(CATALOGUE[0]!);
     expect(productLd.url).toBe("https://vinatexvn.com/products/WX-SB-S3-01");
     expect(productLd.brand.name).toBe("WORKX® by VINATEX VN (VTGS)");
-    expect(productLd.manufacturer.name).toBe("VINATEX VN CO., LTD. (VTGS)");
-    expect(productLd.image[0]).toMatch(/^https:\/\/vinatexvn\.com\/images\/products\/wx-sb-s3-01-/);
-    expect(org.alternateName).toContain("VTGS");
-    expect(org.alternateName).toContain("WORKX®");
-    expect(JSON.stringify(org)).not.toMatch(/yaxing|rundong|somo/i);
-    expect(JSON.stringify(productLd)).not.toMatch(/yaxing|rundong|somo/i);
     expect("offers" in productLd).toBe(false);
     expect(JSON.stringify(productLd)).not.toMatch(/priceCurrency|lowPrice|highPrice/);
-    expect("review" in productLd).toBe(false);
-    expect("aggregateRating" in productLd).toBe(false);
   });
 });

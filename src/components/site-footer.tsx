@@ -94,8 +94,19 @@ export function SiteFooter() {
                 </li>
               ))}
               <li className="pt-2">
-                <Link href="/#industries" className="text-zinc-400 transition hover:text-white">
+                <Link
+                  href="/industries"
+                  className="font-semibold text-orange-300 transition hover:text-white"
+                >
                   {ui.footer.industryMatrixLink}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/divisions"
+                  className="font-semibold text-zinc-200 transition hover:text-[#FF5500]"
+                >
+                  {ui.footer.b2bDivisionsLink}
                 </Link>
               </li>
               <li>

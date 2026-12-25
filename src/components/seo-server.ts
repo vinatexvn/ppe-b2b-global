@@ -12,24 +12,29 @@ export async function resolveRequestHost(): Promise<string | null> {
 }
 
 /**
- * Returns `true` when search indexing must be blocked (VERCEL_ENV !== "production"
- * or request host ends with ".vercel.app").
+ * Returns `true` when search/AI indexing must be blocked (non-production env,
+ * non-official host such as `.vercel.app` / staging / localhost, or draft/preview path).
  */
-export async function isRequestIndexingBlocked(): Promise<boolean> {
+export async function isRequestIndexingBlocked(pathname?: string): Promise<boolean> {
   const host = await resolveRequestHost();
   return shouldBlockIndexing({
     vercelEnv: process.env.VERCEL_ENV,
     host,
+    pathname,
   });
 }
 
 /**
- * Resolves Next.js Metadata `robots` policy for the current environment and request host.
+ * Resolves Next.js Metadata `robots` policy for the current environment, request host,
+ * and optional route pathname.
  */
-export async function resolveRobotsMetadata(): Promise<NonNullable<Metadata["robots"]>> {
+export async function resolveRobotsMetadata(
+  pathname?: string,
+): Promise<NonNullable<Metadata["robots"]>> {
   const host = await resolveRequestHost();
   return buildRobotsMetadata({
     vercelEnv: process.env.VERCEL_ENV,
     host,
+    pathname,
   });
 }

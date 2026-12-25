@@ -40,18 +40,63 @@ export function normalizeHost(rawHost: string | null | undefined): string {
 export interface IndexingEnvContext {
   readonly vercelEnv?: string | undefined;
   readonly host?: string | null | undefined;
+  readonly pathname?: string | null | undefined;
+}
+
+export const OFFICIAL_PRODUCTION_HOSTS: ReadonlySet<string> = new Set([
+  "vinatexvn.com",
+  "www.vinatexvn.com",
+]);
+
+export const DRAFT_OR_PREVIEW_PATH_PREFIXES = [
+  "/draft",
+  "/preview",
+  "/staging",
+] as const;
+
+export const PUBLIC_SEARCH_AND_AI_CRAWLERS = [
+  "Googlebot",
+  "Bingbot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "GPTBot",
+  "PerplexityBot",
+  "ClaudeBot",
+  "Google-Extended",
+  "Applebot-Extended",
+] as const;
+
+export const DISALLOWED_CRAWL_PATHS = [
+  "/api/",
+  "/draft/",
+  "/preview/",
+  "/staging/",
+] as const;
+
+export function isDraftOrPreviewPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  const clean = pathname.trim().toLowerCase();
+  return DRAFT_OR_PREVIEW_PATH_PREFIXES.some(
+    (prefix) => clean === prefix || clean.startsWith(`${prefix}/`),
+  );
 }
 
 /**
- * Blocks search indexing whenever VERCEL_ENV !== "production" or when the request host
- * ends with ".vercel.app" (including production deployments accessed via their .vercel.app alias).
+ * Strict domain & draft separation:
+ * Allows search/AI indexing ONLY when `VERCEL_ENV === "production"` AND the request host
+ * is explicitly an official production domain (`vinatexvn.com` or `www.vinatexvn.com`)
+ * AND the path is not a `/draft`, `/preview`, or `/staging` route.
+ * Every `.vercel.app` alias, staging subdomain, local preview, or draft route receives `noindex`.
  */
 export function shouldBlockIndexing(ctx: IndexingEnvContext): boolean {
   if (ctx.vercelEnv !== "production") {
     return true;
   }
+  if (isDraftOrPreviewPath(ctx.pathname)) {
+    return true;
+  }
   const host = normalizeHost(ctx.host);
-  if (host === "vercel.app" || host.endsWith(".vercel.app")) {
+  if (!OFFICIAL_PRODUCTION_HOSTS.has(host)) {
     return true;
   }
   return false;
