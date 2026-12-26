@@ -46,7 +46,7 @@ Endpoint: `POST /api/internal/rfq/draft-quote`, xác thực bằng `INTERNAL_API
 4. `version` do server cấp: bắt đầu từ 1, tăng 1 mỗi khi nội dung đổi. Gửi lại đúng nội dung cũ thì giữ nguyên phiên bản và không gửi tin mới.
 5. RFQ đã duyệt hoặc từ chối thì trả 409.
 
-Chưa đối chiếu SKU và số lượng trong báo giá với RFQ gốc; người duyệt xem các dòng hàng trong tin Telegram.
+SKU và số lượng trong báo giá phải khớp RFQ gốc, lệch thì trả 422; xem `003-draft-quote-sku-match.md`.
 
 ## 5. Duyệt và từ chối
 Code: `src/lib/rfq/decision.ts`. Khóa dòng `crm_rfqs` bằng `FOR UPDATE`, nên hai người cùng bấm thì chỉ người đầu có hiệu lực.
