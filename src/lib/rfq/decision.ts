@@ -1,6 +1,8 @@
 /** Approves or rejects a quoted RFQ from a Telegram button, in one transaction. */
+import type { QuoteLineMismatchV1 } from "../../../contracts/draft-quote";
 import { QUOTE_APPROVED, type QuoteApprovedEvent } from "../../../contracts/quote-approved";
 import { withTransaction, type PgPool } from "./db";
+import { quoteMismatches, storedQuoteLines, storedRfqItems } from "./quote-match";
 
 export type DecisionAction = "approve" | "reject";
 
@@ -26,14 +28,21 @@ export type DecisionOutcome =
   /** The button belongs to another version than the stored one, or an approval names none. */
   | "stale_quote"
   | "already_approved"
-  | "already_rejected";
+  | "already_rejected"
+  | QuoteCheckFailure;
+
+/** Why the stored quote may not be approved: docs/specs/003-draft-quote-sku-match.md. */
+export type QuoteCheckFailure =
+  | { readonly result: "items_mismatch"; readonly mismatches: readonly QuoteLineMismatchV1[] }
+  /** One side is empty or damaged, so nothing could be compared; `reason` is for the log. */
+  | { readonly result: "items_unreadable"; readonly reason: string };
 
 const INSERT_UPDATE = `INSERT INTO telegram_updates (update_id, telegram_user_id, chat_id, action)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (update_id) DO NOTHING
 RETURNING update_id`;
 
-const LOCK_RFQ = `SELECT id, status, draft_quote FROM crm_rfqs WHERE rfq_code = $1 FOR UPDATE`;
+const LOCK_RFQ = `SELECT id, status, items, draft_quote FROM crm_rfqs WHERE rfq_code = $1 FOR UPDATE`;
 
 const SET_STATUS = `UPDATE crm_rfqs SET status = $2, updated_at = $3 WHERE id = $1`;
 
@@ -78,6 +87,16 @@ export function storedQuoteVersion(draft: unknown): number | undefined {
     : undefined;
 }
 
+/** Quotes saved before the check in saveDraftQuote existed, or edited by hand, may not match. */
+function checkStoredQuote(items: unknown, draft: unknown): QuoteCheckFailure | undefined {
+  try {
+    const mismatches = quoteMismatches(storedRfqItems(items), storedQuoteLines(draft));
+    return mismatches.length > 0 ? { result: "items_mismatch", mismatches } : undefined;
+  } catch (e) {
+    return { result: "items_unreadable", reason: e instanceof Error ? e.message : "unknown" };
+  }
+}
+
 /** The caller must have checked the user and chat whitelists. */
 export function decideRfq(pool: PgPool, d: Decision): Promise<DecisionOutcome> {
   return withTransaction(pool, async (client): Promise<DecisionOutcome> => {
@@ -106,6 +125,10 @@ export function decideRfq(pool: PgPool, d: Decision): Promise<DecisionOutcome> {
     if (current === undefined) return "not_quoted";
     // the row is locked, so the version checked here is the one copied into the order
     if (d.quoteVersion !== current) return "stale_quote";
+    // returned, not thrown: only update_id has been written, and it must be kept so that Telegram's
+    // redelivery is recognised
+    const failure = checkStoredQuote(rfq.items, rfq.draft_quote);
+    if (failure) return failure;
 
     const event = quoteApprovedEvent(d, current);
     await client.query(SET_STATUS, [rfq.id, "approved", d.at]);

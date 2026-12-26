@@ -55,8 +55,9 @@ Nút trên tin báo giá: `approve:<rfq_code>:<version>` và `reject:<rfq_code>:
 
 | Nút | Điều kiện | Kết quả trong một transaction |
 |---|---|---|
-| `approve` | `quoted_draft` và phiên bản trùng `draft_quote.version` | `crm_rfqs.status='approved'`, tạo `erp_orders` (`draft_order`, `snapshot_quote` chép từ `draft_quote`), chèn `quote.approved` |
+| `approve` | `quoted_draft`, phiên bản trùng `draft_quote.version`, SKU và số lượng khớp `crm_rfqs.items` | `crm_rfqs.status='approved'`, tạo `erp_orders` (`draft_order`, `snapshot_quote` chép từ `draft_quote`), chèn `quote.approved` |
 | `approve` | chưa có `draft_quote` hợp lệ | Không đổi gì, báo chưa có báo giá, giữ nút |
+| `approve` | phiên bản trùng nhưng SKU hoặc số lượng lệch, hoặc không đối chiếu được (`003-draft-quote-sku-match.md`, mục 4) | Không đổi gì, báo lý do, giữ nút |
 | `approve`, `reject` | phiên bản khác bản đang lưu, hoặc `approve` không có phiên bản | Không đổi gì, báo dùng tin báo giá mới nhất, gỡ nút của tin cũ |
 | `reject` | phiên bản trùng, hoặc nút không có phiên bản (từ tin RFQ mới) | `crm_rfqs.status='rejected'`, không tạo đơn, không chèn sự kiện |
 | bất kỳ | đã `approved` hoặc `rejected` | Không đổi gì, báo trạng thái hiện tại, gỡ nút |

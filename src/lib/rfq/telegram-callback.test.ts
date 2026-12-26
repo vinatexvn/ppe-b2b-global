@@ -3,6 +3,7 @@ import type { Decision, DecisionOutcome } from "./decision";
 import {
   createTelegramReplier,
   createTelegramWebhookHandler,
+  mismatchReply,
   parseCallbackData,
   parseIdList,
   SECRET_HEADER,
@@ -122,6 +123,35 @@ describe("createTelegramWebhookHandler", () => {
     expect(t.replier.removeButtons).toHaveBeenCalledOnce();
   });
 
+  it("names the differing SKU and keeps the buttons, so the quote can still be rejected", async () => {
+    const outcome: DecisionOutcome = {
+      result: "items_mismatch",
+      mismatches: [
+        { code: "QUANTITY_MISMATCH", sku: "WX-SB-S3-01", requestedQuantity: 600, quotedQuantity: 300 },
+      ],
+    };
+    const t = setup(outcome);
+    expect(await t.send(request(update()))).toEqual({ status: 200, result: "items_mismatch" });
+    expect(t.replier.answer).toHaveBeenCalledExactlyOnceWith(
+      "cb-1",
+      `${CODE}: Chưa duyệt, báo giá lệch SKU/số lượng so với RFQ: WX-SB-S3-01 RFQ 600, báo giá 300.`,
+    );
+    expect(t.replier.removeButtons).not.toHaveBeenCalled();
+    expect(t.log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(CODE), outcome);
+  });
+
+  it("says so when the lines cannot be compared, with the cause only in the log", async () => {
+    const outcome: DecisionOutcome = { result: "items_unreadable", reason: "crm_rfqs.items has no lines" };
+    const t = setup(outcome);
+    expect(await t.send(request(update()))).toEqual({ status: 200, result: "items_unreadable" });
+    const text = t.replier.answer.mock.calls[0]?.[1] ?? "";
+    expect(text).toContain("không đối chiếu được SKU/số lượng");
+    expect(text).not.toContain("crm_rfqs");
+    expect(text.length).toBeLessThanOrEqual(200);
+    expect(t.replier.removeButtons).not.toHaveBeenCalled();
+    expect(t.log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(CODE), outcome);
+  });
+
   it("stays silent on a redelivered update", async () => {
     const t = setup("duplicate_update");
     expect(await t.send(request(update()))).toEqual({ status: 200, result: "duplicate_update" });
@@ -155,6 +185,29 @@ describe("createTelegramWebhookHandler", () => {
       expect((await t.send(request(body))).status).toBe(400);
     }
     expect((await t.send(request("x".repeat(70_000)))).status).toBe(413);
+  });
+});
+
+describe("mismatchReply", () => {
+  it("describes missing and unexpected SKUs", () => {
+    const text = mismatchReply(CODE, [
+      { code: "MISSING_SKU", sku: "A", requestedQuantity: 300, quotedQuantity: 0 },
+      { code: "UNEXPECTED_SKU", sku: "B", requestedQuantity: 0, quotedQuantity: 50 },
+    ]);
+    expect(text).toMatch(/: thiếu A \(RFQ 300\); thừa B \(báo giá 50\)\.$/);
+  });
+
+  it.each([11, 64, 500])("stays within Telegram's 200 characters with SKUs of %i", (length) => {
+    const mismatches = Array.from({ length: 200 }, (_, i) => ({
+      code: "QUANTITY_MISMATCH" as const,
+      sku: String(i).padEnd(length, "X"),
+      requestedQuantity: 100_000_000,
+      quotedQuantity: 99_999_999,
+    }));
+    const text = mismatchReply(CODE, mismatches);
+    expect(text.length).toBeLessThanOrEqual(200);
+    expect(text).toContain("0XXXXXXXXXX");
+    expect(text).toMatch(/và \d+ SKU khác\.$/);
   });
 });
 

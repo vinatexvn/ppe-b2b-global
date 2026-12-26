@@ -6,11 +6,14 @@
  * 500 the decision could not be recorded; Telegram will redeliver it
  */
 import { createHash, timingSafeEqual } from "node:crypto";
+import type { QuoteLineMismatchV1 } from "../../../contracts/draft-quote";
 import type { Decision, DecisionOutcome } from "./decision";
 import { isRfqReference } from "./reference";
 
 export const SECRET_HEADER = "x-telegram-bot-api-secret-token";
 const MAX_BODY_BYTES = 64 * 1024;
+/** Telegram refuses a longer answerCallbackQuery text. */
+const MAX_ANSWER_LENGTH = 200;
 
 export interface TelegramReplier {
   /** Shows a short text to the person who pressed the button. */
@@ -30,7 +33,9 @@ export interface TelegramWebhookDeps {
   readonly log?: (message: string, detail?: unknown) => void;
 }
 
-const REPLIES: Record<Exclude<DecisionOutcome, "duplicate_update">, string> = {
+type OutcomeCode = Extract<DecisionOutcome, string> | Exclude<DecisionOutcome, string>["result"];
+
+const REPLIES: Record<Exclude<OutcomeCode, "duplicate_update">, string> = {
   approved: "Đã duyệt, đã tạo đơn nháp.",
   rejected: "Đã từ chối RFQ.",
   not_found: "Không tìm thấy RFQ này.",
@@ -38,10 +43,36 @@ const REPLIES: Record<Exclude<DecisionOutcome, "duplicate_update">, string> = {
   stale_quote: "Không xử lý: nút này không thuộc phiên bản báo giá hiện tại. Hãy dùng tin báo giá mới nhất.",
   already_approved: "RFQ này đã được duyệt trước đó.",
   already_rejected: "RFQ này đã bị từ chối trước đó.",
+  items_mismatch: "Chưa duyệt, báo giá lệch SKU/số lượng so với RFQ:",
+  items_unreadable:
+    "Chưa duyệt: không đối chiếu được SKU/số lượng vì dữ liệu mặt hàng của RFQ hoặc báo giá bị trống hay hỏng.",
 };
 
+function describeMismatch(m: QuoteLineMismatchV1): string {
+  const sku = m.sku.length > 40 ? `${m.sku.slice(0, 39)}…` : m.sku;
+  if (m.code === "MISSING_SKU") return `thiếu ${sku} (RFQ ${m.requestedQuantity})`;
+  if (m.code === "UNEXPECTED_SKU") return `thừa ${sku} (báo giá ${m.quotedQuantity})`;
+  return `${sku} RFQ ${m.requestedQuantity}, báo giá ${m.quotedQuantity}`;
+}
+
+/** Names as many differing SKUs as fit in one answer and counts the rest. */
+export function mismatchReply(
+  rfqCode: string,
+  mismatches: readonly QuoteLineMismatchV1[],
+): string {
+  const parts = mismatches.map(describeMismatch);
+  const render = (shown: number) => {
+    const rest = parts.length - shown;
+    const listed = [...parts.slice(0, shown), ...(rest > 0 ? [`và ${rest} SKU khác`] : [])];
+    return `${rfqCode}: ${REPLIES.items_mismatch} ${listed.join("; ")}.`;
+  };
+  let shown = parts.length;
+  while (shown > 1 && render(shown).length > MAX_ANSWER_LENGTH) shown--;
+  return render(shown);
+}
+
 /** Outcomes after which the buttons of the pressed message have no further use. */
-const BUTTONS_DONE: ReadonlySet<DecisionOutcome> = new Set([
+const BUTTONS_DONE: ReadonlySet<OutcomeCode> = new Set([
   "approved",
   "rejected",
   "already_approved",
@@ -170,14 +201,22 @@ export function createTelegramWebhookHandler(
       return reply(500, "error");
     }
 
-    if (outcome !== "duplicate_update") {
-      const text = `${parsed.rfqCode}: ${REPLIES[outcome]}`;
+    const code = typeof outcome === "string" ? outcome : outcome.result;
+    if (typeof outcome !== "string") {
+      // the answer in the chat may be cut short, so the log keeps all of it
+      log(`telegram: refused to approve ${parsed.rfqCode}`, outcome);
+    }
+    if (code !== "duplicate_update") {
+      const text =
+        typeof outcome !== "string" && outcome.result === "items_mismatch"
+          ? mismatchReply(parsed.rfqCode, outcome.mismatches)
+          : `${parsed.rfqCode}: ${REPLIES[code]}`;
       respondInChat((r) => [
         r.answer(queryId, text),
-        ...(BUTTONS_DONE.has(outcome) && isId(messageId) ? [r.removeButtons(chatId, messageId)] : []),
+        ...(BUTTONS_DONE.has(code) && isId(messageId) ? [r.removeButtons(chatId, messageId)] : []),
       ]);
     }
-    return reply(200, outcome);
+    return reply(200, code);
   };
 }
 
