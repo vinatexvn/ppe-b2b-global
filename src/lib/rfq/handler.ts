@@ -18,9 +18,39 @@ export const MAX_BODY_BYTES = 32 * 1024;
 export const NOTE =
   "Your RFQ has been logged for offline quotation by the VINATEX VN (VTGS) B2B export desk. Binding terms on your requested Incoterm (FOB, CIF or DDP), loading at Cat Lai Port, Ho Chi Minh City (VNCLI), will be sent within 24 business hours.";
 
+export interface RfqRateLimiter {
+  allow(clientKey: string, nowMs: number): boolean;
+}
+
+export function createSlidingWindowLimiter(opts: {
+  readonly maxRequests: number;
+  readonly windowMs: number;
+}): RfqRateLimiter {
+  const hits = new Map<string, number[]>();
+  return {
+    allow(clientKey, nowMs) {
+      const cutoff = nowMs - opts.windowMs;
+      const prev = (hits.get(clientKey) ?? []).filter((t) => t > cutoff);
+      if (prev.length >= opts.maxRequests) {
+        hits.set(clientKey, prev);
+        return false;
+      }
+      prev.push(nowMs);
+      hits.set(clientKey, prev);
+      if (hits.size > 2000) {
+        for (const [k, ts] of hits) {
+          if (ts.every((t) => t <= cutoff)) hits.delete(k);
+        }
+      }
+      return true;
+    },
+  };
+}
+
 export interface RfqHandlerDeps {
   readonly store: RfqStore;
   readonly notifiers?: readonly RfqNotifier[];
+  readonly rateLimiter?: RfqRateLimiter;
   readonly now?: () => Date;
   readonly newReference?: (now: Date) => string;
   readonly schedule?: (task: () => Promise<void>) => void;
@@ -41,6 +71,17 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
   const notifiers = deps.notifiers ?? [];
 
   return async function handle(request) {
+    if (deps.rateLimiter) {
+      const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+      const clientKey = forwarded || request.headers.get("x-real-ip")?.trim() || "local";
+      if (!deps.rateLimiter.allow(clientKey, now().getTime())) {
+        return Response.json(
+          { error: "Too many RFQ submissions from this network. Please retry in a few minutes." },
+          { status: 429, headers: { ...NO_STORE, "Retry-After": "60" } },
+        );
+      }
+    }
+
     const type = request.headers.get("content-type") ?? "";
     if (!type.toLowerCase().startsWith("application/json")) {
       return error(415, "Content-Type must be application/json.");

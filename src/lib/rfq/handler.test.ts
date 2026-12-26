@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRfqHandler, MAX_BODY_BYTES } from "./handler";
+import { createRfqHandler, createSlidingWindowLimiter, MAX_BODY_BYTES } from "./handler";
 import type { RfqNotifier } from "./notify";
 import { RFQ_REFERENCE } from "./reference";
 import { createMemoryStore, type RfqStore } from "./store";
@@ -125,5 +125,27 @@ describe("RFQ handler", () => {
       expect.stringMatching(/webhook notification failed for RFQ-20261223-/),
       "webhook answered 500",
     );
+  });
+
+  it("429 when an IP exceeds the sliding-window rate limit", async () => {
+    const store = createMemoryStore();
+    const handle = createRfqHandler({
+      store,
+      rateLimiter: createSlidingWindowLimiter({ maxRequests: 2, windowMs: 60_000 }),
+      now: () => new Date("2026-12-23T08:00:00Z"),
+    });
+    const send = () =>
+      handle(
+        new Request("http://localhost/api/rfq", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.7" },
+          body: JSON.stringify(rfq),
+        }),
+      );
+    expect((await send()).status).toBe(201);
+    expect((await send()).status).toBe(201);
+    const blocked = await send();
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("retry-after")).toBe("60");
   });
 });

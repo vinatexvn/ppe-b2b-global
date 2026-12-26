@@ -56,5 +56,8 @@ describe("logPathFromEnv", () => {
     expect(logPathFromEnv({ RFQ_LOG_PATH: "/var/log/rfq.jsonl" }, "/srv/app")).toBe(
       path.resolve("/var/log/rfq.jsonl"),
     );
+    expect(logPathFromEnv({ VERCEL: "1" }, "/var/task")).toBe(
+      path.join(tmpdir(), "rfq-submissions.jsonl"),
+    );
   });
 });
