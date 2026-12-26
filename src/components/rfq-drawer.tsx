@@ -9,7 +9,7 @@ import {
 } from "@/lib/rfq/pricing";
 import { normaliseLocode, type ShippingTerms } from "@/lib/rfq/shipping";
 import { LIMITS, parseRfq, type FieldError } from "@/lib/rfq/validate";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   INCOTERM_OPTIONS,
   type IncotermCode,
@@ -34,6 +34,13 @@ interface ApiErrorPayload {
 }
 
 const BUYER_NOTES_MAX = LIMITS.notes.max;
+
+/** 128 random bits; crypto.randomUUID is missing on plain-http origins. */
+function newIdempotencyKey(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
 
 export function RfqDrawer() {
   const {
@@ -63,6 +70,8 @@ export function RfqDrawer() {
 
   const [fieldErrors, setFieldErrors] = useState<readonly FieldError[]>([]);
   const [generalError, setGeneralError] = useState<string | null>(null);
+  // one key per distinct request body, so retrying after a network error cannot create a second RFQ
+  const attempt = useRef<{ body: string; key: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState<RfqCreatedPayload | null>(null);
 
@@ -129,17 +138,23 @@ export function RfqDrawer() {
       return;
     }
 
+    const body = JSON.stringify(payload);
+    if (attempt.current?.body !== body) {
+      attempt.current = { body, key: newIdempotencyKey() };
+    }
+
     setIsSubmitting(true);
     try {
       const res = await fetch("/api/rfq", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.current.key },
+        body,
       });
 
       const data: unknown = await res.json().catch(() => null);
 
       if (res.status === 201 && data && typeof data === "object") {
+        attempt.current = null;
         setSubmittedReceipt(data as RfqCreatedPayload);
         clearLines();
         return;
