@@ -3,7 +3,7 @@
 }
 
 # Webhook Telegram KHÔNG đi qua Caddy: /api/telegram/webhook do app Next.js xử lý
-# (src/app/api/telegram/webhook/route.ts) tại https://vinatexvn.com/api/telegram/webhook.
+# (src/app/api/telegram/webhook/route.ts) tại https://www.vinatexvn.com/api/telegram/webhook.
 # Khi gọi setWebhook, dùng URL đó, không dùng BOT_DOMAIN.
 {$BOT_DOMAIN} {
   reverse_proxy telegram-agent:3001
