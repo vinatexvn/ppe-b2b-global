@@ -9,6 +9,7 @@ vi.mock("next/server", () => ({ after: (task: () => unknown) => scheduled.push(t
 let dir = "";
 beforeAll(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "rfq-route-"));
+  vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("RFQ_LOG_PATH", path.join(dir, "log.jsonl"));
   vi.stubEnv("RFQ_WEBHOOK_URL", "");
 });
