@@ -10,6 +10,7 @@ export interface PgClient {
 
 export interface PgPool {
   connect(): Promise<PgClient>;
+  end?(): Promise<void>;
 }
 
 /** Commits when `work` resolves; rolls back and rethrows when it rejects. */
