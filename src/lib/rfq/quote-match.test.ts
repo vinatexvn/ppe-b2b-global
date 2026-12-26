@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteMismatches, storedRfqItems } from "./quote-match";
+import { quoteMismatches, storedQuoteLines, storedRfqItems } from "./quote-match";
 
 const line = (sku: string, quantity: number) => ({ sku, quantity });
 
@@ -44,5 +44,16 @@ describe("storedRfqItems", () => {
     ["a text quantity", [{ sku: "A", quantity: "300" }]],
   ])("throws when items are %s", (_, items) => {
     expect(() => storedRfqItems(items)).toThrow("crm_rfqs.items");
+  });
+});
+
+describe("storedQuoteLines", () => {
+  it("reads sku and quantity of the stored quote", () => {
+    const lines = [{ sku: "A", quantity: 300, unitPrice: "1.00", lineTotal: "300.00" }];
+    expect(storedQuoteLines({ lines })).toEqual([line("A", 300)]);
+  });
+
+  it.each([null, {}, { lines: [] }, { lines: [{ sku: "A" }] }])("throws on %j", (draft) => {
+    expect(() => storedQuoteLines(draft)).toThrow("crm_rfqs.draft_quote.lines");
   });
 });

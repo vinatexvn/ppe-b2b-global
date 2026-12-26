@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/server", () => ({ after: () => {} }));
 
 const statements: string[] = [];
+let quotedQuantity = 300;
 vi.mock("pg", () => ({
   Pool: class {
     on() {}
@@ -12,7 +13,10 @@ vi.mock("pg", () => ({
           statements.push(sql.split(/\s+/).slice(0, 3).join(" "));
           if (sql.startsWith("INSERT INTO telegram_updates")) return { rows: [{ update_id: 1 }] };
           if (sql.startsWith("SELECT id, status")) {
-            return { rows: [{ id: "1", status: "quoted_draft", draft_quote: { schemaVersion: 1, version: 1 } }] };
+            const items = [{ sku: "WX-SB-S3-01", quantity: 300 }];
+            const lines = [{ sku: "WX-SB-S3-01", quantity: quotedQuantity }];
+            const draft_quote = { schemaVersion: 1, version: 1, lines };
+            return { rows: [{ id: "1", status: "quoted_draft", items, draft_quote }] };
           }
           return { rows: [] };
         },
@@ -39,6 +43,7 @@ const press = (secret: string) =>
 
 beforeEach(() => {
   statements.length = 0;
+  quotedQuantity = 300;
   vi.resetModules();
   vi.stubEnv("DATABASE_URL", "postgresql://db.invalid/ppe");
   vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", "hook-secret");
@@ -59,6 +64,15 @@ describe("POST /api/telegram/webhook wiring", () => {
     expect([res.status, await res.json()]).toEqual([200, { ok: true, result: "approved" }]);
     expect(statements).toContain("INSERT INTO erp_orders");
     expect(statements.at(-1)).toBe("COMMIT");
+  });
+
+  it("refuses a stored quote that differs from the RFQ, keeping only update_id", async () => {
+    quotedQuantity = 200;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { POST } = await import("./route");
+    const res = await POST(press("hook-secret"));
+    expect([res.status, await res.json()]).toEqual([200, { ok: true, result: "items_mismatch" }]);
+    expect(statements).toEqual(["BEGIN", "INSERT INTO telegram_updates", "SELECT id, status,", "COMMIT"]);
   });
 
   it("reads the secret and the whitelist from the environment", async () => {

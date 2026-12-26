@@ -14,7 +14,21 @@ const decision = (over: Partial<Decision> = {}): Decision => ({
   at,
   ...over,
 });
-const quoted = { id: "rfq-id", status: "quoted_draft", draft_quote: { schemaVersion: 1, version: 2, total: "1250.00" } };
+const quoted = {
+  id: "rfq-id",
+  status: "quoted_draft",
+  items: [
+    { sku: "WX-SB-S3-01", quantity: 100, size: "42" },
+    { sku: "WX-SB-S3-01", quantity: 200, size: "43" },
+  ] as unknown,
+  draft_quote: {
+    schemaVersion: 1,
+    version: 2,
+    lines: [{ sku: "WX-SB-S3-01", quantity: 300, unitPrice: "22.80", lineTotal: "6840.00" }],
+    total: "6840.00",
+  } as Record<string, unknown>,
+};
+const withLines = (lines: unknown) => ({ ...quoted, draft_quote: { ...quoted.draft_quote, lines } });
 
 function setup(rfq: Record<string, unknown> | undefined, extra: Record<string, Answer> = {}) {
   return fakePg({
@@ -108,6 +122,53 @@ describe("decideRfq", () => {
 
   it("rejects the version its message shows", async () => {
     expect(await decideRfq(setup(quoted).pool, decision({ action: "reject" }))).toBe("rejected");
+  });
+
+  it.each([
+    [
+      "quantity",
+      [{ sku: "WX-SB-S3-01", quantity: 200 }],
+      [{ code: "QUANTITY_MISMATCH", sku: "WX-SB-S3-01", requestedQuantity: 300, quotedQuantity: 200 }],
+    ],
+    [
+      "SKU",
+      [{ sku: "OLD-01", quantity: 300 }],
+      [
+        { code: "MISSING_SKU", sku: "WX-SB-S3-01", requestedQuantity: 300, quotedQuantity: 0 },
+        { code: "UNEXPECTED_SKU", sku: "OLD-01", requestedQuantity: 0, quotedQuantity: 300 },
+      ],
+    ],
+  ])("does not approve a quote stored earlier with another %s", async (_, lines, mismatches) => {
+    const db = setup(withLines(lines));
+    expect(await decideRfq(db.pool, decision())).toEqual({ result: "items_mismatch", mismatches });
+    // no status change, order or event, while update_id is committed
+    expect(db.statements()).toEqual(UNCHANGED);
+    expect(db.call("SELECT id, status")?.sql).toMatch(/\bitems\b.*FOR UPDATE$/);
+  });
+
+  it.each([
+    ["missing items", { ...quoted, items: null }, "crm_rfqs.items"],
+    ["empty items", { ...quoted, items: [] }, "crm_rfqs.items"],
+    ["damaged items", { ...quoted, items: [{ sku: "WX-SB-S3-01", quantity: "300" }] }, "crm_rfqs.items[0]"],
+    ["no quote lines", withLines(undefined), "crm_rfqs.draft_quote.lines"],
+    ["a damaged quote line", withLines([null]), "crm_rfqs.draft_quote.lines[0]"],
+  ])("does not approve with %s", async (_, rfq, reason) => {
+    const db = setup(rfq);
+    expect(await decideRfq(db.pool, decision())).toEqual({
+      result: "items_unreadable",
+      reason: expect.stringContaining(reason),
+    });
+    expect(db.statements()).toEqual(UNCHANGED);
+  });
+
+  it("checks the version before the lines", async () => {
+    const db = setup({ ...quoted, items: [] });
+    expect(await decideRfq(db.pool, decision({ quoteVersion: 1 }))).toBe("stale_quote");
+  });
+
+  it("still rejects a quote that does not match", async () => {
+    const db = setup(withLines([{ sku: "OLD-01", quantity: 1 }]));
+    expect(await decideRfq(db.pool, decision({ action: "reject" }))).toBe("rejected");
   });
 
   it("reports an unknown RFQ", async () => {

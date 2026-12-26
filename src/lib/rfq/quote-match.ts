@@ -5,16 +5,26 @@
 import type { QuoteLineMismatchV1 } from "../../../contracts/draft-quote";
 import { totalsBySku, type OrderLine } from "./pricing";
 
-/** Reads crm_rfqs.items; throws when damaged, because skipping the check would hide it. */
-export function storedRfqItems(items: unknown): OrderLine[] {
-  if (!Array.isArray(items) || items.length === 0) throw new Error("crm_rfqs.items has no lines");
-  return items.map((item: unknown, i) => {
+function storedLines(lines: unknown, source: string): OrderLine[] {
+  if (!Array.isArray(lines) || lines.length === 0) throw new Error(`${source} has no lines`);
+  return lines.map((item: unknown, i) => {
     const { sku, quantity } = (item ?? {}) as Record<string, unknown>;
     if (typeof sku !== "string" || !sku || !Number.isSafeInteger(quantity) || (quantity as number) <= 0) {
-      throw new Error(`crm_rfqs.items[${i}] has no valid sku and quantity`);
+      throw new Error(`${source}[${i}] has no valid sku and quantity`);
     }
     return { sku, quantity: quantity as number };
   });
+}
+
+/** Reads crm_rfqs.items; throws when damaged, because skipping the check would hide it. */
+export function storedRfqItems(items: unknown): OrderLine[] {
+  return storedLines(items, "crm_rfqs.items");
+}
+
+/** Reads the lines of crm_rfqs.draft_quote; throws when damaged, like storedRfqItems. */
+export function storedQuoteLines(draft: unknown): OrderLine[] {
+  const { lines } = (draft ?? {}) as Record<string, unknown>;
+  return storedLines(lines, "crm_rfqs.draft_quote.lines");
 }
 
 /** Every SKU that differs: those of the RFQ first, then the ones only the quote has. */
