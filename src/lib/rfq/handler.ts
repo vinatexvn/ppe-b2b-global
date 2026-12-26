@@ -2,18 +2,25 @@
  * The POST /api/rfq request handler, built from injected dependencies so it can be unit-tested
  * without the file system, the network or Next.js request scope.
  *
+ * Header Idempotency-Key (optional): a repeat with the same key and content returns the first
+ * RFQ with "Idempotent-Replayed: true"; nothing is stored or notified again.
+ *
  * 201 { reference, receivedAt, destinationCountry, shipping, lines, skus, totalUnits, note }
- * 400 body is not JSON · 413 body too large · 415 not application/json · 422 validation errors
+ * 400 body is not JSON or bad Idempotency-Key · 409 key reused with different content
+ * 413 body too large · 415 not application/json · 422 validation errors
  * 503 the RFQ could not be recorded (nothing was accepted; the buyer should retry)
  */
+import { isDeepStrictEqual } from "node:util";
 import { findSku } from "@/data/ppe-schema";
 import { dispatch, type RfqNotifier } from "./notify";
 import { priceOrder } from "./pricing";
 import { generateRfqReference } from "./reference";
-import type { RfqRecord, RfqStore } from "./store";
+import type { AppendResult, RfqRecord, RfqStore } from "./store";
 import { parseRfq, type FieldError } from "./validate";
 
 export const MAX_BODY_BYTES = 32 * 1024;
+
+const IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{8,128}$/;
 
 export const NOTE =
   "Your RFQ has been logged for offline quotation by the VINATEX VN (VTGS) B2B export desk. Binding terms on your requested Incoterm (FOB, CIF or DDP), loading at Cat Lai Port, Ho Chi Minh City (VNCLI), will be sent within 24 business hours.";
@@ -87,6 +94,11 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
       return error(415, "Content-Type must be application/json.");
     }
 
+    const requestKey = request.headers.get("idempotency-key")?.trim();
+    if (requestKey !== undefined && !IDEMPOTENCY_KEY.test(requestKey)) {
+      return error(400, "Idempotency-Key must be 8-128 characters: letters, digits and . _ : -");
+    }
+
     const declared = Number(request.headers.get("content-length") ?? "0");
     if (declared > MAX_BODY_BYTES) return error(413, "Request body is too large.");
     const raw = await request.text();
@@ -114,7 +126,7 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
     }
 
     const received = now();
-    const record: RfqRecord = {
+    const submitted: RfqRecord = {
       schemaVersion: 1,
       reference: newReference(received),
       receivedAt: received.toISOString(),
@@ -127,14 +139,22 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
       },
     };
 
+    let result: AppendResult;
     try {
-      await deps.store.append(record);
+      // without a client key every submission is new, so its unique reference serves as the key
+      result = await deps.store.append(submitted, requestKey ?? submitted.reference);
     } catch (e) {
       log("rfq: could not record submission", e);
       return error(503, "We could not record your request. Please try again in a few minutes.");
     }
 
-    if (notifiers.length > 0) {
+    const { record, duplicate } = result;
+    // also keeps a guessed key from revealing another buyer's RFQ
+    if (duplicate && !isDeepStrictEqual(record.input, submitted.input)) {
+      return error(409, "This Idempotency-Key was already used for a different request.");
+    }
+
+    if (!duplicate && notifiers.length > 0) {
       schedule(async () => {
         const outcomes = await dispatch(notifiers, { type: "rfq.submitted", record });
         for (const o of outcomes) {
@@ -154,7 +174,10 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
         totalUnits: record.summary.totalUnits,
         note: NOTE,
       },
-      { status: 201, headers: NO_STORE },
+      {
+        status: 201,
+        headers: { ...NO_STORE, ...(duplicate && { "Idempotent-Replayed": "true" }) },
+      },
     );
   };
 }

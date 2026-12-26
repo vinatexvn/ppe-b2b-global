@@ -28,11 +28,11 @@ function setup(over: { store?: RfqStore; notifiers?: RfqNotifier[] } = {}) {
     schedule: (t) => tasks.push(t),
     log,
   });
-  const call = (body: string, type = "application/json") =>
+  const call = (body: string, type = "application/json", key?: string) =>
     handle(
       new Request("http://localhost/api/rfq", {
         method: "POST",
-        headers: { "content-type": type },
+        headers: { "content-type": type, ...(key !== undefined && { "idempotency-key": key }) },
         body,
       }),
     );
@@ -125,6 +125,40 @@ describe("RFQ handler", () => {
       expect.stringMatching(/webhook notification failed for RFQ-20261223-/),
       "webhook answered 500",
     );
+  });
+
+  it("a repeated Idempotency-Key replays the first RFQ and does not notify again", async () => {
+    const { call, store, tasks } = setup({
+      notifiers: [{ channel: "email", notify: async () => {} }],
+    });
+    const send = () => call(JSON.stringify(rfq), "application/json", "attempt-0001");
+    const first = await send();
+    const second = await send();
+    expect([first.status, second.status]).toEqual([201, 201]);
+    expect(first.headers.get("idempotent-replayed")).toBeNull();
+    expect(second.headers.get("idempotent-replayed")).toBe("true");
+    expect(await second.json()).toEqual(await first.json());
+    expect(store.records).toHaveLength(1);
+    expect(store.events).toHaveLength(1);
+    expect(tasks).toHaveLength(1);
+  });
+
+  it("409 when a key is reused with other content, 400 when the key is malformed", async () => {
+    const { call, store } = setup();
+    await call(JSON.stringify(rfq), "application/json", "attempt-0001");
+    const other = JSON.stringify({ ...rfq, companyName: "Other Buyer Ltd" });
+    const res = await call(other, "application/json", "attempt-0001");
+    expect(res.status).toBe(409);
+    expect(await res.text()).not.toContain("RFQ-");
+    expect((await call(other, "application/json", "short")).status).toBe(400);
+    expect(store.records).toHaveLength(1);
+  });
+
+  it("submissions without a key are always separate RFQs", async () => {
+    const { call, store } = setup();
+    await call(JSON.stringify(rfq));
+    await call(JSON.stringify(rfq));
+    expect(store.records).toHaveLength(2);
   });
 
   it("429 when an IP exceeds the sliding-window rate limit", async () => {
