@@ -43,6 +43,15 @@ describe("outboxDatabaseUrlFromEnv & outboxWorkerConfigFromEnv", () => {
       "postgresql://vps:5432/ppe_b2b",
     );
 
+    // docker-compose blanks POSTGRES_HOST so the worker reads Neon, not the n8n database on the VPS
+    expect(
+      outboxDatabaseUrlFromEnv({
+        POSTGRES_HOST: "",
+        POSTGRES_USER: "erp_app_rw",
+        POSTGRES_DB: "ppe_b2b",
+        DATABASE_URL: "postgresql://ep-x.neon.tech/neondb",
+      }),
+    ).toBe("postgresql://ep-x.neon.tech/neondb");
     expect(() => outboxDatabaseUrlFromEnv({})).toThrow(/DATABASE_URL/);
     expect(() => outboxDatabaseUrlFromEnv({ POSTGRES_HOST: "postgres" })).toThrow(/POSTGRES_USER/);
   });

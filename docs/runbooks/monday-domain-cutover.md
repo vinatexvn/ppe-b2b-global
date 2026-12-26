@@ -1,6 +1,6 @@
 # Runbook: chuyển tên miền vinatexvn.com, thứ Hai 28/12/2026
 
-Mục tiêu: đưa `vinatexvn.com` và `www.vinatexvn.com` về web trên Vercel, giữ nguyên email Viettel, áp schema trên VPS, trỏ webhook Telegram về web mới, rồi chuyển thông báo RFQ sang outbox.
+Mục tiêu: đưa `vinatexvn.com` và `www.vinatexvn.com` về web trên Vercel, giữ nguyên email Viettel, áp schema trên Neon, trỏ webhook Telegram về web mới, rồi chuyển thông báo RFQ sang outbox.
 
 Làm đúng thứ tự từ mục 1 đến mục 6. Mục nào chưa đạt thì dừng ở đó, không làm mục sau.
 
@@ -8,7 +8,7 @@ Làm đúng thứ tự từ mục 1 đến mục 6. Mục nào chưa đạt thì
 - [ ] Chụp màn hình toàn bộ bản ghi DNS hiện có trên Viettel IDC để có cái mà quay lại.
 - [ ] Trên Vercel, dự án đã thêm cả `vinatexvn.com` và `www.vinatexvn.com`, và giá trị DNS Vercel yêu cầu khớp mục 2.
 - [ ] Biến môi trường Production trên Vercel đã có `DATABASE_URL`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ALLOWED_USER_IDS`, `TELEGRAM_ALLOWED_CHAT_IDS`, token bot, và `RFQ_NOTIFY_MODE=direct`.
-- [ ] `DATABASE_URL` trên Vercel trỏ đúng PostgreSQL mà worker sẽ đọc, và Vercel kết nối tới được. `infra/docker-compose.yml` hiện **không mở cổng 5432 ra ngoài**, nên phải có đường kết nối an toàn (TLS, giới hạn truy cập) trước. Chưa có thì vẫn đổi DNS được, nhưng chưa làm mục 4 và 5.
+- [ ] `DATABASE_URL` Production trên Vercel trỏ tới Neon, đúng branch và database `neondb` đã áp schema ở mục 3. Chuỗi có `-pooler` vẫn dùng được. Sửa biến xong phải deploy lại.
 - [ ] Hỏi bên quản lý web cũ xem máy `27.0.14.98` có gửi email dưới tên `@vinatexvn.com` không (xem cảnh báo SPF ở mục 2).
 
 ## 2. Đổi DNS trên Viettel IDC
@@ -52,17 +52,24 @@ curl -sSI https://vinatexvn.com/ | grep -iE '^(HTTP|location)'  # 308 về https
 - [ ] Vercel báo cả hai tên miền hợp lệ và đã cấp chứng chỉ HTTPS.
 - [ ] Gửi thử một email vào và một email ra bằng hộp thư `@vinatexvn.com`.
 
-## 3. Áp schema trên VPS
-Chạy ở thư mục gốc repo, đã có `.env`:
+## 3. Áp schema trên Neon
+Đã áp `001_init_core.sql` và `002_outbox_retry.sql` lên Neon, database `neondb`, ngày 26/12/2026. Không cần chạy lại; chỉ kiểm tra. DB nghiệp vụ (`crm_*`, `erp_*`, `outbox_events`, `telegram_updates`) nằm trên Neon; PostgreSQL trong `infra/docker-compose.yml` chỉ phục vụ n8n.
 
-```bash
-docker compose -f infra/docker-compose.yml --env-file .env up -d --wait postgres
-bash infra/scripts/apply-migrations.sh
+**Không dùng `infra/scripts/apply-migrations.sh` cho Neon:** script đó áp schema vào PostgreSQL trên VPS.
+
+Mở Neon Console → **SQL Editor**, chọn đúng branch và database mà `DATABASE_URL` Production đang trỏ tới, rồi chạy:
+
+```sql
+SELECT table_name, count(*) AS so_cot
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name IN ('crm_rfqs', 'erp_orders', 'outbox_events', 'telegram_updates')
+GROUP BY table_name ORDER BY table_name;
 ```
 
-- [ ] Script kết thúc bằng dòng `Xong: đủ 4 bảng crm_rfqs erp_orders outbox_events telegram_updates.`
+- [ ] Kết quả: `crm_rfqs` 15, `erp_orders` 8, `outbox_events` 11, `telegram_updates` 5.
 
-Script dừng ngay khi có lỗi và chạy lại được nhiều lần. Phải chạy trên đúng DB mà `DATABASE_URL` của Vercel trỏ tới.
+Thiếu bảng thì đang mở nhầm branch hoặc database, hoặc chưa áp schema ở đó. Khi chắc chắn đúng nơi, dán và chạy lần lượt hai file trong `infra/migrations/` (001 trước, 002 sau).
 
 ## 4. Trỏ webhook Telegram
 URL phải là `https://www.vinatexvn.com/api/telegram/webhook`. **Không dùng tên miền gốc**: Vercel trả 308 từ `vinatexvn.com` sang `www`, còn Telegram không đi theo redirect nên nút duyệt sẽ không hoạt động.
@@ -98,33 +105,45 @@ unset BOT_TOKEN WEBHOOK_SECRET
 ## 5. Chuyển thông báo RFQ sang outbox
 Bắt buộc đổi `RFQ_NOTIFY_MODE=outbox` **trước**, bật `--profile outbox` **sau**. Làm ngược lại thì web và worker cùng gửi, tin Telegram bị trùng.
 
-1. [ ] Trên VPS: chạy `npm ci --omit=dev` ở thư mục gốc repo. Trong `.env` cấu hình `OUTBOX_N8N_WEBHOOK_URL` và `INTERNAL_API_SECRET`, hoặc các kênh gửi thẳng gồm `RFQ_TELEGRAM_CHAT_ID`, token bot và kênh `RFQ_*` khác đang dùng. Worker phải thay web gửi cả email và Zalo.
+1. [ ] Trên VPS: cập nhật repo, rồi chạy `npm ci --omit=dev` ở thư mục gốc. Trong `.env` cấu hình:
+   - `DATABASE_URL`: chuỗi kết nối Neon, cùng branch và database với Production trên Vercel, đặt trong dấu nháy đơn. Để trống `OUTBOX_DATABASE_URL`, vì biến này được ưu tiên hơn.
+   - Kênh gửi: `OUTBOX_N8N_WEBHOOK_URL` và `INTERNAL_API_SECRET`, hoặc các kênh gửi thẳng gồm `RFQ_TELEGRAM_CHAT_ID`, token bot và kênh `RFQ_*` khác đang dùng. Worker phải thay web gửi cả email và Zalo.
 2. [ ] Trên Vercel (Production): đặt `RFQ_NOTIFY_MODE=outbox` rồi **deploy lại**; chỉ sửa biến thì bản đang chạy chưa đổi. Ghi lại thời điểm bản mới bắt đầu nhận request, kèm múi giờ.
 3. [ ] Kiểm tra log Vercel sau RFQ đầu tiên, không có cảnh báo `rfq: RFQ_NOTIFY_MODE=outbox needs DATABASE_URL; using "direct"`. Có cảnh báo này thì dừng, chưa bật worker.
-4. [ ] Trên VPS: đánh dấu các RFQ cũ đã được báo ở chế độ `direct`. Không dùng `now()` làm mốc, vì RFQ đến sau khi deploy sẽ mất thông báo.
+4. [ ] Trên Neon (**SQL Editor**, đúng branch và database như mục 3): đánh dấu các RFQ cũ đã được báo ở chế độ `direct`. Thay `SUA_THOI_DIEM_DEPLOY` bằng thời điểm ở bước 2, ví dụ `2026-12-28 09:30:00+07`; quên thay thì câu lệnh báo lỗi và không đổi gì. Không dùng `now()` làm mốc, vì RFQ đến sau khi deploy sẽ mất thông báo.
 
-   ```bash
-   DEPLOYED_AT='2026-12-28T00:00:00+07:00'   # SỬA thành thời điểm ở bước 2
-   PG_USER='erp_app_rw'; PG_DB='ppe_b2b'     # SỬA cho khớp POSTGRES_USER, POSTGRES_DB trong .env
-
-   echo "UPDATE outbox_events SET status='dispatched', dispatched_at=now()
-     WHERE event_type='rfq.created' AND status='pending'
-       AND created_at < :'DEPLOYED_AT'::timestamptz;" |
-   docker compose -f infra/docker-compose.yml --env-file .env exec -T postgres \
-     psql -v ON_ERROR_STOP=1 -v DEPLOYED_AT="$DEPLOYED_AT" -U "$PG_USER" -d "$PG_DB"
+   ```sql
+   UPDATE outbox_events SET status = 'dispatched', dispatched_at = now()
+   WHERE event_type = 'rfq.created' AND status = 'pending'
+     AND created_at < 'SUA_THOI_DIEM_DEPLOY'::timestamptz
+   RETURNING idempotency_key, created_at;
    ```
 
-5. [ ] Trên VPS: bật worker và xem log.
+   Kết quả chỉ được gồm RFQ tạo trước lúc deploy. Không có dòng nào cũng đúng nếu chưa có RFQ cũ.
+
+5. [ ] Trên VPS: chạy thử một lô để kiểm tra kết nối Neon. Lệnh này gửi thật các RFQ đang chờ, nên chỉ chạy sau bước 4.
+
+   ```bash
+   docker compose -f infra/docker-compose.yml --env-file .env run --rm outbox-worker \
+     node --experimental-strip-types infra/scripts/run-outbox-worker.mjs --once
+   ```
+
+   Đạt khi log có `outbox: worker started` kèm đủ các kênh mong đợi và **không** có `outbox: fatal error`. Riêng dòng `worker started` chưa chứng minh đã kết nối được DB.
+
+6. [ ] Trên VPS: bật worker và xem log.
 
    ```bash
    docker compose -f infra/docker-compose.yml --env-file .env --profile outbox up -d outbox-worker
    docker compose -f infra/docker-compose.yml --env-file .env --profile outbox logs --tail=50 outbox-worker
    ```
 
-   Log phải có `outbox: worker started` kèm đủ các kênh mong đợi.
+   Log không được có `outbox: batch cycle failed`.
+
+**Chi phí Neon:** worker hỏi DB mỗi 5 giây nên compute của Neon không tự ngủ. Kiểm tra hạn mức giờ compute của gói đang dùng. Tăng `OUTBOX_POLL_INTERVAL_MS` chỉ giúp compute ngủ khi khoảng chờ dài hơn thời gian tự ngủ của Neon, đổi lại thông báo đến chậm hơn.
 
 ## 6. Nghiệm thu
 - [ ] Gửi một RFQ thử trên `https://www.vinatexvn.com`: mỗi kênh nhận đúng **một** tin.
+- [ ] Trên Neon, dòng mới nhất của `SELECT idempotency_key, status, last_error FROM outbox_events WHERE event_type = 'rfq.created' ORDER BY created_at DESC LIMIT 5;` là RFQ thử và có `status = 'dispatched'`. Không thấy RFQ thử thì Vercel đang ghi vào DB khác; còn `pending` thì worker chưa đọc đúng DB này hoặc gửi lỗi (xem `last_error`).
 - [ ] Bấm nút từ chối trên tin Telegram của RFQ thử: bot trả lời, trạng thái RFQ đổi thành `rejected`.
 - [ ] Chạy lại `getWebhookInfo`: không có lỗi mới, `pending_update_count` về 0.
 
