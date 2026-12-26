@@ -1,6 +1,7 @@
 /**
- * POST / PUT /api/internal/rfq/draft-quote — attach `draft_quote` and set `crm_rfqs.status`
- * to `quoted_draft` before an operator approves the RFQ on Telegram.
+ * POST / PUT /api/internal/rfq/draft-quote — store the next version of `draft_quote`, set
+ * `crm_rfqs.status` to `quoted_draft` and emit `quote.drafted` for approval on Telegram.
+ * Body, checks and status codes: see src/lib/rfq/draft-quote.ts and contracts/draft-quote.ts.
  *
  * Authentication:
  *   Authorization: Bearer <INTERNAL_API_SECRET>  (or header x-internal-api-secret)

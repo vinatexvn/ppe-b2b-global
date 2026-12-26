@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CLI worker polling `outbox_events` (`rfq.created`) via `processOutboxBatch`.
+ * CLI worker polling `outbox_events` (`rfq.created`, `quote.drafted`) via `processOutboxBatch`.
  *
  * Usage:
  *   node infra/scripts/run-outbox-worker.mjs           # continuous polling loop

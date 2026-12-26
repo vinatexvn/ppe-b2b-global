@@ -15,6 +15,7 @@ const dummyPool: PgPool = {
 };
 const dummyChannel: OutboxChannel = {
   channel: "telegram",
+  accepts: ["rfq.created"],
   deliver: async () => {},
 };
 

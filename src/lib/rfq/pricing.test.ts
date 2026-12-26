@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findSku, type PpeSku } from "@/data/ppe-schema";
-import { priceOrder, totalsBySku, validateLineQuantity, validateMoq } from "./pricing";
+import { priceOrder, totalsBySku, validateLineQuantity, validateMoq, parseAmount, priceQuote } from "./pricing";
 
 const boot = findSku("WX-SB-S3-01") as PpeSku; // MOQ 300, x10
 const vest = findSku("WX-AP-RF002") as PpeSku; // MOQ 300, x20
@@ -97,5 +97,51 @@ describe("priceOrder (offline quote quantity & MOQ validation)", () => {
   it("does not mutate its input", () => {
     const input = Object.freeze([Object.freeze({ sku: "WX-AP-RF002", quantity: 300 })]);
     expect(() => priceOrder(input, findSku)).not.toThrow();
+  });
+});
+
+describe("priceQuote", () => {
+  const line = (quantity: number, unitPrice: string) => ({ sku: "A", quantity, unitPrice });
+
+  it("adds line totals and charges exactly", () => {
+    expect(
+      priceQuote({
+        currency: "USD",
+        lines: [line(300, "22.8"), line(3, "0.1")],
+        charges: [{ label: "Freight", amount: "450" }],
+      }),
+    ).toEqual({
+      lines: [
+        { ...line(300, "22.8"), lineTotal: "6840.00" },
+        { ...line(3, "0.1"), lineTotal: "0.30" },
+      ],
+      charges: [{ label: "Freight", amount: "450.00" }],
+      total: "7290.30",
+    });
+  });
+
+  it("rounds each line half up to the currency's decimals", () => {
+    const total = (currency: "USD" | "VND", quantity: number, unitPrice: string) =>
+      priceQuote({ currency, lines: [line(quantity, unitPrice)] }).total;
+    expect(total("USD", 1, "0.0049")).toBe("0.00");
+    expect(total("USD", 1, "0.005")).toBe("0.01");
+    expect(total("USD", 300, "0.1255")).toBe("37.65");
+    expect(total("VND", 1, "1000.5")).toBe("1001");
+  });
+
+  it("stays exact beyond the precision of JavaScript numbers", () => {
+    const lines = [line(100_000_000, "999999999999.9999")];
+    expect(priceQuote({ currency: "USD", lines }).total).toBe("99999999999999990000.00");
+  });
+});
+
+describe("parseAmount", () => {
+  it("accepts plain decimals only", () => {
+    expect(parseAmount("22.8", 2)).toBe(2280n);
+    expect(parseAmount("0", 2)).toBe(0n);
+    for (const bad of [22.8, "", "-1", "+1", "1,000", "1e3", "01", ".5", "1.", " 1", "1.234", null]) {
+      expect(parseAmount(bad, 2)).toBeUndefined();
+    }
+    expect(parseAmount("1.0", 0)).toBeUndefined();
   });
 });

@@ -15,6 +15,8 @@ export interface QuoteApprovedPayloadV1 {
    * The approved prices are not repeated here: read erp_orders.snapshot_quote.
    */
   readonly orderCode: string;
+  /** Equal to snapshot_quote.version: the version the approver was shown. */
+  readonly quoteVersion: number;
   /** Equal to erp_orders.approved_by, e.g. telegram:123456789. */
   readonly approvedBy: string;
   readonly approvedChannel: "telegram" | "erp";

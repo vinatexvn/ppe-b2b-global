@@ -12,7 +12,7 @@ vi.mock("pg", () => ({
           statements.push(sql.split(/\s+/).slice(0, 3).join(" "));
           if (sql.startsWith("INSERT INTO telegram_updates")) return { rows: [{ update_id: 1 }] };
           if (sql.startsWith("SELECT id, status")) {
-            return { rows: [{ id: "1", status: "quoted_draft", draft_quote: { total: "1" } }] };
+            return { rows: [{ id: "1", status: "quoted_draft", draft_quote: { schemaVersion: 1, version: 1 } }] };
           }
           return { rows: [] };
         },
@@ -32,7 +32,7 @@ const press = (secret: string) =>
         id: "cb",
         from: { id: 111 },
         message: { message_id: 7, chat: { id: -100999 } },
-        data: "approve:RFQ-20261223-0A1B2C3D",
+        data: "approve:RFQ-20261223-0A1B2C3D:1",
       },
     }),
   });

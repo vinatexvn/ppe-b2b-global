@@ -1,5 +1,5 @@
 /**
- * Outbox worker: delivers pending `rfq.created` events and records the outcome.
+ * Outbox worker: delivers pending `rfq.created` and `quote.drafted` events and records the outcome.
  *
  * A batch is claimed by one short statement (FOR UPDATE SKIP LOCKED), which counts the attempt and
  * reserves the rows for LEASE_SECONDS; no lock or connection is held while calling the network.
@@ -8,13 +8,18 @@
  * Delivery is at least once: a crash between sending and recording repeats the send. Channels
  * that already succeeded are remembered, so a retry only goes to the ones that failed.
  */
-import {
-  RFQ_CREATED,
-  type RfqCreatedEvent,
-  type RfqCreatedPayloadV1,
-} from "../../../contracts/rfq-created";
+import { QUOTE_DRAFTED, type QuoteDraftedEvent } from "../../../contracts/quote-drafted";
+import { RFQ_CREATED, type RfqCreatedEvent } from "../../../contracts/rfq-created";
 import { withTransaction, type PgPool } from "./db";
-import { configuredNotifiers, createWebhookSender, isPreviewEnv } from "./notify";
+import {
+  configuredNotifiers,
+  createTelegramSender,
+  createWebhookSender,
+  formatQuoteAlert,
+  isPreviewEnv,
+  quoteKeyboard,
+  telegramBotToken,
+} from "./notify";
 
 export const MAX_ATTEMPTS = 5;
 export const MAX_BATCH_SIZE = 20;
@@ -26,10 +31,15 @@ export function retryDelaySeconds(attempt: number): number {
   return 60 * 4 ** (attempt - 1);
 }
 
+export type OutboxEvent = RfqCreatedEvent | QuoteDraftedEvent;
+export type OutboxEventType = OutboxEvent["event_type"];
+
 export interface OutboxChannel {
   /** Stored in outbox_events.delivered_channels; renaming one makes pending retries resend. */
   readonly channel: string;
-  deliver(event: RfqCreatedEvent): Promise<void>;
+  /** Events of a type no channel accepts are left pending. */
+  readonly accepts: readonly OutboxEventType[];
+  deliver(event: OutboxEvent): Promise<void>;
 }
 
 export interface OutboxBatchResult {
@@ -44,12 +54,12 @@ export interface OutboxBatchResult {
 // a worker that died during the last attempt leaves a row that would never be claimed again
 const FAIL_EXHAUSTED = `UPDATE outbox_events
 SET status = 'failed', last_error = COALESCE(last_error, 'worker stopped during the last attempt')
-WHERE status = 'pending' AND event_type = $1 AND attempts >= $2 AND next_attempt_at <= now()
+WHERE status = 'pending' AND event_type = ANY($1::text[]) AND attempts >= $2 AND next_attempt_at <= now()
 RETURNING id`;
 
 const CLAIM = `WITH due AS MATERIALIZED (
   SELECT id FROM outbox_events
-  WHERE status = 'pending' AND event_type = $1 AND attempts < $2 AND next_attempt_at <= now()
+  WHERE status = 'pending' AND event_type = ANY($1::text[]) AND attempts < $2 AND next_attempt_at <= now()
   ORDER BY created_at
   LIMIT $3
   FOR UPDATE SKIP LOCKED
@@ -57,7 +67,7 @@ const CLAIM = `WITH due AS MATERIALIZED (
 UPDATE outbox_events o
 SET attempts = o.attempts + 1, next_attempt_at = now() + make_interval(secs => $4)
 FROM due WHERE o.id = due.id
-RETURNING o.id, o.idempotency_key, o.payload, o.attempts, o.delivered_channels`;
+RETURNING o.id, o.event_type, o.idempotency_key, o.payload, o.attempts, o.delivered_channels`;
 
 // matching attempts keeps a worker whose reservation ran out from overwriting its successor
 const FINISH = `UPDATE outbox_events
@@ -68,8 +78,9 @@ WHERE id = $1 AND attempts = $2 AND status = 'pending'`;
 
 interface ClaimedRow {
   readonly id: string;
+  readonly event_type: string;
   readonly idempotency_key: string;
-  readonly payload: RfqCreatedPayloadV1;
+  readonly payload: unknown;
   readonly attempts: number;
   readonly delivered_channels: readonly string[];
 }
@@ -80,20 +91,34 @@ function errorText(e: unknown): string {
   return message.replace(/\/bot[^/\s]+/g, "/bot***").slice(0, 500);
 }
 
+/** Undefined when the payload is not of a version this worker knows. */
+function parseEvent(row: ClaimedRow): OutboxEvent | undefined {
+  const { event_type, idempotency_key } = row;
+  const payload = row.payload as { schemaVersion?: unknown } | null;
+  if (payload?.schemaVersion !== 1) return undefined;
+  if (event_type === RFQ_CREATED) {
+    const p = payload as RfqCreatedEvent["payload"];
+    return p.rfq?.reference ? { event_type, idempotency_key, payload: p } : undefined;
+  }
+  if (event_type === QUOTE_DRAFTED) {
+    const p = payload as QuoteDraftedEvent["payload"];
+    return p.rfqCode && p.quote?.schemaVersion === 1
+      ? { event_type, idempotency_key, payload: p }
+      : undefined;
+  }
+  return undefined;
+}
+
 async function deliverRow(row: ClaimedRow, channels: readonly OutboxChannel[]) {
   const delivered = [...row.delivered_channels];
   const errors: string[] = [];
-  if (row.payload?.schemaVersion !== 1 || !row.payload.rfq?.reference) {
-    return { delivered, errors: ["unsupported rfq.created payload"] };
-  }
-  const event: RfqCreatedEvent = {
-    event_type: RFQ_CREATED,
-    idempotency_key: row.idempotency_key,
-    payload: row.payload,
-  };
+  const event = parseEvent(row);
+  if (!event) return { delivered, errors: [`unsupported ${row.event_type} payload`] };
   await Promise.all(
     channels
-      .filter((c) => !row.delivered_channels.includes(c.channel))
+      .filter(
+        (c) => c.accepts.includes(event.event_type) && !row.delivered_channels.includes(c.channel),
+      )
       .map(async (c) => {
         try {
           await c.deliver(event);
@@ -118,10 +143,12 @@ export async function processOutboxBatch(deps: {
   if (channels.length === 0) throw new Error("outbox worker has no delivery channel configured");
   const batchSize = Math.min(Math.max(1, deps.batchSize ?? 10), MAX_BATCH_SIZE);
 
+  const eventTypes = [...new Set(channels.flatMap((c) => c.accepts))];
+
   const { rows, exhausted } = await withTransaction(pool, async (client) => {
-    const gaveUp = await client.query(FAIL_EXHAUSTED, [RFQ_CREATED, MAX_ATTEMPTS]);
+    const gaveUp = await client.query(FAIL_EXHAUSTED, [eventTypes, MAX_ATTEMPTS]);
     const claimed = await client.query(CLAIM, [
-      RFQ_CREATED,
+      eventTypes,
       MAX_ATTEMPTS,
       batchSize,
       LEASE_SECONDS,
@@ -164,7 +191,8 @@ export async function processOutboxBatch(deps: {
 
 /**
  * OUTBOX_N8N_WEBHOOK_URL set: only n8n, which then sends Telegram, email and Zalo itself.
- * Otherwise every configured RFQ_* channel, Telegram with the approve/reject buttons.
+ * Otherwise every configured RFQ_* channel for new RFQs, and Telegram alone for draft quotes:
+ * that is where they are approved, and prices stay out of the other channels.
  * Empty in a preview environment.
  */
 export function outboxChannelsFromEnv(
@@ -176,10 +204,30 @@ export function outboxChannelsFromEnv(
   if (n8nUrl) {
     const secret = env.INTERNAL_API_SECRET?.trim();
     if (!secret) throw new Error("OUTBOX_N8N_WEBHOOK_URL needs INTERNAL_API_SECRET");
-    return [{ channel: "n8n", deliver: createWebhookSender({ url: n8nUrl, secret, ...deps }) }];
+    return [
+      {
+        channel: "n8n",
+        accepts: [RFQ_CREATED, QUOTE_DRAFTED],
+        deliver: createWebhookSender({ url: n8nUrl, secret, ...deps }),
+      },
+    ];
   }
-  return configuredNotifiers(env, { ...deps, approvalButtons: true }).map((n) => ({
+  const botToken = telegramBotToken(env);
+  const chatId = env.RFQ_TELEGRAM_CHAT_ID?.trim();
+  const sendQuote =
+    botToken && chatId ? createTelegramSender({ botToken, chatId, ...deps }) : undefined;
+  return configuredNotifiers(env, { ...deps, decisionButtons: true }).map((n) => ({
     channel: n.channel,
-    deliver: (event) => n.notify({ type: "rfq.submitted", record: event.payload.rfq }),
+    accepts: n.channel === "telegram" ? [RFQ_CREATED, QUOTE_DRAFTED] : [RFQ_CREATED],
+    async deliver(event) {
+      if (event.event_type === RFQ_CREATED) {
+        return n.notify({ type: "rfq.submitted", record: event.payload.rfq });
+      }
+      if (n.channel !== "telegram" || !sendQuote) {
+        throw new Error(`${n.channel} does not deliver ${event.event_type}`);
+      }
+      const { rfqCode, quote } = event.payload;
+      return sendQuote(formatQuoteAlert(event.payload), quoteKeyboard(rfqCode, quote.version));
+    },
   }));
 }

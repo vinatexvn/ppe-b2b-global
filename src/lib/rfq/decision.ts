@@ -10,6 +10,8 @@ export interface Decision {
   readonly chatId: number;
   readonly action: DecisionAction;
   readonly rfqCode: string;
+  /** The version shown next to the pressed button; absent on the new-RFQ message. */
+  readonly quoteVersion?: number;
   readonly at: Date;
 }
 
@@ -21,6 +23,8 @@ export type DecisionOutcome =
   | "not_found"
   /** Approval needs status 'quoted_draft' and a draft_quote. */
   | "not_quoted"
+  /** The button belongs to another version than the stored one, or an approval names none. */
+  | "stale_quote"
   | "already_approved"
   | "already_rejected";
 
@@ -46,7 +50,10 @@ export function orderCodeFor(rfqCode: string): string {
   return rfqCode.replace(/^RFQ-/, "SO-");
 }
 
-export function quoteApprovedEvent(d: Pick<Decision, "rfqCode" | "userId" | "at">): QuoteApprovedEvent {
+export function quoteApprovedEvent(
+  d: Pick<Decision, "rfqCode" | "userId" | "at">,
+  quoteVersion: number,
+): QuoteApprovedEvent {
   return {
     event_type: QUOTE_APPROVED,
     idempotency_key: `${QUOTE_APPROVED}:${d.rfqCode}`,
@@ -54,6 +61,7 @@ export function quoteApprovedEvent(d: Pick<Decision, "rfqCode" | "userId" | "at"
       schemaVersion: 1,
       rfqCode: d.rfqCode,
       orderCode: orderCodeFor(d.rfqCode),
+      quoteVersion,
       approvedBy: `telegram:${d.userId}`,
       approvedChannel: "telegram",
       approvedAt: d.at.toISOString(),
@@ -61,13 +69,13 @@ export function quoteApprovedEvent(d: Pick<Decision, "rfqCode" | "userId" | "at"
   };
 }
 
-function hasQuote(draft: unknown): boolean {
-  return (
-    typeof draft === "object" &&
-    draft !== null &&
-    !Array.isArray(draft) &&
-    Object.keys(draft).length > 0
-  );
+/** Version of a stored draft_quote; undefined when there is none that follows the contract. */
+export function storedQuoteVersion(draft: unknown): number | undefined {
+  if (typeof draft !== "object" || draft === null) return undefined;
+  const { schemaVersion, version } = draft as Record<string, unknown>;
+  return schemaVersion === 1 && Number.isSafeInteger(version) && (version as number) >= 1
+    ? (version as number)
+    : undefined;
 }
 
 /** The caller must have checked the user and chat whitelists. */
@@ -78,7 +86,7 @@ export function decideRfq(pool: PgPool, d: Decision): Promise<DecisionOutcome> {
       d.updateId,
       d.userId,
       d.chatId,
-      `${d.action}:${d.rfqCode}`,
+      [d.action, d.rfqCode, ...(d.quoteVersion === undefined ? [] : [d.quoteVersion])].join(":"),
     ]);
     if (fresh.rows.length === 0) return "duplicate_update";
 
@@ -88,13 +96,18 @@ export function decideRfq(pool: PgPool, d: Decision): Promise<DecisionOutcome> {
     if (rfq.status === "approved") return "already_approved";
     if (rfq.status === "rejected") return "already_rejected";
 
+    const current = rfq.status === "quoted_draft" ? storedQuoteVersion(rfq.draft_quote) : undefined;
     if (d.action === "reject") {
+      // without a version the whole RFQ is turned down, not one quote
+      if (d.quoteVersion !== undefined && d.quoteVersion !== current) return "stale_quote";
       await client.query(SET_STATUS, [rfq.id, "rejected", d.at]);
       return "rejected";
     }
-    if (rfq.status !== "quoted_draft" || !hasQuote(rfq.draft_quote)) return "not_quoted";
+    if (current === undefined) return "not_quoted";
+    // the row is locked, so the version checked here is the one copied into the order
+    if (d.quoteVersion !== current) return "stale_quote";
 
-    const event = quoteApprovedEvent(d);
+    const event = quoteApprovedEvent(d, current);
     await client.query(SET_STATUS, [rfq.id, "approved", d.at]);
     await client.query(INSERT_ORDER, [
       rfq.id,

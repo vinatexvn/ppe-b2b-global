@@ -28,7 +28,12 @@ const makeRequest = (secret: string, method: "POST" | "PUT" = "POST") =>
     },
     body: JSON.stringify({
       rfqCode: "RFQ-20261223-0A1B2C3D",
-      draftQuote: { currency: "USD", total: "6840.00" },
+      draftQuote: {
+        schemaVersion: 1,
+        currency: "USD",
+        lines: [{ sku: "WX-SB-S3-01", quantity: 300, unitPrice: "22.80" }],
+        total: "6840.00",
+      },
     }),
   });
 
@@ -54,7 +59,13 @@ describe("POST / PUT /api/internal/rfq/draft-quote wiring", () => {
       rfqCode: "RFQ-20261223-0A1B2C3D",
       status: "quoted_draft",
     });
-    expect(statements).toEqual(["BEGIN", "SELECT id, status", "UPDATE crm_rfqs SET", "COMMIT"]);
+    expect(statements).toEqual([
+      "BEGIN",
+      "SELECT id, status,",
+      "UPDATE crm_rfqs SET",
+      "INSERT INTO outbox_events",
+      "COMMIT",
+    ]);
 
     const putRes = await PUT(makeRequest("internal-secret", "PUT"));
     expect(putRes.status).toBe(200);

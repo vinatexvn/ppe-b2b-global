@@ -6,7 +6,7 @@
  * 500 the decision could not be recorded; Telegram will redeliver it
  */
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { Decision, DecisionAction, DecisionOutcome } from "./decision";
+import type { Decision, DecisionOutcome } from "./decision";
 import { isRfqReference } from "./reference";
 
 export const SECRET_HEADER = "x-telegram-bot-api-secret-token";
@@ -35,16 +35,18 @@ const REPLIES: Record<Exclude<DecisionOutcome, "duplicate_update">, string> = {
   rejected: "Đã từ chối RFQ.",
   not_found: "Không tìm thấy RFQ này.",
   not_quoted: "Chưa duyệt được: RFQ chưa có báo giá nháp.",
+  stale_quote: "Không xử lý: nút này không thuộc phiên bản báo giá hiện tại. Hãy dùng tin báo giá mới nhất.",
   already_approved: "RFQ này đã được duyệt trước đó.",
   already_rejected: "RFQ này đã bị từ chối trước đó.",
 };
 
-/** Outcomes after which the buttons have no further use. */
-const FINAL: ReadonlySet<DecisionOutcome> = new Set([
+/** Outcomes after which the buttons of the pressed message have no further use. */
+const BUTTONS_DONE: ReadonlySet<DecisionOutcome> = new Set([
   "approved",
   "rejected",
   "already_approved",
   "already_rejected",
+  "stale_quote",
 ]);
 
 export function parseIdList(raw: string | undefined): Set<string> {
@@ -56,13 +58,18 @@ export function parseIdList(raw: string | undefined): Set<string> {
   );
 }
 
+/** `approve:<rfqCode>:<version>`; the version is optional here and checked by decideRfq. */
 export function parseCallbackData(
   data: unknown,
-): { readonly action: DecisionAction; readonly rfqCode: string } | undefined {
+): Pick<Decision, "action" | "rfqCode" | "quoteVersion"> | undefined {
   if (typeof data !== "string") return undefined;
-  const [action, rfqCode, ...rest] = data.split(":");
+  const [action, rfqCode, version, ...rest] = data.split(":");
   if ((action !== "approve" && action !== "reject") || rest.length > 0) return undefined;
-  return isRfqReference(rfqCode) ? { action, rfqCode } : undefined;
+  if (!isRfqReference(rfqCode)) return undefined;
+  if (version === undefined) return { action, rfqCode };
+  return /^[1-9]\d{0,8}$/.test(version)
+    ? { action, rfqCode, quoteVersion: Number(version) }
+    : undefined;
 }
 
 // hashing first gives both sides the same length, which timingSafeEqual requires
@@ -167,7 +174,7 @@ export function createTelegramWebhookHandler(
       const text = `${parsed.rfqCode}: ${REPLIES[outcome]}`;
       respondInChat((r) => [
         r.answer(queryId, text),
-        ...(FINAL.has(outcome) && isId(messageId) ? [r.removeButtons(chatId, messageId)] : []),
+        ...(BUTTONS_DONE.has(outcome) && isId(messageId) ? [r.removeButtons(chatId, messageId)] : []),
       ]);
     }
     return reply(200, outcome);

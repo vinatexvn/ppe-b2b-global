@@ -10,10 +10,11 @@ const decision = (over: Partial<Decision> = {}): Decision => ({
   chatId: -100999,
   action: "approve",
   rfqCode: CODE,
+  quoteVersion: 2,
   at,
   ...over,
 });
-const quoted = { id: "rfq-id", status: "quoted_draft", draft_quote: { total: "1250.00" } };
+const quoted = { id: "rfq-id", status: "quoted_draft", draft_quote: { schemaVersion: 1, version: 2, total: "1250.00" } };
 
 function setup(rfq: Record<string, unknown> | undefined, extra: Record<string, Answer> = {}) {
   return fakePg({
@@ -41,7 +42,7 @@ describe("decideRfq", () => {
       1001,
       111,
       -100999,
-      `approve:${CODE}`,
+      `approve:${CODE}:2`,
     ]);
     expect(db.call("SELECT id, status")?.sql).toMatch(/FOR UPDATE$/);
     expect(db.call("UPDATE crm_rfqs")?.params).toEqual(["rfq-id", "approved", at]);
@@ -56,6 +57,7 @@ describe("decideRfq", () => {
       schemaVersion: 1,
       rfqCode: CODE,
       orderCode: orderCodeFor(CODE),
+      quoteVersion: 2,
       approvedBy: "telegram:111",
       approvedChannel: "telegram",
       approvedAt: at.toISOString(),
@@ -66,7 +68,8 @@ describe("decideRfq", () => {
     ["status new", { ...quoted, status: "new" }],
     ["no draft_quote", { ...quoted, draft_quote: null }],
     ["an empty draft_quote", { ...quoted, draft_quote: {} }],
-    ["a draft_quote that is not an object", { ...quoted, draft_quote: [] }],
+    ["a draft_quote outside the contract", { ...quoted, draft_quote: { a: 1 } }],
+    ["a draft_quote without a usable version", { ...quoted, draft_quote: { schemaVersion: 1, version: "2" } }],
   ])("does not approve with %s", async (_, rfq) => {
     const db = setup(rfq);
     expect(await decideRfq(db.pool, decision())).toBe("not_quoted");
@@ -75,7 +78,7 @@ describe("decideRfq", () => {
 
   it.each(["new", "quoted_draft"])("rejects from status %s without an order or event", async (status) => {
     const db = setup({ ...quoted, status });
-    expect(await decideRfq(db.pool, decision({ action: "reject" }))).toBe("rejected");
+    expect(await decideRfq(db.pool, decision({ action: "reject", quoteVersion: undefined }))).toBe("rejected");
     expect(db.call("UPDATE crm_rfqs")?.params).toEqual(["rfq-id", "rejected", at]);
     expect(db.call("INSERT INTO erp_orders")).toBeUndefined();
     expect(db.call("INSERT INTO outbox_events")).toBeUndefined();
@@ -90,6 +93,21 @@ describe("decideRfq", () => {
     const db = setup({ ...quoted, status });
     expect(await decideRfq(db.pool, decision({ action }))).toBe(outcome);
     expect(db.statements()).toEqual(UNCHANGED);
+  });
+
+  it.each([
+    ["approve", 1],
+    ["approve", 3],
+    ["approve", undefined],
+    ["reject", 1],
+  ] as const)("refuses to %s with version %s when version 2 is stored", async (action, quoteVersion) => {
+    const db = setup(quoted);
+    expect(await decideRfq(db.pool, decision({ action, quoteVersion }))).toBe("stale_quote");
+    expect(db.statements()).toEqual(UNCHANGED);
+  });
+
+  it("rejects the version its message shows", async () => {
+    expect(await decideRfq(setup(quoted).pool, decision({ action: "reject" }))).toBe("rejected");
   });
 
   it("reports an unknown RFQ", async () => {

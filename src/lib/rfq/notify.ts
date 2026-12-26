@@ -3,6 +3,7 @@
  * dispatch() runs them all and never throws, so one failing channel cannot block another.
  */
 import { createHmac } from "node:crypto";
+import type { QuoteDraftedPayloadV1 } from "../../../contracts/quote-drafted";
 import type { RfqRecord } from "./store";
 
 export interface RfqSubmittedEvent {
@@ -198,42 +199,91 @@ export function formatRfqChatAlert(record: RfqRecord): string {
   ].join("\n");
 }
 
-/** Inline buttons handled by POST /api/telegram/webhook (src/lib/rfq/telegram-callback.ts). */
-export function approvalKeyboard(rfqCode: string) {
+type InlineKeyboard = {
+  readonly inline_keyboard: readonly (readonly { readonly text: string; readonly callback_data: string }[])[];
+};
+
+// Both keyboards are handled by POST /api/telegram/webhook (src/lib/rfq/telegram-callback.ts).
+
+/** A new RFQ has no price yet, so it can only be turned down. */
+export function newRfqKeyboard(rfqCode: string): InlineKeyboard {
+  return { inline_keyboard: [[{ text: "❌ Từ chối", callback_data: `reject:${rfqCode}` }]] };
+}
+
+/** Buttons bound to the quote version shown in the message. */
+export function quoteKeyboard(rfqCode: string, version: number): InlineKeyboard {
   return {
     inline_keyboard: [
       [
-        { text: "✅ Duyệt", callback_data: `approve:${rfqCode}` },
-        { text: "❌ Từ chối", callback_data: `reject:${rfqCode}` },
+        { text: `✅ Duyệt v${version}`, callback_data: `approve:${rfqCode}:${version}` },
+        { text: "❌ Từ chối", callback_data: `reject:${rfqCode}:${version}` },
       ],
     ],
   };
 }
 
-export function createTelegramNotifier(opts: {
+/** The total comes first, so cutting a long message never hides it. */
+export function formatQuoteAlert(p: QuoteDraftedPayloadV1): string {
+  const { quote: q } = p;
+  return [
+    `[BÁO GIÁ v${q.version}] ${p.rfqCode}`,
+    `Khách: ${p.companyName} (${p.destinationCountry}, ${p.incoterm})`,
+    `TỔNG TIỀN: ${q.total} ${q.currency}`,
+    ...(q.version > 1 ? [`Thay cho v${q.version - 1}; nút ở các tin trước không còn hiệu lực.`] : []),
+    "",
+    `Dòng hàng (${q.lines.length}):`,
+    ...q.lines.map((l) => `- ${l.sku}: ${l.quantity} x ${l.unitPrice} = ${l.lineTotal}`),
+    ...(q.charges.length > 0 ? [`Phụ phí (${q.charges.length}):`] : []),
+    ...q.charges.map((c) => `- ${c.label}: ${c.amount}`),
+  ].join("\n");
+}
+
+export interface TelegramOptions {
   readonly botToken: string;
   readonly chatId: string;
-  /** Adds the approve/reject buttons; they need the RFQ to be in PostgreSQL. */
-  readonly approvalButtons?: boolean;
   readonly timeoutMs?: number;
   readonly fetch?: typeof fetch;
-}): RfqNotifier {
+}
+
+const TELEGRAM_TEXT_LIMIT = 3900;
+
+export function createTelegramSender(
+  opts: TelegramOptions,
+): (text: string, keyboard?: InlineKeyboard) => Promise<void> {
   const doFetch = opts.fetch ?? fetch;
+  return async (text, keyboard) => {
+    const cut = "\n… (tin đã bị cắt bớt)";
+    const res = await doFetch(`https://api.telegram.org/bot${opts.botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        chat_id: opts.chatId,
+        text:
+          text.length > TELEGRAM_TEXT_LIMIT
+            ? `${text.slice(0, TELEGRAM_TEXT_LIMIT - cut.length)}${cut}`
+            : text,
+        ...(keyboard && { reply_markup: keyboard }),
+      }),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
+    });
+    if (!res.ok) throw new Error(`telegram answered ${res.status}`);
+  };
+}
+
+export function createTelegramNotifier(
+  opts: TelegramOptions & {
+    /** Adds the reject button; it needs the RFQ to be in PostgreSQL. */
+    readonly decisionButtons?: boolean;
+  },
+): RfqNotifier {
+  const send = createTelegramSender(opts);
   return {
     channel: "telegram",
-    async notify({ record }) {
-      const res = await doFetch(`https://api.telegram.org/bot${opts.botToken}/sendMessage`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          chat_id: opts.chatId,
-          text: formatRfqChatAlert(record).slice(0, 3900),
-          ...(opts.approvalButtons && { reply_markup: approvalKeyboard(record.reference) }),
-        }),
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
-      });
-      if (!res.ok) throw new Error(`telegram answered ${res.status}`);
-    },
+    notify: ({ record }) =>
+      send(
+        formatRfqChatAlert(record),
+        opts.decisionButtons ? newRfqKeyboard(record.reference) : undefined,
+      ),
   };
 }
 
@@ -359,14 +409,14 @@ export function telegramBotToken(
 
 /**
  * Every configured channel, whatever RFQ_NOTIFY_MODE says; none in a preview environment.
- * The outbox worker uses it with `approvalButtons`.
+ * The outbox worker uses it with `decisionButtons`.
  */
 export function configuredNotifiers(
   env: Readonly<Record<string, string | undefined>>,
   deps: {
     readonly emailTransport?: EmailTransport;
     readonly fetch?: typeof fetch;
-    readonly approvalButtons?: boolean;
+    readonly decisionButtons?: boolean;
   } = {},
 ): RfqNotifier[] {
   if (isPreviewEnv(env)) return [];
@@ -395,14 +445,14 @@ export function configuredNotifiers(
   if (transport && from && to.length > 0) {
     out.push(createEmailNotifier({ transport, from, to }));
   }
-  const tgToken = deps.approvalButtons ? telegramBotToken(env) : env.RFQ_TELEGRAM_BOT_TOKEN?.trim();
+  const tgToken = deps.decisionButtons ? telegramBotToken(env) : env.RFQ_TELEGRAM_BOT_TOKEN?.trim();
   const tgChat = env.RFQ_TELEGRAM_CHAT_ID?.trim();
   if (tgToken && tgChat) {
     out.push(
       createTelegramNotifier({
         botToken: tgToken,
         chatId: tgChat,
-        ...(deps.approvalButtons && { approvalButtons: true }),
+        ...(deps.decisionButtons && { decisionButtons: true }),
         ...(deps.fetch && { fetch: deps.fetch }),
       }),
     );

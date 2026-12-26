@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { QuoteDraftedEvent } from "../../../contracts/quote-drafted";
 import type { RfqCreatedEvent } from "../../../contracts/rfq-created";
 import { fakePg, type Answer } from "./fake-pg";
 import { signWebhook, SIGNATURE_HEADER, TIMESTAMP_HEADER } from "./notify";
@@ -9,6 +10,7 @@ import {
   processOutboxBatch,
   retryDelaySeconds,
   type OutboxChannel,
+  type OutboxEvent,
 } from "./outbox";
 
 const CODE = "RFQ-20261223-0A1B2C3D";
@@ -34,19 +36,44 @@ const event: RfqCreatedEvent = {
   idempotency_key: "rfq.created:key-1",
   payload,
 };
+const drafted: QuoteDraftedEvent = {
+  event_type: "quote.drafted",
+  idempotency_key: `quote.drafted:${CODE}:2`,
+  payload: {
+    schemaVersion: 1,
+    rfqCode: CODE,
+    companyName: "ISC Depot LLC",
+    destinationCountry: "OM",
+    incoterm: "CIF",
+    quote: {
+      schemaVersion: 1,
+      version: 2,
+      currency: "USD",
+      lines: [{ sku: "WX-AP-RF002", quantity: 300, unitPrice: "22.80", lineTotal: "6840.00" }],
+      charges: [{ label: "Freight", amount: "450.00" }],
+      total: "7290.00",
+    },
+    draftedAt: "2026-12-26T04:00:00.000Z",
+  },
+};
 const row = (over: Record<string, unknown> = {}) => ({
   id: "e1",
+  event_type: "rfq.created",
   idempotency_key: event.idempotency_key,
   payload,
   attempts: 1,
   delivered_channels: [],
   ...over,
 });
-const channel = (name: string, error?: Error) => {
-  const deliver = vi.fn(async (_: RfqCreatedEvent) => {
+const channel = (
+  name: string,
+  error?: Error,
+  accepts: OutboxChannel["accepts"] = ["rfq.created"],
+) => {
+  const deliver = vi.fn(async (_: OutboxEvent) => {
     if (error) throw error;
   });
-  return { channel: name, deliver } satisfies OutboxChannel;
+  return { channel: name, accepts, deliver } satisfies OutboxChannel;
 };
 const FAIL = "UPDATE outbox_events\nSET status = 'failed'";
 const FINISH = "UPDATE outbox_events\nSET status = $3";
@@ -71,7 +98,7 @@ describe("processOutboxBatch", () => {
     const claim = t.db.call("WITH due");
     expect(claim?.sql).toContain("FOR UPDATE SKIP LOCKED");
     expect(claim?.sql).toContain("next_attempt_at <= now()");
-    expect(claim?.params.slice(0, 3)).toEqual(["rfq.created", MAX_ATTEMPTS, 10]);
+    expect(claim?.params.slice(0, 3)).toEqual([["rfq.created"], MAX_ATTEMPTS, 10]);
     expect(telegram.deliver).toHaveBeenCalledExactlyOnceWith(event);
     expect(t.finishes()).toEqual([["e1", 1, "dispatched", ["telegram"], null, 0]]);
   });
@@ -108,7 +135,7 @@ describe("processOutboxBatch", () => {
   it("marks rows abandoned during their last attempt as failed", async () => {
     const t = setup([], { [FAIL]: [{ id: "old" }] });
     expect(await t.run([channel("telegram")])).toMatchObject({ claimed: 0, failed: 1 });
-    expect(t.db.call(FAIL)?.params).toEqual(["rfq.created", MAX_ATTEMPTS]);
+    expect(t.db.call(FAIL)?.params).toEqual([["rfq.created"], MAX_ATTEMPTS]);
   });
 
   it("remembers the channels that succeeded and retries only the others", async () => {
@@ -148,6 +175,16 @@ describe("processOutboxBatch", () => {
     expect(telegram.deliver).not.toHaveBeenCalled();
   });
 
+  it("sends each event only to the channels that accept its type", async () => {
+    const t = setup([row(), row({ id: "e2", ...drafted })]);
+    const telegram = channel("telegram", undefined, ["rfq.created", "quote.drafted"]);
+    const email = channel("email");
+    expect(await t.run([telegram, email])).toMatchObject({ dispatched: 2 });
+    expect(t.db.call("WITH due")?.params[0]).toEqual(["rfq.created", "quote.drafted"]);
+    expect(telegram.deliver.mock.calls.map(([e]) => e)).toEqual([event, drafted]);
+    expect(email.deliver).toHaveBeenCalledExactlyOnceWith(event);
+  });
+
   it("keeps bot tokens out of last_error and the log", async () => {
     const t = setup([row()]);
     const leak = new Error("Failed to parse URL from https://api.telegram.org/bot123:SECRET/sendMessage");
@@ -185,15 +222,49 @@ describe("outboxChannelsFromEnv", () => {
     ]);
   });
 
-  it("sends Telegram messages with approve and reject buttons", async () => {
+  it("shows the total and binds both buttons to the version of a drafted quote", async () => {
+    const fetch = okFetch();
+    const channels = outboxChannelsFromEnv(direct, { fetch });
+    expect(channels.filter((c) => c.accepts.includes("quote.drafted")).map((c) => c.channel)).toEqual(
+      ["telegram"],
+    );
+    await channels.find((c) => c.channel === "telegram")?.deliver(drafted);
+    const body = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
+    expect(body.text).toContain(`[BÁO GIÁ v2] ${CODE}`);
+    expect(body.text).toContain("TỔNG TIỀN: 7290.00 USD");
+    expect(body.text).toContain("WX-AP-RF002: 300 x 22.80 = 6840.00");
+    expect(body.text).toContain("Freight: 450.00");
+    const buttons = body.reply_markup.inline_keyboard.flat() as { callback_data: string }[];
+    expect(buttons.map((b) => b.callback_data)).toEqual([`approve:${CODE}:2`, `reject:${CODE}:2`]);
+    // Telegram's limit for callback_data
+    for (const b of buttons) expect(Buffer.byteLength(b.callback_data)).toBeLessThanOrEqual(64);
+  });
+
+  it("keeps the total visible when a long quote is cut", async () => {
+    const fetch = okFetch();
+    const line = { sku: "WX-AP-RF002", quantity: 300, unitPrice: "22.80", lineTotal: "6840.00" };
+    const long = {
+      ...drafted,
+      payload: {
+        ...drafted.payload,
+        quote: { ...drafted.payload.quote, lines: Array.from({ length: 200 }, () => line) },
+      },
+    };
+    const channels = outboxChannelsFromEnv(direct, { fetch });
+    await channels.find((c) => c.channel === "telegram")?.deliver(long);
+    const { text } = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)) as { text: string };
+    expect(text.length).toBeLessThanOrEqual(4096);
+    expect(text).toContain("TỔNG TIỀN: 7290.00 USD");
+    expect(text).toContain("cắt bớt");
+  });
+
+  it("offers only rejection on a new RFQ, which has no price yet", async () => {
     const fetch = okFetch();
     const telegram = outboxChannelsFromEnv(direct, { fetch }).find((c) => c.channel === "telegram");
     await telegram?.deliver(event);
     const body = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
     const buttons = body.reply_markup.inline_keyboard.flat() as { callback_data: string }[];
-    expect(buttons.map((b) => b.callback_data)).toEqual([`approve:${CODE}`, `reject:${CODE}`]);
-    // Telegram's limit for callback_data
-    for (const b of buttons) expect(Buffer.byteLength(b.callback_data)).toBeLessThanOrEqual(64);
+    expect(buttons.map((b) => b.callback_data)).toEqual([`reject:${CODE}`]);
   });
 
   it("falls back to TELEGRAM_BOT_TOKEN", async () => {
@@ -214,6 +285,7 @@ describe("outboxChannelsFromEnv", () => {
       { fetch },
     );
     expect(channels.map((c) => c.channel)).toEqual(["n8n"]);
+    expect(channels[0]?.accepts).toEqual(["rfq.created", "quote.drafted"]);
     await channels[0]?.deliver(event);
     const init = fetch.mock.calls[0]?.[1];
     const headers = init?.headers as Record<string, string>;

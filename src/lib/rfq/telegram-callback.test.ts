@@ -17,7 +17,7 @@ const update = (over: Record<string, unknown> = {}) => ({
     id: "cb-1",
     from: { id: 111 },
     message: { message_id: 77, chat: { id: -100999 } },
-    data: `approve:${CODE}`,
+    data: `approve:${CODE}:2`,
     ...over,
   },
 });
@@ -78,6 +78,7 @@ describe("createTelegramWebhookHandler", () => {
       chatId: -100999,
       action: "approve",
       rfqCode: CODE,
+      quoteVersion: 2,
       at,
     });
     expect(t.replier.answer).toHaveBeenCalledExactlyOnceWith("cb-1", expect.stringContaining(CODE));
@@ -107,6 +108,18 @@ describe("createTelegramWebhookHandler", () => {
     expect((await t.send(request(update()))).result).toBe("not_quoted");
     expect(t.replier.answer).toHaveBeenCalledOnce();
     expect(t.replier.removeButtons).not.toHaveBeenCalled();
+  });
+
+  it("tells the approver when the quote has changed and removes the old buttons", async () => {
+    const t = setup("stale_quote");
+    expect(await t.send(request(update()))).toEqual({ status: 200, result: "stale_quote" });
+    expect(t.replier.answer).toHaveBeenCalledExactlyOnceWith(
+      "cb-1",
+      expect.stringContaining("phiên bản"),
+    );
+    // Telegram's limit for answerCallbackQuery
+    expect(t.replier.answer.mock.calls[0]?.[1].length).toBeLessThanOrEqual(200);
+    expect(t.replier.removeButtons).toHaveBeenCalledOnce();
   });
 
   it("stays silent on a redelivered update", async () => {
@@ -149,7 +162,12 @@ describe("parseCallbackData", () => {
   it("accepts only approve or reject with a valid RFQ code", () => {
     expect(parseCallbackData(`approve:${CODE}`)).toEqual({ action: "approve", rfqCode: CODE });
     expect(parseCallbackData(`reject:${CODE}`)).toEqual({ action: "reject", rfqCode: CODE });
-    for (const bad of [undefined, 1, "", "approve", "approve:", "approve:RFQ-1", `Approve:${CODE}`, `approve:${CODE}:x`]) {
+    expect(parseCallbackData(`approve:${CODE}:12`)).toEqual({
+      action: "approve",
+      rfqCode: CODE,
+      quoteVersion: 12,
+    });
+    for (const bad of [undefined, 1, "", "approve", "approve:", "approve:RFQ-1", `Approve:${CODE}`, `approve:${CODE}:x`, `approve:${CODE}:`, `approve:${CODE}:0`, `approve:${CODE}:1:2`]) {
       expect(parseCallbackData(bad)).toBeUndefined();
     }
   });
