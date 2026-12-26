@@ -24,7 +24,7 @@ Worker chỉ nhận loại sự kiện mà có kênh gửi được. Ví dụ ch
 - Thứ tự bật, để không gửi trùng:
   1. Chạy `infra/migrations/002_outbox_retry.sql`.
   2. Đổi `RFQ_NOTIFY_MODE=outbox` và deploy. Sự kiện mới nằm chờ ở `pending`, không mất.
-  3. Đánh dấu `dispatched` cho các sự kiện `rfq.created` tạo trước thời điểm deploy (`DEPLOYED_AT`), vì chế độ `direct` đã báo chúng rồi. Không dùng `now()`: RFQ đến sau khi deploy sẽ mất thông báo. Lệnh mẫu nằm trong `infra/docker-compose.yml`.
+  3. Đánh dấu `dispatched` cho các sự kiện `rfq.created` tạo trước thời điểm deploy (`DEPLOYED_AT`), vì chế độ `direct` đã báo chúng rồi. Không dùng `now()`: RFQ đến sau khi deploy sẽ mất thông báo. Lệnh mẫu nằm trong `docs/runbooks/monday-domain-cutover.md`, mục 5.
   4. Bật worker (`infra/scripts/run-outbox-worker.mjs`, profile `outbox`).
 - Bản preview phải dùng `DATABASE_URL` riêng: sự kiện không ghi nguồn gốc, nên RFQ thử ghi vào DB sản xuất sẽ được worker gửi đi.
 
