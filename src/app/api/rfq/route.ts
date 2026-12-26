@@ -8,7 +8,7 @@
  *   RFQ_WEBHOOK_SECRET   optional HMAC-SHA256 signing secret for the webhook
  */
 import { after } from "next/server";
-import { createRfqHandler } from "@/lib/rfq/handler";
+import { createRfqHandler, createSlidingWindowLimiter } from "@/lib/rfq/handler";
 import { notifiersFromEnv } from "@/lib/rfq/notify";
 import { createJsonlStore, logPathFromEnv } from "@/lib/rfq/store";
 
@@ -19,6 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   handler ??= createRfqHandler({
     store: createJsonlStore(logPathFromEnv()),
     notifiers: notifiersFromEnv(),
+    rateLimiter: createSlidingWindowLimiter({ maxRequests: 10, windowMs: 10 * 60 * 1000 }),
     schedule: (task) => after(task),
   });
   return handler(request);

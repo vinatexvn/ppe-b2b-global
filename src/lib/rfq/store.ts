@@ -3,6 +3,7 @@
  * to data/rfq-submissions.jsonl (gitignored; the file holds buyer contact details).
  */
 import { appendFile, mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import type { OrderLine, SkuSummary } from "./pricing";
 import type { RfqInput } from "./validate";
@@ -26,12 +27,20 @@ export interface RfqStore {
 
 export const DEFAULT_LOG_PATH = path.join("data", "rfq-submissions.jsonl");
 
-/** RFQ_LOG_PATH overrides the location; relative paths resolve from the working directory. */
+/**
+ * RFQ_LOG_PATH overrides the location; relative paths resolve from the working directory.
+ * On read-only serverless runtimes (VERCEL / AWS Lambda) without RFQ_LOG_PATH, falls back to os.tmpdir().
+ */
 export function logPathFromEnv(
   env: Readonly<Record<string, string | undefined>> = process.env,
   cwd = process.cwd(),
 ): string {
-  return path.resolve(cwd, env.RFQ_LOG_PATH?.trim() || DEFAULT_LOG_PATH);
+  const custom = env.RFQ_LOG_PATH?.trim();
+  if (custom) return path.resolve(cwd, custom);
+  if (env.VERCEL || env.VERCEL_ENV || env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(tmpdir(), "rfq-submissions.jsonl");
+  }
+  return path.resolve(cwd, DEFAULT_LOG_PATH);
 }
 
 /**

@@ -166,5 +166,16 @@ describe("notifiersFromEnv", () => {
     expect(
       notifiersFromEnv({ RFQ_EMAIL_FROM: "rfq@vinatexvn.com" }, { emailTransport: transport }),
     ).toEqual([]);
+    expect(
+      notifiersFromEnv({
+        RESEND_API_KEY: "re_test_123",
+        RFQ_EMAIL_FROM: "rfq@vinatexvn.com",
+        RFQ_EMAIL_TO: "sales@vinatexvn.com",
+        RFQ_TELEGRAM_BOT_TOKEN: "123:abc",
+        RFQ_TELEGRAM_CHAT_ID: "999",
+        RFQ_ZALO_BOT_TOKEN: "456:def",
+        RFQ_ZALO_CHAT_ID: "uid_1",
+      }).map((n) => n.channel),
+    ).toEqual(["email", "telegram", "zalo"]);
   });
 });

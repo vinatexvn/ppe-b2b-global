@@ -102,6 +102,34 @@ export function createEmailNotifier(opts: {
   };
 }
 
+export function createResendEmailTransport(opts: {
+  readonly apiKey: string;
+  readonly timeoutMs?: number;
+  readonly fetch?: typeof fetch;
+}): EmailTransport {
+  const doFetch = opts.fetch ?? fetch;
+  return {
+    async send(message) {
+      const res = await doFetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${opts.apiKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          from: message.from,
+          to: message.to,
+          ...(message.replyTo && { reply_to: message.replyTo }),
+          subject: message.subject,
+          text: message.text,
+        }),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 6000),
+      });
+      if (!res.ok) throw new Error(`resend answered ${res.status}`);
+    },
+  };
+}
+
 // ---------------------------------------------------------------- webhook
 
 export const SIGNATURE_HEADER = "x-rfq-signature";
@@ -148,6 +176,72 @@ export function createWebhookNotifier(opts: {
   };
 }
 
+// ---------------------------------------------------------------- Telegram & Zalo Bot direct push
+
+export function formatRfqChatAlert(record: RfqRecord): string {
+  const { input: r, summary: q } = record;
+  const s = r.shipping;
+  const linesText = q.lines
+    .map((l) => `${l.sku}${l.size ? ` (${l.size})` : ""}${l.color ? ` ${l.color}` : ""} x ${l.quantity} pcs`)
+    .join("; ");
+  return [
+    `[WEB B2B RFQ] ${record.reference}`,
+    `Buyer: ${r.companyName}${r.contactName ? ` — ${r.contactName}` : ""}`,
+    `Email: ${r.email} | Market: ${r.destinationCountry} (${s.incoterm}${s.destinationPort ? ` -> ${s.destinationPort}` : ""})`,
+    `Items (${q.totalUnits} pcs): ${linesText}`,
+    ...(r.notes ? [`Notes: ${r.notes.slice(0, 300)}`] : []),
+    `CRM quick import: /khach ${r.companyName} (${r.destinationCountry}) - ${r.email} - can bao gia ${s.incoterm} ${linesText}`,
+  ].join("\n");
+}
+
+export function createTelegramNotifier(opts: {
+  readonly botToken: string;
+  readonly chatId: string;
+  readonly timeoutMs?: number;
+  readonly fetch?: typeof fetch;
+}): RfqNotifier {
+  const doFetch = opts.fetch ?? fetch;
+  return {
+    channel: "telegram",
+    async notify({ record }) {
+      const res = await doFetch(`https://api.telegram.org/bot${opts.botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: opts.chatId,
+          text: formatRfqChatAlert(record).slice(0, 3900),
+        }),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
+      });
+      if (!res.ok) throw new Error(`telegram answered ${res.status}`);
+    },
+  };
+}
+
+export function createZaloBotNotifier(opts: {
+  readonly botToken: string;
+  readonly chatId: string;
+  readonly timeoutMs?: number;
+  readonly fetch?: typeof fetch;
+}): RfqNotifier {
+  const doFetch = opts.fetch ?? fetch;
+  return {
+    channel: "zalo",
+    async notify({ record }) {
+      const res = await doFetch(`https://bot-api.zaloplatforms.com/bot${opts.botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: opts.chatId,
+          text: formatRfqChatAlert(record).slice(0, 1950),
+        }),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
+      });
+      if (!res.ok) throw new Error(`zalo answered ${res.status}`);
+    },
+  };
+}
+
 export function notifiersFromEnv(
   env: Readonly<Record<string, string | undefined>> = process.env,
   deps: { readonly emailTransport?: EmailTransport; readonly fetch?: typeof fetch } = {},
@@ -168,8 +262,36 @@ export function notifiersFromEnv(
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (deps.emailTransport && from && to.length > 0) {
-    out.push(createEmailNotifier({ transport: deps.emailTransport, from, to }));
+  const resendKey = env.RESEND_API_KEY?.trim();
+  const transport =
+    deps.emailTransport ??
+    (resendKey
+      ? createResendEmailTransport({ apiKey: resendKey, ...(deps.fetch && { fetch: deps.fetch }) })
+      : undefined);
+  if (transport && from && to.length > 0) {
+    out.push(createEmailNotifier({ transport, from, to }));
+  }
+  const tgToken = env.RFQ_TELEGRAM_BOT_TOKEN?.trim();
+  const tgChat = env.RFQ_TELEGRAM_CHAT_ID?.trim();
+  if (tgToken && tgChat) {
+    out.push(
+      createTelegramNotifier({
+        botToken: tgToken,
+        chatId: tgChat,
+        ...(deps.fetch && { fetch: deps.fetch }),
+      }),
+    );
+  }
+  const zlToken = env.RFQ_ZALO_BOT_TOKEN?.trim();
+  const zlChat = env.RFQ_ZALO_CHAT_ID?.trim();
+  if (zlToken && zlChat) {
+    out.push(
+      createZaloBotNotifier({
+        botToken: zlToken,
+        chatId: zlChat,
+        ...(deps.fetch && { fetch: deps.fetch }),
+      }),
+    );
   }
   return out;
 }
