@@ -3,6 +3,7 @@
  * dispatch() runs them all and never throws, so one failing channel cannot block another.
  */
 import { createHmac } from "node:crypto";
+import type { QuoteDraftedPayloadV1 } from "../../../contracts/quote-drafted";
 import type { RfqRecord } from "./store";
 
 export interface RfqSubmittedEvent {
@@ -139,13 +140,16 @@ export function signWebhook(secret: string, timestamp: string, body: string): st
   return `sha256=${createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex")}`;
 }
 
-export function createWebhookNotifier(opts: {
+export interface WebhookOptions {
   readonly url: string;
   readonly secret?: string;
   readonly timeoutMs?: number;
   readonly fetch?: typeof fetch;
   readonly now?: () => Date;
-}): RfqNotifier {
+}
+
+/** Posts JSON to a webhook, signed when a secret is given; rejects unless the answer is 2xx. */
+export function createWebhookSender(opts: WebhookOptions): (content: unknown) => Promise<void> {
   const url = new URL(opts.url);
   const local =
     url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
@@ -154,26 +158,27 @@ export function createWebhookNotifier(opts: {
   }
   const doFetch = opts.fetch ?? fetch;
   const now = opts.now ?? (() => new Date());
-  return {
-    channel: "webhook",
-    async notify(event) {
-      const body = JSON.stringify(event);
-      const timestamp = String(Math.floor(now().getTime() / 1000));
-      const headers: Record<string, string> = {
-        "content-type": "application/json",
-        [TIMESTAMP_HEADER]: timestamp,
-      };
-      if (opts.secret) headers[SIGNATURE_HEADER] = signWebhook(opts.secret, timestamp, body);
-      const res = await doFetch(url, {
-        method: "POST",
-        headers,
-        body,
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
-        redirect: "error",
-      });
-      if (!res.ok) throw new Error(`webhook answered ${res.status}`);
-    },
+  return async (content) => {
+    const body = JSON.stringify(content);
+    const timestamp = String(Math.floor(now().getTime() / 1000));
+    const headers: Record<string, string> = {
+      "content-type": "application/json",
+      [TIMESTAMP_HEADER]: timestamp,
+    };
+    if (opts.secret) headers[SIGNATURE_HEADER] = signWebhook(opts.secret, timestamp, body);
+    const res = await doFetch(url, {
+      method: "POST",
+      headers,
+      body,
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
+      redirect: "error",
+    });
+    if (!res.ok) throw new Error(`webhook answered ${res.status}`);
   };
+}
+
+export function createWebhookNotifier(opts: WebhookOptions): RfqNotifier {
+  return { channel: "webhook", notify: createWebhookSender(opts) };
 }
 
 // ---------------------------------------------------------------- Telegram & Zalo Bot direct push
@@ -194,27 +199,91 @@ export function formatRfqChatAlert(record: RfqRecord): string {
   ].join("\n");
 }
 
-export function createTelegramNotifier(opts: {
+type InlineKeyboard = {
+  readonly inline_keyboard: readonly (readonly { readonly text: string; readonly callback_data: string }[])[];
+};
+
+// Both keyboards are handled by POST /api/telegram/webhook (src/lib/rfq/telegram-callback.ts).
+
+/** A new RFQ has no price yet, so it can only be turned down. */
+export function newRfqKeyboard(rfqCode: string): InlineKeyboard {
+  return { inline_keyboard: [[{ text: "❌ Từ chối", callback_data: `reject:${rfqCode}` }]] };
+}
+
+/** Buttons bound to the quote version shown in the message. */
+export function quoteKeyboard(rfqCode: string, version: number): InlineKeyboard {
+  return {
+    inline_keyboard: [
+      [
+        { text: `✅ Duyệt v${version}`, callback_data: `approve:${rfqCode}:${version}` },
+        { text: "❌ Từ chối", callback_data: `reject:${rfqCode}:${version}` },
+      ],
+    ],
+  };
+}
+
+/** The total comes first, so cutting a long message never hides it. */
+export function formatQuoteAlert(p: QuoteDraftedPayloadV1): string {
+  const { quote: q } = p;
+  return [
+    `[BÁO GIÁ v${q.version}] ${p.rfqCode}`,
+    `Khách: ${p.companyName} (${p.destinationCountry}, ${p.incoterm})`,
+    `TỔNG TIỀN: ${q.total} ${q.currency}`,
+    ...(q.version > 1 ? [`Thay cho v${q.version - 1}; nút ở các tin trước không còn hiệu lực.`] : []),
+    "",
+    `Dòng hàng (${q.lines.length}):`,
+    ...q.lines.map((l) => `- ${l.sku}: ${l.quantity} x ${l.unitPrice} = ${l.lineTotal}`),
+    ...(q.charges.length > 0 ? [`Phụ phí (${q.charges.length}):`] : []),
+    ...q.charges.map((c) => `- ${c.label}: ${c.amount}`),
+  ].join("\n");
+}
+
+export interface TelegramOptions {
   readonly botToken: string;
   readonly chatId: string;
   readonly timeoutMs?: number;
   readonly fetch?: typeof fetch;
-}): RfqNotifier {
+}
+
+const TELEGRAM_TEXT_LIMIT = 3900;
+
+export function createTelegramSender(
+  opts: TelegramOptions,
+): (text: string, keyboard?: InlineKeyboard) => Promise<void> {
   const doFetch = opts.fetch ?? fetch;
+  return async (text, keyboard) => {
+    const cut = "\n… (tin đã bị cắt bớt)";
+    const res = await doFetch(`https://api.telegram.org/bot${opts.botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        chat_id: opts.chatId,
+        text:
+          text.length > TELEGRAM_TEXT_LIMIT
+            ? `${text.slice(0, TELEGRAM_TEXT_LIMIT - cut.length)}${cut}`
+            : text,
+        ...(keyboard && { reply_markup: keyboard }),
+      }),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
+    });
+    if (!res.ok) throw new Error(`telegram answered ${res.status}`);
+  };
+}
+
+export function createTelegramNotifier(
+  opts: TelegramOptions & {
+    /** Adds the reject button; it needs the RFQ to be in PostgreSQL. */
+    readonly decisionButtons?: boolean;
+  },
+): RfqNotifier {
+  const send = createTelegramSender(opts);
   return {
     channel: "telegram",
-    async notify({ record }) {
-      const res = await doFetch(`https://api.telegram.org/bot${opts.botToken}/sendMessage`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          chat_id: opts.chatId,
-          text: formatRfqChatAlert(record).slice(0, 3900),
-        }),
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
-      });
-      if (!res.ok) throw new Error(`telegram answered ${res.status}`);
-    },
+    notify: ({ record }) =>
+      send(
+        formatRfqChatAlert(record),
+        opts.decisionButtons ? newRfqKeyboard(record.reference) : undefined,
+      ),
   };
 }
 
@@ -328,7 +397,29 @@ export function notifiersFromEnv(
 ): RfqNotifier[] {
   // silent here: the route resolves the mode itself and logs the warning once
   const mode = notifyModeFromEnv(env, () => {});
-  if (mode === "outbox" || isPreviewEnv(env)) return [];
+  return mode === "outbox" ? [] : configuredNotifiers(env, deps);
+}
+
+/** The bot that sends the buttons must also answer their callbacks, so both read this. */
+export function telegramBotToken(
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  return env.RFQ_TELEGRAM_BOT_TOKEN?.trim() || env.TELEGRAM_BOT_TOKEN?.trim() || undefined;
+}
+
+/**
+ * Every configured channel, whatever RFQ_NOTIFY_MODE says; none in a preview environment.
+ * The outbox worker uses it with `decisionButtons`.
+ */
+export function configuredNotifiers(
+  env: Readonly<Record<string, string | undefined>>,
+  deps: {
+    readonly emailTransport?: EmailTransport;
+    readonly fetch?: typeof fetch;
+    readonly decisionButtons?: boolean;
+  } = {},
+): RfqNotifier[] {
+  if (isPreviewEnv(env)) return [];
   const out: RfqNotifier[] = [];
   const hook = env.RFQ_WEBHOOK_URL?.trim();
   if (hook) {
@@ -354,13 +445,14 @@ export function notifiersFromEnv(
   if (transport && from && to.length > 0) {
     out.push(createEmailNotifier({ transport, from, to }));
   }
-  const tgToken = env.RFQ_TELEGRAM_BOT_TOKEN?.trim();
+  const tgToken = deps.decisionButtons ? telegramBotToken(env) : env.RFQ_TELEGRAM_BOT_TOKEN?.trim();
   const tgChat = env.RFQ_TELEGRAM_CHAT_ID?.trim();
   if (tgToken && tgChat) {
     out.push(
       createTelegramNotifier({
         botToken: tgToken,
         chatId: tgChat,
+        ...(deps.decisionButtons && { decisionButtons: true }),
         ...(deps.fetch && { fetch: deps.fetch }),
       }),
     );

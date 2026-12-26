@@ -45,6 +45,46 @@ services:
     networks:
       - internal
 
+  # Worker đọc outbox_events (docs/specs/002-outbox-worker-and-telegram-callback.md).
+  # Để mặc định tắt qua profile "outbox" nhằm không bắn trùng khi web còn để RFQ_NOTIFY_MODE=direct.
+  # Thứ tự bật trên VPS (sau khi đã chạy `npm ci --omit=dev` ở thư mục gốc repo):
+  #   1. Áp schema:
+  #      docker compose -f infra/docker-compose.yml exec -T postgres \
+  #        psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < infra/migrations/001_init_core.sql
+  #      docker compose -f infra/docker-compose.yml exec -T postgres \
+  #        psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < infra/migrations/002_outbox_retry.sql
+  #   2. Đổi RFQ_NOTIFY_MODE=outbox trên web B2B và deploy. Ghi lại thời điểm bản deploy này bắt đầu
+  #      nhận request (lấy trong log deploy, kèm múi giờ).
+  #   3. Đánh dấu dispatched cho các dòng rfq.created cũ đã báo ở chế độ direct. Không dùng now():
+  #      RFQ đến sau khi deploy chưa được ai báo, đánh dấu nhầm là mất thông báo.
+  #      (Truyền SQL qua stdin vì `psql -c` không thay biến :'DEPLOYED_AT'.)
+  #      DEPLOYED_AT='2026-12-26T09:30:00+07:00'   # sửa thành thời điểm ở bước 2
+  #      echo "UPDATE outbox_events SET status='dispatched', dispatched_at=now()
+  #        WHERE event_type='rfq.created' AND status='pending'
+  #          AND created_at < :'DEPLOYED_AT'::timestamptz;" |
+  #      docker compose -f infra/docker-compose.yml exec -T postgres \
+  #        psql -v ON_ERROR_STOP=1 -v DEPLOYED_AT="$DEPLOYED_AT" -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+  #   4. Khởi chạy worker định kỳ (hoặc chạy lẻ 1 lô bằng `node infra/scripts/run-outbox-worker.mjs --once`):
+  #      docker compose -f infra/docker-compose.yml --profile outbox up -d outbox-worker
+  outbox-worker:
+    image: node:22-alpine
+    profiles: ["outbox"]
+    restart: unless-stopped
+    working_dir: /app
+    env_file:
+      - ../.env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+    command: ["node", "--experimental-strip-types", "infra/scripts/run-outbox-worker.mjs"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ..:/app:ro
+    networks:
+      - internal
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
