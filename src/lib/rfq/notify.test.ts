@@ -180,13 +180,32 @@ describe("telegram notifier", () => {
 });
 
 describe("notifyModeFromEnv & Vercel preview guards", () => {
-  it("defaults RFQ_NOTIFY_MODE to direct, accepts direct/outbox, and rejects unknown modes", () => {
-    expect(notifyModeFromEnv({})).toBe("direct");
-    expect(notifyModeFromEnv({ RFQ_NOTIFY_MODE: "  " })).toBe("direct");
-    expect(notifyModeFromEnv({ RFQ_NOTIFY_MODE: "direct" })).toBe("direct");
-    expect(notifyModeFromEnv({ RFQ_NOTIFY_MODE: " OUTBOX " })).toBe("outbox");
-    expect(() => notifyModeFromEnv({ RFQ_NOTIFY_MODE: "outbx" })).toThrow(/RFQ_NOTIFY_MODE/);
+  it("defaults RFQ_NOTIFY_MODE to direct, and accepts direct/outbox without warning", () => {
+    const warn = vi.fn();
+    expect(notifyModeFromEnv({}, warn)).toBe("direct");
+    expect(notifyModeFromEnv({ RFQ_NOTIFY_MODE: "  " }, warn)).toBe("direct");
+    expect(notifyModeFromEnv({ RFQ_NOTIFY_MODE: "direct" }, warn)).toBe("direct");
+    expect(
+      notifyModeFromEnv({ RFQ_NOTIFY_MODE: " OUTBOX ", DATABASE_URL: "postgresql://db/ppe" }, warn),
+    ).toBe("outbox");
+    expect(warn).not.toHaveBeenCalled();
   });
+
+  it("falls back to direct with a warning on an unknown mode", () => {
+    const warn = vi.fn();
+    const env = { RFQ_NOTIFY_MODE: "outbx", DATABASE_URL: "postgresql://db/ppe" };
+    expect(notifyModeFromEnv(env, warn)).toBe("direct");
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"outbx"'));
+  });
+
+  it.each([undefined, "", "  "])(
+    "falls back to direct with a warning on outbox when DATABASE_URL is %j",
+    (DATABASE_URL) => {
+      const warn = vi.fn();
+      expect(notifyModeFromEnv({ RFQ_NOTIFY_MODE: "outbox", DATABASE_URL }, warn)).toBe("direct");
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("DATABASE_URL"));
+    },
+  );
 
   it("identifies .vercel.app, preview.* and staging.* hosts without matching official production or local hosts", () => {
     expect(isPreviewHost("ppe-b2b-global-git-feat.vercel.app")).toBe(true);
@@ -270,7 +289,13 @@ describe("notifiersFromEnv", () => {
   });
 
   it("disables direct notifiers when RFQ_NOTIFY_MODE=outbox so the outbox worker does not double-send Telegram", () => {
-    expect(notifiersFromEnv({ ...allChannelsEnv, RFQ_NOTIFY_MODE: "outbox" })).toEqual([]);
+    expect(
+      notifiersFromEnv({
+        ...allChannelsEnv,
+        RFQ_NOTIFY_MODE: "outbox",
+        DATABASE_URL: "postgresql://db/ppe",
+      }),
+    ).toEqual([]);
     expect(
       notifiersFromEnv({
         ...allChannelsEnv,
@@ -279,6 +304,14 @@ describe("notifiersFromEnv", () => {
         VERCEL_URL: "ppe-b2b-global-prod123.vercel.app",
       }).map((n) => n.channel),
     ).toEqual(["webhook", "email", "telegram", "zalo"]);
+  });
+
+  it("keeps every channel when RFQ_NOTIFY_MODE is misconfigured", () => {
+    const all = ["webhook", "email", "telegram", "zalo"];
+    for (const RFQ_NOTIFY_MODE of ["outbx", "outbox"]) {
+      const env = { ...allChannelsEnv, RFQ_NOTIFY_MODE }; // no DATABASE_URL
+      expect(notifiersFromEnv(env).map((n) => n.channel)).toEqual(all);
+    }
   });
 
   it("suppresses all production notifiers on Vercel preview environments", () => {

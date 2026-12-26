@@ -249,15 +249,27 @@ export type RfqNotifyMode = "direct" | "outbox";
  * - "direct" (default): POST /api/rfq dispatches configured notifiers in-process after responding.
  * - "outbox": leaves delivery to the worker reading `outbox_events` (`rfq.created`), preventing
  *   duplicate Telegram/webhook alerts once the outbox consumer is enabled.
+ *
+ * A misconfiguration must not lose a buyer's alert or break the endpoint, so an unknown value, or
+ * "outbox" without DATABASE_URL (no outbox_events row is written), warns and falls back to "direct".
  */
 export function notifyModeFromEnv(
   env: Readonly<Record<string, string | undefined>> = process.env,
+  warn: (message: string) => void = (m) => console.warn(m),
 ): RfqNotifyMode {
   const raw = env.RFQ_NOTIFY_MODE?.trim();
   if (!raw) return "direct";
   const mode = raw.toLowerCase();
-  if (mode === "direct" || mode === "outbox") return mode;
-  throw new Error(`Invalid RFQ_NOTIFY_MODE "${raw}": expected "direct" or "outbox"`);
+  if (mode === "direct") return "direct";
+  if (mode !== "outbox") {
+    warn(`rfq: invalid RFQ_NOTIFY_MODE "${raw}" (expected "direct" or "outbox"); using "direct"`);
+    return "direct";
+  }
+  if (!env.DATABASE_URL?.trim()) {
+    warn('rfq: RFQ_NOTIFY_MODE=outbox needs DATABASE_URL; using "direct"');
+    return "direct";
+  }
+  return "outbox";
 }
 
 function extractHostSegment(segment: string): string {
@@ -314,7 +326,8 @@ export function notifiersFromEnv(
   env: Readonly<Record<string, string | undefined>> = process.env,
   deps: { readonly emailTransport?: EmailTransport; readonly fetch?: typeof fetch } = {},
 ): RfqNotifier[] {
-  const mode = notifyModeFromEnv(env);
+  // silent here: the route resolves the mode itself and logs the warning once
+  const mode = notifyModeFromEnv(env, () => {});
   if (mode === "outbox" || isPreviewEnv(env)) return [];
   const out: RfqNotifier[] = [];
   const hook = env.RFQ_WEBHOOK_URL?.trim();

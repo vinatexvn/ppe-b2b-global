@@ -21,6 +21,7 @@ beforeAll(async () => {
 beforeEach(() => {
   scheduled.length = 0;
   vi.resetModules();
+  vi.doUnmock("pg");
   vi.unstubAllEnvs();
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("RFQ_LOG_PATH", path.join(dir, "log.jsonl"));
@@ -63,7 +64,15 @@ describe("POST /api/rfq wiring", () => {
   });
 
   it("does not schedule direct Telegram push when RFQ_NOTIFY_MODE=outbox", async () => {
-    vi.stubEnv("RFQ_LOG_PATH", path.join(dir, "outbox.jsonl"));
+    vi.doMock("pg", () => ({
+      Pool: class {
+        on() {}
+        async connect() {
+          return { query: async () => ({ rows: [{ id: 1 }] }), release() {} };
+        }
+      },
+    }));
+    vi.stubEnv("DATABASE_URL", "postgresql://db.invalid/ppe");
     vi.stubEnv("RFQ_NOTIFY_MODE", "outbox");
     vi.stubEnv("RFQ_TELEGRAM_BOT_TOKEN", "123:abc");
     vi.stubEnv("RFQ_TELEGRAM_CHAT_ID", "-100999");
@@ -79,6 +88,32 @@ describe("POST /api/rfq wiring", () => {
     expect(res.status).toBe(201);
     expect(scheduled).toHaveLength(0);
   });
+
+  it.each(["outbx", "outbox"])(
+    "still records and notifies, with one warning, when RFQ_NOTIFY_MODE=%s has no DATABASE_URL",
+    async (mode) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.stubEnv("RFQ_LOG_PATH", path.join(dir, `fallback-${mode}.jsonl`));
+      vi.stubEnv("RFQ_NOTIFY_MODE", mode);
+      vi.stubEnv("RFQ_TELEGRAM_BOT_TOKEN", "123:abc");
+      vi.stubEnv("RFQ_TELEGRAM_CHAT_ID", "-100999");
+      try {
+        const { POST } = await import("./route");
+        const res = await POST(
+          new Request("https://vinatexvn.com/api/rfq", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: payload,
+          }),
+        );
+        expect(res.status).toBe(201);
+        expect(scheduled).toHaveLength(1);
+        expect(warn).toHaveBeenCalledTimes(1);
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
 
   it("blocks .vercel.app preview submissions from firing into production Telegram while allowing vinatexvn.com", async () => {
     vi.stubEnv("RFQ_LOG_PATH", path.join(dir, "preview.jsonl"));
