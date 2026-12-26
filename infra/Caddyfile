@@ -1,0 +1,11 @@
+{$ERP_DOMAIN} {
+  reverse_proxy erp:3000
+}
+
+{$BOT_DOMAIN} {
+  reverse_proxy telegram-agent:3001
+}
+
+{$N8N_DOMAIN} {
+  reverse_proxy n8n:5678
+}
