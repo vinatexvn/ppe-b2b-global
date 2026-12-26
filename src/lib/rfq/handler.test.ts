@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRfqHandler, createSlidingWindowLimiter, MAX_BODY_BYTES } from "./handler";
-import type { RfqNotifier } from "./notify";
+import {
+  createRfqHandler,
+  createSlidingWindowLimiter,
+  isPreviewRequest,
+  MAX_BODY_BYTES,
+} from "./handler";
+import type { RfqNotifier, RfqNotifyMode } from "./notify";
 import { RFQ_REFERENCE } from "./reference";
 import { createMemoryStore, type RfqStore } from "./store";
 
@@ -17,13 +22,22 @@ const rfq = {
   ],
 };
 
-function setup(over: { store?: RfqStore; notifiers?: RfqNotifier[] } = {}) {
+function setup(
+  over: {
+    store?: RfqStore;
+    notifiers?: RfqNotifier[];
+    notifyMode?: RfqNotifyMode;
+    preview?: boolean;
+  } = {},
+) {
   const store = createMemoryStore();
   const tasks: (() => Promise<void>)[] = [];
   const log = vi.fn();
   const handle = createRfqHandler({
     store: over.store ?? store,
     notifiers: over.notifiers ?? [],
+    ...(over.notifyMode && { notifyMode: over.notifyMode }),
+    ...(over.preview !== undefined && { preview: over.preview }),
     now: () => new Date("2026-12-23T08:00:00Z"),
     schedule: (t) => tasks.push(t),
     log,
@@ -36,7 +50,7 @@ function setup(over: { store?: RfqStore; notifiers?: RfqNotifier[] } = {}) {
         body,
       }),
     );
-  return { store, tasks, log, call };
+  return { store, tasks, log, handle, call };
 }
 
 describe("RFQ handler", () => {
@@ -181,5 +195,81 @@ describe("RFQ handler", () => {
     const blocked = await send();
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("retry-after")).toBe("60");
+  });
+
+  it("skips direct Telegram/channel dispatch when notifyMode is outbox while persisting rfq.created", async () => {
+    const telegram = vi.fn(async () => {});
+    const { call, store, tasks } = setup({
+      notifiers: [{ channel: "telegram", notify: telegram }],
+      notifyMode: "outbox",
+    });
+    const res = await call(JSON.stringify(rfq));
+    expect(res.status).toBe(201);
+    expect(store.records).toHaveLength(1);
+    expect(store.events).toHaveLength(1);
+    expect(store.events[0]?.event_type).toBe("rfq.created");
+    expect(tasks).toHaveLength(0);
+    expect(telegram).not.toHaveBeenCalled();
+  });
+
+  it("suppresses notifications on .vercel.app preview requests and preview environments without blocking production hosts", async () => {
+    const telegram = vi.fn(async () => {});
+    const { handle, tasks } = setup({
+      notifiers: [{ channel: "telegram", notify: telegram }],
+    });
+
+    const previewRequests = [
+      new Request("https://ppe-b2b-global-git-feat.vercel.app/api/rfq", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(rfq),
+      }),
+      new Request("http://localhost/api/rfq", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-host": "ppe-b2b-global.vercel.app",
+        },
+        body: JSON.stringify(rfq),
+      }),
+      new Request("https://vinatexvn.com/api/rfq", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          referer: "https://vinatexvn.com/preview/industries",
+        },
+        body: JSON.stringify(rfq),
+      }),
+    ];
+
+    for (const req of previewRequests) {
+      expect(isPreviewRequest(req)).toBe(true);
+      const res = await handle(req);
+      expect(res.status).toBe(201);
+    }
+    expect(tasks).toHaveLength(0);
+    expect(telegram).not.toHaveBeenCalled();
+
+    const prodReq = new Request("https://vinatexvn.com/api/rfq", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-host": "vinatexvn.com",
+        origin: "https://vinatexvn.com",
+      },
+      body: JSON.stringify(rfq),
+    });
+    expect(isPreviewRequest(prodReq)).toBe(false);
+    expect((await handle(prodReq)).status).toBe(201);
+    expect(tasks).toHaveLength(1);
+    await tasks[0]?.();
+    expect(telegram).toHaveBeenCalledTimes(1);
+
+    const previewEnvSetup = setup({
+      notifiers: [{ channel: "telegram", notify: telegram }],
+      preview: true,
+    });
+    expect((await previewEnvSetup.call(JSON.stringify(rfq))).status).toBe(201);
+    expect(previewEnvSetup.tasks).toHaveLength(0);
   });
 });

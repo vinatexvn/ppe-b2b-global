@@ -242,10 +242,80 @@ export function createZaloBotNotifier(opts: {
   };
 }
 
+export type RfqNotifyMode = "direct" | "outbox";
+
+/**
+ * Notification delivery mode:
+ * - "direct" (default): POST /api/rfq dispatches configured notifiers in-process after responding.
+ * - "outbox": leaves delivery to the worker reading `outbox_events` (`rfq.created`), preventing
+ *   duplicate Telegram/webhook alerts once the outbox consumer is enabled.
+ */
+export function notifyModeFromEnv(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): RfqNotifyMode {
+  const raw = env.RFQ_NOTIFY_MODE?.trim();
+  if (!raw) return "direct";
+  const mode = raw.toLowerCase();
+  if (mode === "direct" || mode === "outbox") return mode;
+  throw new Error(`Invalid RFQ_NOTIFY_MODE "${raw}": expected "direct" or "outbox"`);
+}
+
+function extractHostSegment(segment: string): string {
+  const trimmed = segment.trim();
+  if (!trimmed) return "";
+  if (trimmed.includes("://")) {
+    try {
+      return new URL(trimmed).hostname.toLowerCase().replace(/\.+$/, "");
+    } catch {
+      return "";
+    }
+  }
+  const withoutPort = trimmed.startsWith("[")
+    ? trimmed.replace(/\]:\d+$/, "]")
+    : trimmed.replace(/:\d+$/, "");
+  return withoutPort.toLowerCase().replace(/\.+$/, "");
+}
+
+/**
+ * True for Vercel preview aliases (`*.vercel.app`) and `preview.*` / `staging.*` hosts
+ * so test RFQs on preview deployments never fire into production channels.
+ */
+export function isPreviewHost(rawHost: string | null | undefined): boolean {
+  if (!rawHost) return false;
+  for (const part of rawHost.split(",")) {
+    const host = extractHostSegment(part);
+    if (
+      host === "vercel.app" ||
+      host.endsWith(".vercel.app") ||
+      host.startsWith("preview.") ||
+      host.startsWith("staging.")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * True when running in a non-production Vercel environment (`VERCEL_ENV` set to anything other
+ * than `"production"`, or a `*.vercel.app` `VERCEL_URL` without `VERCEL_ENV=production`).
+ * Vercel sets `VERCEL_URL` to `<deployment>.vercel.app` even in production, so an explicit
+ * `VERCEL_ENV=production` is allowed here while `.vercel.app` requests are filtered per request.
+ */
+export function isPreviewEnv(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  const vercelEnv = env.VERCEL_ENV?.trim().toLowerCase();
+  if (vercelEnv) return vercelEnv !== "production";
+  return isPreviewHost(env.VERCEL_URL) || isPreviewHost(env.VERCEL_BRANCH_URL);
+}
+
 export function notifiersFromEnv(
   env: Readonly<Record<string, string | undefined>> = process.env,
   deps: { readonly emailTransport?: EmailTransport; readonly fetch?: typeof fetch } = {},
 ): RfqNotifier[] {
+  const mode = notifyModeFromEnv(env);
+  if (mode === "outbox" || isPreviewEnv(env)) return [];
   const out: RfqNotifier[] = [];
   const hook = env.RFQ_WEBHOOK_URL?.trim();
   if (hook) {

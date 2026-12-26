@@ -12,7 +12,7 @@
  */
 import { isDeepStrictEqual } from "node:util";
 import { findSku } from "@/data/ppe-schema";
-import { dispatch, type RfqNotifier } from "./notify";
+import { dispatch, isPreviewHost, type RfqNotifier, type RfqNotifyMode } from "./notify";
 import { priceOrder } from "./pricing";
 import { generateRfqReference } from "./reference";
 import type { AppendResult, RfqRecord, RfqStore } from "./store";
@@ -57,11 +57,37 @@ export function createSlidingWindowLimiter(opts: {
 export interface RfqHandlerDeps {
   readonly store: RfqStore;
   readonly notifiers?: readonly RfqNotifier[];
+  readonly notifyMode?: RfqNotifyMode;
+  readonly preview?: boolean;
   readonly rateLimiter?: RfqRateLimiter;
   readonly now?: () => Date;
   readonly newReference?: (now: Date) => string;
   readonly schedule?: (task: () => Promise<void>) => void;
   readonly log?: (message: string, detail?: unknown) => void;
+}
+
+const PREVIEW_PATH_PREFIXES = ["/draft", "/preview", "/staging"] as const;
+
+function hasPreviewReferer(rawReferer: string | null): boolean {
+  if (!rawReferer) return false;
+  if (isPreviewHost(rawReferer)) return true;
+  try {
+    const pathname = new URL(rawReferer).pathname.toLowerCase();
+    return PREVIEW_PATH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  } catch {
+    return false;
+  }
+}
+
+/** True when a request targets or originates from a `.vercel.app` / preview / staging deployment. */
+export function isPreviewRequest(request: Request): boolean {
+  return (
+    isPreviewHost(request.headers.get("x-forwarded-host")) ||
+    isPreviewHost(request.headers.get("host")) ||
+    isPreviewHost(request.url) ||
+    isPreviewHost(request.headers.get("origin")) ||
+    hasPreviewReferer(request.headers.get("referer"))
+  );
 }
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
@@ -76,6 +102,8 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
   const schedule = deps.schedule ?? ((task) => void task());
   const log = deps.log ?? ((m, d) => console.error(m, d));
   const notifiers = deps.notifiers ?? [];
+  const notifyMode = deps.notifyMode ?? "direct";
+  const previewEnv = deps.preview ?? false;
 
   return async function handle(request) {
     if (deps.rateLimiter) {
@@ -154,7 +182,13 @@ export function createRfqHandler(deps: RfqHandlerDeps): (request: Request) => Pr
       return error(409, "This Idempotency-Key was already used for a different request.");
     }
 
-    if (!duplicate && notifiers.length > 0) {
+    const shouldNotify =
+      !duplicate &&
+      notifyMode === "direct" &&
+      !previewEnv &&
+      !isPreviewRequest(request) &&
+      notifiers.length > 0;
+    if (shouldNotify) {
       schedule(async () => {
         const outcomes = await dispatch(notifiers, { type: "rfq.submitted", record });
         for (const o of outcomes) {
