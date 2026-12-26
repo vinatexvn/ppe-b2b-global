@@ -15,3 +15,4 @@ data/rfq-submissions.jsonl
 
 # Local raw source catalogs & unoptimized camera dumps (>100 MB files)
 /raw-assets/
+dist-bundles/
