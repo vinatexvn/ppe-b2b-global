@@ -31,6 +31,11 @@ const priced: PricedQuote = {
 const rfq = {
   id: "rfq-1",
   status: "new",
+  // two sizes of one SKU, quoted as a single line
+  items: [
+    { sku: "WX-SB-S3-01", quantity: 100, size: "42" },
+    { sku: "WX-SB-S3-01", quantity: 200, size: "43" },
+  ] as unknown,
   draft_quote: null as unknown,
   company_name: "ISC Depot LLC",
   country_code: "OM",
@@ -94,6 +99,44 @@ describe("saveDraftQuote", () => {
     const db = setupDb({ ...rfq, status });
     expect(await save(db)).toEqual({ result });
     expect(db.statements()).toEqual(["BEGIN", "SELECT id, status,", "COMMIT"]);
+  });
+
+  it.each([
+    [
+      "a missing SKU",
+      [...(rfq.items as object[]), { sku: "WX-GL-01", quantity: 300 }],
+      [{ code: "MISSING_SKU", sku: "WX-GL-01", requestedQuantity: 300, quotedQuantity: 0 }],
+    ],
+    [
+      "an unexpected SKU",
+      [{ sku: "WX-GL-01", quantity: 300 }],
+      [
+        { code: "MISSING_SKU", sku: "WX-GL-01", requestedQuantity: 300, quotedQuantity: 0 },
+        { code: "UNEXPECTED_SKU", sku: "WX-SB-S3-01", requestedQuantity: 0, quotedQuantity: 300 },
+      ],
+    ],
+    [
+      "another quantity",
+      [{ sku: "WX-SB-S3-01", quantity: 600 }],
+      [{ code: "QUANTITY_MISMATCH", sku: "WX-SB-S3-01", requestedQuantity: 600, quotedQuantity: 300 }],
+    ],
+  ])("writes nothing for a quote with %s", async (_, items, mismatches) => {
+    const db = setupDb({ ...rfq, items });
+    expect(await save(db)).toEqual({ result: "items_mismatch", mismatches });
+    expect(db.statements()).toEqual(["BEGIN", "SELECT id, status,", "COMMIT"]);
+  });
+
+  it("refuses a mismatched quote even when it repeats the stored one", async () => {
+    const items = [{ sku: "WX-SB-S3-01", quantity: 600 }];
+    const stored = { ...priced, version: 4 };
+    const db = setupDb({ ...rfq, items, status: "quoted_draft", draft_quote: stored });
+    expect(await save(db)).toMatchObject({ result: "items_mismatch" });
+  });
+
+  it("rolls back when the stored items cannot be read", async () => {
+    const db = setupDb({ ...rfq, items: [] });
+    await expect(save(db)).rejects.toThrow("crm_rfqs.items");
+    expect(db.statements()).toEqual(["BEGIN", "SELECT id, status,", "ROLLBACK"]);
   });
 
   it("reports an unknown RFQ", async () => {
@@ -263,6 +306,20 @@ describe("createDraftQuoteHandler", () => {
       expect((await t.send(bad)).status).toBe(422);
     }
     expect(t.saveQuote).not.toHaveBeenCalled();
+  });
+
+  it("answers 422 with the differing lines when the quote does not match the RFQ", async () => {
+    const mismatches = [
+      { code: "QUANTITY_MISMATCH", sku: "WX-SB-S3-01", requestedQuantity: 600, quotedQuantity: 300 },
+    ] as const;
+    const res = await setup({ result: "items_mismatch", mismatches }).send();
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: "items_mismatch",
+      rfqCode: CODE,
+      mismatches,
+    });
   });
 
   it("maps not_found to 404, final decisions to 409 and database failures to 500", async () => {

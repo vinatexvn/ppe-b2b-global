@@ -9,7 +9,8 @@
  * 200 saved; or `unchanged: true` when it repeats the stored quote (no new version or message)
  * 400 invalid JSON · 401 missing or wrong INTERNAL_API_SECRET · 404 unknown rfqCode
  * 409 RFQ already approved or rejected · 413 body too large · 415 not application/json
- * 422 payload validation errors · 500 database failure
+ * 422 payload validation errors, or `items_mismatch` when SKUs or quantities differ from the RFQ
+ *     (docs/specs/003-draft-quote-sku-match.md) · 500 database failure
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -19,6 +20,7 @@ import {
   type DraftQuoteLineInputV1,
   type DraftQuoteV1,
   type QuoteCurrency,
+  type QuoteLineMismatchV1,
 } from "../../../contracts/draft-quote";
 import {
   QUOTE_DRAFTED,
@@ -28,6 +30,7 @@ import {
 import { withTransaction, type PgPool } from "./db";
 import { storedQuoteVersion } from "./decision";
 import { currencyDecimals, parseAmount, parseUnitPrice, priceQuote } from "./pricing";
+import { quoteMismatches, storedRfqItems } from "./quote-match";
 import { isRfqReference } from "./reference";
 import type { FieldError } from "./validate";
 
@@ -47,9 +50,10 @@ export interface DraftQuoteInput {
 
 export type DraftQuoteOutcome =
   | { readonly result: "quoted_draft"; readonly version: number; readonly unchanged: boolean }
+  | { readonly result: "items_mismatch"; readonly mismatches: readonly QuoteLineMismatchV1[] }
   | { readonly result: "not_found" | "already_approved" | "already_rejected" };
 
-const LOCK_RFQ = `SELECT id, status, draft_quote, company_name, country_code, incoterm
+const LOCK_RFQ = `SELECT id, status, items, draft_quote, company_name, country_code, incoterm
 FROM crm_rfqs WHERE rfq_code = $1 FOR UPDATE`;
 
 const SET_DRAFT_QUOTE = `UPDATE crm_rfqs
@@ -67,7 +71,10 @@ export function quoteDraftedEvent(payload: QuoteDraftedPayloadV1): QuoteDraftedE
   };
 }
 
-/** Stores the next version and its event, unless a final decision was already made. */
+/**
+ * Stores the next version and its event, unless a final decision was already made or the quote does
+ * not cover exactly the SKUs and quantities of the RFQ.
+ */
 export function saveDraftQuote(pool: PgPool, input: DraftQuoteInput): Promise<DraftQuoteOutcome> {
   const { rfqCode, draftQuote, at } = input;
   return withTransaction(pool, async (client): Promise<DraftQuoteOutcome> => {
@@ -75,6 +82,9 @@ export function saveDraftQuote(pool: PgPool, input: DraftQuoteInput): Promise<Dr
     if (!rfq) return { result: "not_found" };
     if (rfq.status === "approved") return { result: "already_approved" };
     if (rfq.status === "rejected") return { result: "already_rejected" };
+
+    const mismatches = quoteMismatches(storedRfqItems(rfq.items), draftQuote.lines);
+    if (mismatches.length > 0) return { result: "items_mismatch", mismatches };
 
     const previous = storedQuoteVersion(rfq.draft_quote);
     if (
@@ -310,6 +320,10 @@ export function createDraftQuoteHandler(
       return jsonReply(500, { ok: false, error: "database_error" });
     }
 
+    if (outcome.result === "items_mismatch") {
+      const { mismatches } = outcome;
+      return jsonReply(422, { ok: false, error: "items_mismatch", rfqCode, mismatches });
+    }
     if (outcome.result !== "quoted_draft") {
       const status = outcome.result === "not_found" ? 404 : 409;
       return jsonReply(status, { ok: false, result: outcome.result, rfqCode });

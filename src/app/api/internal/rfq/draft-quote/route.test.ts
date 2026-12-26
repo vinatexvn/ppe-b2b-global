@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const statements: string[] = [];
+let items: { sku: string; quantity: number }[] = [];
 vi.mock("pg", () => ({
   Pool: class {
     on() {}
@@ -9,7 +10,7 @@ vi.mock("pg", () => ({
         async query(sql: string) {
           statements.push(sql.split(/\s+/).slice(0, 3).join(" "));
           if (sql.startsWith("SELECT id, status")) {
-            return { rows: [{ id: "rfq-1", status: "new" }] };
+            return { rows: [{ id: "rfq-1", status: "new", items }] };
           }
           return { rows: [] };
         },
@@ -39,6 +40,7 @@ const makeRequest = (secret: string, method: "POST" | "PUT" = "POST") =>
 
 beforeEach(() => {
   statements.length = 0;
+  items = [{ sku: "WX-SB-S3-01", quantity: 300 }];
   vi.resetModules();
   vi.stubEnv("DATABASE_URL", "postgresql://db.invalid/ppe");
   vi.stubEnv("INTERNAL_API_SECRET", "internal-secret");
@@ -69,6 +71,18 @@ describe("POST / PUT /api/internal/rfq/draft-quote wiring", () => {
 
     const putRes = await PUT(makeRequest("internal-secret", "PUT"));
     expect(putRes.status).toBe(200);
+  });
+
+  it.each(["POST", "PUT"] as const)("%s answers 422 and stores nothing on a mismatch", async (method) => {
+    items = [{ sku: "WX-SB-S3-01", quantity: 600 }];
+    const route = await import("./route");
+    const res = await route[method](makeRequest("internal-secret", method));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({
+      error: "items_mismatch",
+      mismatches: [{ code: "QUANTITY_MISMATCH", requestedQuantity: 600, quotedQuantity: 300 }],
+    });
+    expect(statements).toEqual(["BEGIN", "SELECT id, status,", "COMMIT"]);
   });
 
   it("rejects unauthorized callers with 401 without touching PostgreSQL", async () => {

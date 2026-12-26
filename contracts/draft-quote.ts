@@ -44,3 +44,14 @@ export interface DraftQuoteV1 {
   readonly charges: readonly DraftQuoteChargeV1[];
   readonly total: string;
 }
+
+/**
+ * One SKU whose total quantity differs from the RFQ, listed in `mismatches` of the 422 reply with
+ * error "items_mismatch". A quantity is 0 on the side that lacks the SKU.
+ */
+export interface QuoteLineMismatchV1 {
+  readonly code: "MISSING_SKU" | "UNEXPECTED_SKU" | "QUANTITY_MISMATCH";
+  readonly sku: string;
+  readonly requestedQuantity: number;
+  readonly quotedQuantity: number;
+}
