@@ -139,13 +139,16 @@ export function signWebhook(secret: string, timestamp: string, body: string): st
   return `sha256=${createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex")}`;
 }
 
-export function createWebhookNotifier(opts: {
+export interface WebhookOptions {
   readonly url: string;
   readonly secret?: string;
   readonly timeoutMs?: number;
   readonly fetch?: typeof fetch;
   readonly now?: () => Date;
-}): RfqNotifier {
+}
+
+/** Posts JSON to a webhook, signed when a secret is given; rejects unless the answer is 2xx. */
+export function createWebhookSender(opts: WebhookOptions): (content: unknown) => Promise<void> {
   const url = new URL(opts.url);
   const local =
     url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
@@ -154,26 +157,27 @@ export function createWebhookNotifier(opts: {
   }
   const doFetch = opts.fetch ?? fetch;
   const now = opts.now ?? (() => new Date());
-  return {
-    channel: "webhook",
-    async notify(event) {
-      const body = JSON.stringify(event);
-      const timestamp = String(Math.floor(now().getTime() / 1000));
-      const headers: Record<string, string> = {
-        "content-type": "application/json",
-        [TIMESTAMP_HEADER]: timestamp,
-      };
-      if (opts.secret) headers[SIGNATURE_HEADER] = signWebhook(opts.secret, timestamp, body);
-      const res = await doFetch(url, {
-        method: "POST",
-        headers,
-        body,
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
-        redirect: "error",
-      });
-      if (!res.ok) throw new Error(`webhook answered ${res.status}`);
-    },
+  return async (content) => {
+    const body = JSON.stringify(content);
+    const timestamp = String(Math.floor(now().getTime() / 1000));
+    const headers: Record<string, string> = {
+      "content-type": "application/json",
+      [TIMESTAMP_HEADER]: timestamp,
+    };
+    if (opts.secret) headers[SIGNATURE_HEADER] = signWebhook(opts.secret, timestamp, body);
+    const res = await doFetch(url, {
+      method: "POST",
+      headers,
+      body,
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
+      redirect: "error",
+    });
+    if (!res.ok) throw new Error(`webhook answered ${res.status}`);
   };
+}
+
+export function createWebhookNotifier(opts: WebhookOptions): RfqNotifier {
+  return { channel: "webhook", notify: createWebhookSender(opts) };
 }
 
 // ---------------------------------------------------------------- Telegram & Zalo Bot direct push
@@ -194,9 +198,23 @@ export function formatRfqChatAlert(record: RfqRecord): string {
   ].join("\n");
 }
 
+/** Inline buttons handled by POST /api/telegram/webhook (src/lib/rfq/telegram-callback.ts). */
+export function approvalKeyboard(rfqCode: string) {
+  return {
+    inline_keyboard: [
+      [
+        { text: "✅ Duyệt", callback_data: `approve:${rfqCode}` },
+        { text: "❌ Từ chối", callback_data: `reject:${rfqCode}` },
+      ],
+    ],
+  };
+}
+
 export function createTelegramNotifier(opts: {
   readonly botToken: string;
   readonly chatId: string;
+  /** Adds the approve/reject buttons; they need the RFQ to be in PostgreSQL. */
+  readonly approvalButtons?: boolean;
   readonly timeoutMs?: number;
   readonly fetch?: typeof fetch;
 }): RfqNotifier {
@@ -210,6 +228,7 @@ export function createTelegramNotifier(opts: {
         body: JSON.stringify({
           chat_id: opts.chatId,
           text: formatRfqChatAlert(record).slice(0, 3900),
+          ...(opts.approvalButtons && { reply_markup: approvalKeyboard(record.reference) }),
         }),
         signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
       });
@@ -328,7 +347,29 @@ export function notifiersFromEnv(
 ): RfqNotifier[] {
   // silent here: the route resolves the mode itself and logs the warning once
   const mode = notifyModeFromEnv(env, () => {});
-  if (mode === "outbox" || isPreviewEnv(env)) return [];
+  return mode === "outbox" ? [] : configuredNotifiers(env, deps);
+}
+
+/** The bot that sends the buttons must also answer their callbacks, so both read this. */
+export function telegramBotToken(
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  return env.RFQ_TELEGRAM_BOT_TOKEN?.trim() || env.TELEGRAM_BOT_TOKEN?.trim() || undefined;
+}
+
+/**
+ * Every configured channel, whatever RFQ_NOTIFY_MODE says; none in a preview environment.
+ * The outbox worker uses it with `approvalButtons`.
+ */
+export function configuredNotifiers(
+  env: Readonly<Record<string, string | undefined>>,
+  deps: {
+    readonly emailTransport?: EmailTransport;
+    readonly fetch?: typeof fetch;
+    readonly approvalButtons?: boolean;
+  } = {},
+): RfqNotifier[] {
+  if (isPreviewEnv(env)) return [];
   const out: RfqNotifier[] = [];
   const hook = env.RFQ_WEBHOOK_URL?.trim();
   if (hook) {
@@ -354,13 +395,14 @@ export function notifiersFromEnv(
   if (transport && from && to.length > 0) {
     out.push(createEmailNotifier({ transport, from, to }));
   }
-  const tgToken = env.RFQ_TELEGRAM_BOT_TOKEN?.trim();
+  const tgToken = deps.approvalButtons ? telegramBotToken(env) : env.RFQ_TELEGRAM_BOT_TOKEN?.trim();
   const tgChat = env.RFQ_TELEGRAM_CHAT_ID?.trim();
   if (tgToken && tgChat) {
     out.push(
       createTelegramNotifier({
         botToken: tgToken,
         chatId: tgChat,
+        ...(deps.approvalButtons && { approvalButtons: true }),
         ...(deps.fetch && { fetch: deps.fetch }),
       }),
     );

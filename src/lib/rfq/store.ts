@@ -9,8 +9,8 @@
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { Pool } from "pg";
 import { RFQ_CREATED, type RfqCreatedEvent } from "../../../contracts/rfq-created";
+import { createPgPool, withTransaction, type PgPool } from "./db";
 import type { OrderLine, SkuSummary } from "./pricing";
 import type { RfqInput } from "./validate";
 
@@ -138,17 +138,6 @@ export function createMemoryStore(): RfqStore & {
 
 // ---------------------------------------------------------------- PostgreSQL
 
-/** The part of pg's PoolClient the store uses. */
-export interface PgClient {
-  query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
-  /** Passing true discards the connection instead of returning it to the pool. */
-  release(destroy?: boolean): void;
-}
-
-export interface PgPool {
-  connect(): Promise<PgClient>;
-}
-
 const INSERT_RFQ = `INSERT INTO crm_rfqs
   (rfq_code, idempotency_key, company_name, contact_name, contact_email, country_code,
    incoterm, port_unlocode, require_co_cq, items, created_at, updated_at)
@@ -163,13 +152,10 @@ const SELECT_EVENT = `SELECT payload FROM outbox_events WHERE idempotency_key = 
 
 export function createPostgresStore(pool: PgPool): RfqStore {
   return {
-    async append(record, idempotencyKey) {
+    append(record, idempotencyKey) {
       const { input } = record;
       const event = rfqCreatedEvent(record, idempotencyKey);
-      const client = await pool.connect();
-      let broken = false;
-      try {
-        await client.query("BEGIN");
+      return withTransaction(pool, async (client) => {
         // a concurrent insert of the same key makes this wait until that transaction ends
         const inserted = await client.query(INSERT_RFQ, [
           record.reference,
@@ -188,7 +174,6 @@ export function createPostgresStore(pool: PgPool): RfqStore {
           const { rows } = await client.query(SELECT_EVENT, [event.idempotency_key]);
           const payload = rows[0]?.payload as RfqCreatedEvent["payload"] | undefined;
           if (!payload) throw new Error("RFQ exists but its rfq.created event is missing");
-          await client.query("COMMIT");
           return { record: payload.rfq, duplicate: true };
         }
         await client.query(INSERT_EVENT, [
@@ -196,16 +181,8 @@ export function createPostgresStore(pool: PgPool): RfqStore {
           event.idempotency_key,
           JSON.stringify(event.payload),
         ]);
-        await client.query("COMMIT");
         return { record, duplicate: false };
-      } catch (e) {
-        await client.query("ROLLBACK").catch(() => {
-          broken = true;
-        });
-        throw e;
-      } finally {
-        client.release(broken);
-      }
+      });
     },
   };
 }
@@ -216,13 +193,5 @@ export function storeFromEnv(
 ): RfqStore {
   const connectionString = env.DATABASE_URL?.trim();
   if (!connectionString) return createJsonlStore(logPathFromEnv(env));
-  const pool = new Pool({
-    connectionString,
-    max: 5,
-    connectionTimeoutMillis: 5000,
-    query_timeout: 10_000,
-  });
-  // without a listener, an idle connection dropped by the server would crash the process
-  pool.on("error", (e) => console.error("rfq: idle PostgreSQL connection failed", e.message));
-  return createPostgresStore(pool);
+  return createPostgresStore(createPgPool(connectionString));
 }
